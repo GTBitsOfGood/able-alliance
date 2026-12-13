@@ -1,6 +1,7 @@
-import type { Message, User, Shift, Prisma } from "@db/generated/browser";
+import type { AssignedRoute } from "@/server/queries";
+import type { Message, User, Prisma } from "@db/generated/browser";
 import type {
-  userInclude,
+  userWithShifts,
   studentRouteInclude,
   driverRouteInclude,
   adminRouteInclude,
@@ -13,15 +14,21 @@ export type Serialized<T> = T extends Date
     ? { [K in keyof T]: Serialized<T[K]> }
     : T;
 
-type StudentRoutePayload = Prisma.RouteGetPayload<{
-  include: typeof studentRouteInclude;
-}>;
-type DriverRoutePayload = Prisma.RouteGetPayload<{
-  include: typeof driverRouteInclude;
-}>;
-type AdminRoutePayload = Prisma.RouteGetPayload<{
-  include: typeof adminRouteInclude;
-}>;
+type StudentRoutePayload = AssignedRoute<
+  Prisma.RouteGetPayload<{
+    include: typeof studentRouteInclude;
+  }>
+>;
+type DriverRoutePayload = AssignedRoute<
+  Prisma.RouteGetPayload<{
+    include: typeof driverRouteInclude;
+  }>
+>;
+type AdminRoutePayload = AssignedRoute<
+  Prisma.RouteGetPayload<{
+    include: typeof adminRouteInclude;
+  }>
+>;
 
 type StudentRouteRecord = Serialized<StudentRoutePayload> & {
   student: Serialized<StudentRoutePayload["student"]> & {
@@ -40,7 +47,7 @@ export type RouteResponse =
   | DriverRouteDetailResponse
   | AdminRouteResponse;
 export type UserResponse = Prisma.UserGetPayload<{
-  include: typeof userInclude;
+  include: ReturnType<typeof userWithShifts>;
 }>;
 export type ChatAuthor = {
   name: string;
@@ -69,24 +76,32 @@ export type ChatMessageResponse = Serialized<
   author?: ChatAuthor | null;
 };
 
-export type ShiftDetailResponse = Pick<Shift, "startTime" | "endTime"> & {
+export type ShiftDetailResponse = {
   driver: UserResponse;
   date: string;
   dayName: string;
-  startTimeLabel: string;
-  endTimeLabel: string;
-  shiftStartIso: string;
-  shiftEndIso: string;
+  shifts: {
+    id: string;
+    vehicle: UserResponse["shifts"][number]["vehicle"];
+    startTime: string;
+    endTime: string;
+    startTimeLabel: string;
+    endTimeLabel: string;
+    shiftStartIso: string;
+    shiftEndIso: string;
+    scheduledRoutes: AdminRouteResponse[];
+    requestedRoutes: AdminRouteResponse[];
+  }[];
   scheduledRoutes: AdminRouteResponse[];
   requestedRoutes: AdminRouteResponse[];
 };
 
-export type ShiftInstanceResponse = Pick<Shift, "startTime" | "endTime"> & {
+export type ShiftInstanceResponse = { startTime: string; endTime: string } & {
   driverId: User["id"];
   driverName: string;
   date: string;
   dateLabel: string;
   dayName: string;
-  startTime24: Shift["startTime"];
-  endTime24: Shift["endTime"];
+  startTime24: string;
+  endTime24: string;
 };

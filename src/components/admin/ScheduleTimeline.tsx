@@ -32,7 +32,6 @@ export default function ScheduleTimeline({
   drivers,
   rideRows,
   generated,
-  proposedCount,
   unassignedCount,
   busy,
   stale,
@@ -55,13 +54,10 @@ export default function ScheduleTimeline({
   const pct = (minute: number) =>
     ((Math.max(start, Math.min(end, minute)) - start) / duration) * 100;
   const firstHour = Math.ceil(start / 60) * 60;
-  const hours = [
-    ...(start < firstHour ? [start] : []),
-    ...Array.from(
-      { length: Math.ceil((end - firstHour) / 60) },
-      (_, i) => firstHour + i * 60,
-    ),
-  ];
+  const hours = Array.from(
+    { length: Math.ceil((end - firstHour) / 60) },
+    (_, i) => firstHour + i * 60,
+  );
 
   function endDrag() {
     setDraggedRideId(null);
@@ -79,9 +75,6 @@ export default function ScheduleTimeline({
           </span>
           <span>
             <i className={styles.proposedSwatch} /> Proposed
-          </span>
-          <span>
-            <i className={styles.offShiftSwatch} /> Off shift
           </span>
         </div>
       </div>
@@ -225,9 +218,6 @@ export default function ScheduleTimeline({
                       backgroundSize: `${(100 * 60) / duration}% 100%`,
                     }}
                   >
-                    {driver.id !== "unassigned" && (
-                      <span className={styles.offShiftLabel}>Off shift</span>
-                    )}
                     {driver.shifts.map((shift) => (
                       <div
                         key={shift.start}

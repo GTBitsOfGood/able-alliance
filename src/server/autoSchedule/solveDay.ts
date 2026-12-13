@@ -4,11 +4,7 @@ import {
   isPickupInServiceHours,
   SERVICE_HOURS_LABEL,
 } from "@/utils/rideTiming";
-import {
-  areRidesCompatible,
-  rideTouchesDay,
-  shiftsCoverRide,
-} from "@/utils/rideScheduling";
+import { areRidesCompatible, shiftsCoverRide } from "@/utils/rideScheduling";
 
 import type { DayData } from "./loadDay";
 import {
@@ -25,9 +21,8 @@ type AssignmentCandidate = {
   vehicle: number;
 };
 
-// Assigning a ride dominates everything; the smaller weights only break ties.
+// Prefer standard vehicles for non-wheelchair rides when assignment counts tie.
 const RIDE_WEIGHT = 1000;
-const NEW_DRIVER_VEHICLE_PAIR_COST = 1;
 const ACCESSIBLE_VEHICLE_MISUSE_COST = 0.1;
 
 let highsPromise: ReturnType<typeof loadHighs> | null = null;
@@ -50,13 +45,6 @@ export async function solveDay(data: DayData, fixed?: Assignment[]) {
     : null;
 
   const { byDriver: busyByDriver, byVehicle: busyByVehicle } = indexBusy(busy);
-  const busyToday = busy.filter(rideTouchesDay);
-  const pairsInUse = new Set(
-    busyToday.flatMap((r) =>
-      r.driverId && r.vehicleId ? [`${r.driverId}|${r.vehicleId}`] : [],
-    ),
-  );
-
   const candidates: AssignmentCandidate[] = [];
   const reasons = new Map<string, string>();
 
@@ -107,6 +95,15 @@ export async function solveDay(data: DayData, fixed?: Assignment[]) {
     for (const { driver, driverIndex } of freeDrivers) {
       for (const { vehicle, vehicleIndex } of freeVehicles) {
         if (
+          !driver.shifts.some(
+            (s) =>
+              s.vehicleId === vehicle.id &&
+              s.start <= ride.start &&
+              s.end >= ride.end,
+          )
+        )
+          continue;
+        if (
           fixedKeys &&
           !fixedKeys.has(`${ride.id}|${driver.id}|${vehicle.id}`)
         ) {
@@ -137,7 +134,6 @@ export async function solveDay(data: DayData, fixed?: Assignment[]) {
 
   const objective: string[] = [];
   const constraints: string[] = [];
-  const pairVars = new Map<string, AssignmentCandidate[]>();
   const byRideDriver = new Map<string, string[]>();
   const byRideVehicle = new Map<string, string[]>();
   const appendVariableName = (
@@ -165,8 +161,6 @@ export async function solveDay(data: DayData, fixed?: Assignment[]) {
       `${candidate.ride}|${candidate.vehicle}`,
       candidate.name,
     );
-    const pairKey = `${candidate.driver}|${candidate.vehicle}`;
-    pairVars.set(pairKey, [...(pairVars.get(pairKey) ?? []), candidate]);
   }
 
   // Each ride gets at most one driver/vehicle (exactly one when validating).
@@ -210,27 +204,6 @@ export async function solveDay(data: DayData, fixed?: Assignment[]) {
     }
   }
 
-  // Prefer keeping each driver in the same vehicle across the day.
-  const pairNames: string[] = [];
-  for (const [pairKey, pairCandidates] of pairVars) {
-    const [driverIndex, vehicleIndex] = pairKey.split("|").map(Number);
-    const pairName = `y_${driverIndex}_${vehicleIndex}`;
-    pairNames.push(pairName);
-    const cost = pairsInUse.has(
-      `${drivers[driverIndex].id}|${vehicles[vehicleIndex].id}`,
-    )
-      ? 0
-      : NEW_DRIVER_VEHICLE_PAIR_COST;
-
-    if (cost) {
-      objective.push(`- ${cost} ${pairName}`);
-    }
-
-    constraints.push(
-      `${pairCandidates.map((candidate) => candidate.name).join(" + ")} - ${pairCandidates.length} ${pairName} <= 0`,
-    );
-  }
-
   let solverStatus = "Empty";
   const chosen = new Set<string>();
 
@@ -242,9 +215,7 @@ export async function solveDay(data: DayData, fixed?: Assignment[]) {
       "Subject To",
       ...constraints.map((c, k) => ` c${k}: ${c.split(" + ").join("\n + ")}`),
       "Binary",
-      ...[...candidates.map((candidate) => candidate.name), ...pairNames].map(
-        (n) => ` ${n}`,
-      ),
+      ...candidates.map((candidate) => ` ${candidate.name}`),
       "End",
     ].join("\n");
     const result = (await getHighs()).solve(lp, {

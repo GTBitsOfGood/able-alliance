@@ -11,10 +11,20 @@ export const userInclude = {
       },
     },
   },
-  shifts: {
-    orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }, { endTime: "asc" }],
-  },
 } as const satisfies Prisma.UserInclude;
+
+// Profiles show upcoming shifts. Driver calendars request a specific week.
+export const userWithShifts = (
+  where: Prisma.ShiftWhereInput = { endsAt: { gt: new Date() } },
+) =>
+  ({
+    ...userInclude,
+    shifts: {
+      where,
+      orderBy: [{ startsAt: "asc" }, { endsAt: "asc" }],
+      include: { vehicle: true },
+    },
+  }) as const satisfies Prisma.UserInclude;
 
 const proposedRideChangeInclude = {
   include: { pickup: true, dropoff: true },
@@ -22,8 +32,7 @@ const proposedRideChangeInclude = {
 
 export const adminRouteInclude = {
   student: { include: userInclude },
-  driver: { include: userInclude },
-  vehicle: true,
+  shift: { include: { driver: { include: userInclude }, vehicle: true } },
   pickup: true,
   dropoff: true,
   proposedRideChange: proposedRideChangeInclude,
@@ -40,16 +49,20 @@ export const studentRouteInclude = {
       types: true,
     },
   },
-  driver: {
-    select: {
-      id: true,
-      firstName: true,
-      lastName: true,
-      preferredName: true,
-      types: true,
+  shift: {
+    include: {
+      driver: {
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          preferredName: true,
+          types: true,
+        },
+      },
+      vehicle: true,
     },
   },
-  vehicle: true,
   pickup: true,
   dropoff: true,
   proposedRideChange: proposedRideChangeInclude,
@@ -74,7 +87,45 @@ export const driverRouteInclude = {
   },
 } as const satisfies Prisma.RouteInclude;
 
-type FullRoute = Prisma.RouteGetPayload<{ include: typeof adminRouteInclude }>;
+export type AssignedRoute<
+  T extends {
+    shift: {
+      driverId: string;
+      vehicleId: string;
+      driver: unknown;
+      vehicle: unknown;
+    } | null;
+  },
+> = Omit<T, "shift"> & {
+  driverId: string | null;
+  vehicleId: string | null;
+  driver: NonNullable<T["shift"]>["driver"] | null;
+  vehicle: NonNullable<T["shift"]>["vehicle"] | null;
+};
+
+export function withRouteAssignment<
+  T extends {
+    shift: {
+      driverId: string;
+      vehicleId: string;
+      driver: unknown;
+      vehicle: unknown;
+    } | null;
+  },
+>(route: T): AssignedRoute<T> {
+  const { shift, ...rest } = route;
+  return {
+    ...rest,
+    driverId: shift?.driverId ?? null,
+    vehicleId: shift?.vehicleId ?? null,
+    driver: (shift?.driver ?? null) as AssignedRoute<T>["driver"],
+    vehicle: (shift?.vehicle ?? null) as AssignedRoute<T>["vehicle"],
+  };
+}
+
+type FullRoute = AssignedRoute<
+  Prisma.RouteGetPayload<{ include: typeof adminRouteInclude }>
+>;
 
 // Student responses are minimal; driver detail responses also include rider instructions.
 export function routeResponseForRole(route: FullRoute, role: UserType) {

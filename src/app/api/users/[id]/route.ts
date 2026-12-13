@@ -1,6 +1,7 @@
 import { hasAdminType, hasUserType } from "@/utils/userTypes";
 import { NextRequest, NextResponse } from "next/server";
 import { getUserFromRequest, isAdmin } from "@/utils/authUser";
+import { shiftDay, shiftInstant } from "@/utils/shiftCalendar";
 import { isValidId } from "@/utils/ids";
 import {
   getUserById,
@@ -11,7 +12,7 @@ import { findInvalidAccommodations } from "@/server/actions/AccommodationAction"
 import { HTTP_STATUS_CODE } from "@/utils/consts";
 import { errorResponse } from "@/utils/errors";
 import { z } from "zod";
-import { notificationSettingsSchema, shiftSchema } from "@/schemas/user";
+import { notificationSettingsSchema } from "@/schemas/user";
 
 export async function GET(
   req: NextRequest,
@@ -34,7 +35,23 @@ export async function GET(
     );
   }
   try {
-    const user = await getUserById(id);
+    const week = req.nextUrl.searchParams.get("shiftWeek");
+    if (week !== null && !z.iso.date().safeParse(week).success)
+      return NextResponse.json(
+        { error: "Invalid shift week" },
+        { status: 400 },
+      );
+    const user = await getUserById(
+      id,
+      week
+        ? {
+            startsAt: {
+              lt: new Date(shiftInstant(shiftDay(week, 7), "00:00")),
+            },
+            endsAt: { gt: new Date(shiftInstant(week, "00:00")) },
+          }
+        : undefined,
+    );
     // Only allow: Admin/SuperAdmin, or self
     if (isAdmin(authUser.activeType) || user.id === authUser.userId) {
       return NextResponse.json(user, { status: HTTP_STATUS_CODE.OK });
@@ -59,7 +76,7 @@ const studentInfoPatchSchema = z
 
 const driverShiftsPatchSchema = z
   .object({
-    shifts: z.array(shiftSchema).optional(),
+    shifts: z.never().optional(),
     settings: notificationSettingsSchema.optional(),
   })
   .strict();

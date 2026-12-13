@@ -15,13 +15,13 @@ import listStyles from "./student-rides.module.css";
 import { RideCard } from "./RideCard";
 import styles from "./styles.module.css";
 import {
-  estDayOfWeek,
   estDateKey,
   estWeekRange,
-  estTimeStr,
   formatEstDate,
+  formatEstTime,
 } from "@/utils/dateEst";
-import type { Shift } from "@/schemas/user";
+import type { Serialized, UserResponse } from "@/types/api";
+type Shift = Serialized<UserResponse["shifts"][number]>;
 import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 import { useLatestRequest } from "@/hooks/useLatestRequest";
 import { getNextRide } from "@/utils/nextRide";
@@ -38,32 +38,25 @@ function formatDayHeading(day: Date) {
   });
 }
 
-function formatShiftTime(time: string) {
-  const [hour, minute] = time.split(":").map(Number);
-  return `${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${hour >= 12 ? "PM" : "AM"}`;
-}
-
 function groupRidesByShift(rides: DriverRoute[], shifts: Shift[], day: Date) {
   const remaining = new Set(rides);
   const groups = shifts
-    .filter((shift) => shift.dayOfWeek === estDayOfWeek(day))
-    .toSorted((a, b) => a.startTime.localeCompare(b.startTime))
+    .filter(
+      (shift) =>
+        estDateKey(new Date(shift.startsAt)) <= estDateKey(day) &&
+        new Date(shift.endsAt) >
+          fromZonedTime(`${estDateKey(day)}T00:00:00`, "America/New_York"),
+    )
+    .toSorted((a, b) => a.startsAt.localeCompare(b.startsAt))
     .map((shift) => {
       const shiftRides = rides.filter((route) => {
-        const time = estTimeStr(new Date(route.scheduledPickupTime));
-        if (
-          !remaining.has(route) ||
-          time < shift.startTime ||
-          time >= shift.endTime
-        ) {
-          return false;
-        }
+        if (!remaining.has(route) || route.shiftId !== shift.id) return false;
         remaining.delete(route);
         return true;
       });
       return {
-        key: `${shift.startTime}-${shift.endTime}`,
-        heading: `${formatShiftTime(shift.startTime)} - ${formatShiftTime(shift.endTime)}`,
+        key: shift.id,
+        heading: `${formatEstTime(new Date(shift.startsAt))} - ${formatEstTime(new Date(shift.endsAt))} · ${shift.vehicle.name}`,
         rides: shiftRides,
       };
     });
@@ -187,7 +180,9 @@ export default function DriverRidesView({ userId }: { userId: string }) {
 
       const [routesRes, driverRes] = await Promise.all([
         fetch(`/api/routes?${params}`),
-        fetch(`/api/users/${userId}`).catch(() => null),
+        fetch(
+          `/api/users/${userId}?shiftWeek=${estDateKey(weekRange[0])}`,
+        ).catch(() => null),
       ]);
       if (!routesRes.ok) throw new Error("Failed to fetch routes");
 

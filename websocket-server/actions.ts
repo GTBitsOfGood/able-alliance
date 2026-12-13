@@ -36,13 +36,19 @@ export const connectDatabase = () => db.$connect();
 export async function getRouteForAuth(routeId: string) {
   if (!routeIdSchema.safeParse(routeId).success)
     throw new Error("Invalid route ID");
-  return db.route.findUnique({
-    where: { id: routeId.toLowerCase() },
-    select: {
-      driver: { select: { id: true } },
-      student: { select: { id: true } },
-    },
-  });
+  return db.route
+    .findUnique({
+      where: { id: routeId.toLowerCase() },
+      select: {
+        shift: { select: { driver: { select: { id: true } } } },
+        student: { select: { id: true } },
+      },
+    })
+    .then((route) =>
+      route
+        ? { student: route.student, driver: route.shift?.driver ?? null }
+        : null,
+    );
 }
 
 export async function getChatHistory(routeId: string) {

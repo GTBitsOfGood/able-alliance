@@ -84,7 +84,7 @@ export async function selectLocation(
  */
 export async function modalDropdown(
   dialog: Locator,
-  label: "Choose a driver" | "Choose a vehicle",
+  label: "Choose a driver",
 ): Promise<Locator> {
   const trigger = dialog
     .locator("label", { hasText: label })
@@ -116,13 +116,11 @@ export async function scheduleRideInAdmin(page: Page, routeId: string) {
       exact: true,
     })
     .click();
-  await (await modalDropdown(dialog, "Choose a vehicle")).click();
-  await page
-    .getByRole("menuitem", {
-      name: `${VEHICLE.name} (${VEHICLE.licensePlate})`,
+  await expect(
+    dialog.getByText(`Vehicle: ${VEHICLE.name} (${VEHICLE.licensePlate})`, {
       exact: true,
-    })
-    .click();
+    }),
+  ).toBeVisible();
 
   const scheduled = page.waitForResponse(
     (response) =>

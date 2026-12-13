@@ -19,7 +19,7 @@ type ChatUser = Prisma.UserGetPayload<{ select: typeof chatUserSelect }>;
 
 function chatAuthor(
   user: ChatUser | null,
-  route: { studentId: string; driverId: string | null } | null,
+  route: { studentId: string; shift: { driverId: string } | null } | null,
   senderType?: UserType,
 ): ChatAuthor | null {
   if (!user) return null;
@@ -31,7 +31,7 @@ function chatAuthor(
         : senderType
       : user.id === route?.studentId
         ? UserType.Student
-        : user.id === route?.driverId
+        : user.id === route?.shift?.driverId
           ? UserType.Driver
           : user.types.includes(UserType.Admin) ||
               user.types.includes(UserType.SuperAdmin)
@@ -112,7 +112,7 @@ export async function getMessagesForRoute(
     }),
     db.route.findUnique({
       where: { id: routeId },
-      select: { studentId: true, driverId: true },
+      select: { studentId: true, shift: { select: { driverId: true } } },
     }),
   ]);
   return [
@@ -154,7 +154,7 @@ export async function getAdminChatSummaries() {
         estimatedDropoffTime: true,
         delayMinutes: true,
         student: { select: participantSelect },
-        driver: { select: participantSelect },
+        shift: { select: { driver: { select: participantSelect } } },
         pickup: { select: { name: true } },
         dropoff: { select: { name: true } },
         messages: {
@@ -178,13 +178,14 @@ export async function getAdminChatSummaries() {
     activity.map((entry) => [entry.entityId, entry._max.createdAt]),
   );
   return routes
-    .map(({ messages, ...route }) => {
+    .map(({ messages, shift, ...route }) => {
       const message = messages[0];
       const statusTime = statusTimes.get(route.id);
       const messageIsLatest =
         message && (!statusTime || message.time >= statusTime);
       return {
         ...route,
+        driver: shift?.driver ?? null,
         lastActivity: messageIsLatest
           ? message.time
           : (statusTime ?? route.scheduledPickupTime),

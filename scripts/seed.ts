@@ -186,15 +186,6 @@ async function seed() {
       username: "driver1",
       email: "driver1@gatech.edu",
       types: ["Driver"],
-      shifts: {
-        create: [
-          { dayOfWeek: 1, startTime: "08:00", endTime: "14:00" },
-          { dayOfWeek: 2, startTime: "08:00", endTime: "14:00" },
-          { dayOfWeek: 3, startTime: "08:00", endTime: "14:00" },
-          { dayOfWeek: 4, startTime: "08:00", endTime: "14:00" },
-          { dayOfWeek: 5, startTime: "08:00", endTime: "14:00" },
-        ],
-      },
     },
     "driver: Test Driver",
   );
@@ -207,13 +198,6 @@ async function seed() {
       username: "driver2",
       email: "driver2@gatech.edu",
       types: ["Driver"],
-      shifts: {
-        create: [
-          { dayOfWeek: 1, startTime: "13:00", endTime: "19:00" },
-          { dayOfWeek: 3, startTime: "13:00", endTime: "19:00" },
-          { dayOfWeek: 5, startTime: "13:00", endTime: "19:00" },
-        ],
-      },
     },
     "driver: Alex Smith",
   );
@@ -226,12 +210,6 @@ async function seed() {
       username: "aevans3",
       email: "aevans3@gatech.edu",
       types: ["Driver"],
-      shifts: {
-        create: [
-          { dayOfWeek: 2, startTime: "09:00", endTime: "15:00" },
-          { dayOfWeek: 4, startTime: "09:00", endTime: "15:00" },
-        ],
-      },
     },
     "driver: Austin Evans",
   );
@@ -392,15 +370,6 @@ async function seed() {
     vehicles[def.vehicleId] = v;
   }
 
-  // Remove obsolete weekend shifts from older versions of these local fixtures.
-  // Keep weekday shifts and all existing rides intact when reseeding.
-  await db.shift.deleteMany({
-    where: {
-      userId: { in: [driver1.id, driver2.id, driver3.id] },
-      dayOfWeek: { in: [0, 6] },
-    },
-  });
-
   // ---------- Routes ----------
   // Explicit fixture durations keep the sample schedule repeatable offline.
   const tripMinutes = 20;
@@ -417,11 +386,7 @@ async function seed() {
     },
     include: {
       shifts: {
-        orderBy: [
-          { dayOfWeek: "asc" },
-          { startTime: "asc" },
-          { endTime: "asc" },
-        ],
+        orderBy: { startsAt: "asc" },
       },
     },
     orderBy: { username: "asc" },
@@ -433,8 +398,7 @@ async function seed() {
   function conflicts(a: Omit<Route, "id">, b: Omit<Route, "id">) {
     const sharedResource =
       a.studentId === b.studentId ||
-      (a.driverId !== null && a.driverId === b.driverId) ||
-      (a.vehicleId !== null && a.vehicleId === b.vehicleId);
+      (a.shiftId !== null && a.shiftId === b.shiftId);
     const endA = Math.max(
       a.pickupWindowEnd.getTime(),
       a.estimatedDropoffTime?.getTime() ?? 0,
@@ -466,18 +430,33 @@ async function seed() {
       "America/New_York",
     );
     for (const [driverIndex, driver] of drivers.entries()) {
-      const vehicle = fleet[(dayOffset + 2 + driverIndex) % fleet.length];
-      for (const shift of driver.shifts.filter(
-        (shift) => shift.dayOfWeek === day.getUTCDay(),
-      )) {
-        const shiftStart = fromZonedTime(
-          `${date}T${shift.startTime < SERVICE_START_TIME ? SERVICE_START_TIME : shift.startTime}:00`,
-          "America/New_York",
-        );
-        const shiftEnd = fromZonedTime(
-          `${date}T${shift.endTime}:00`,
-          "America/New_York",
-        );
+      const vehicle = fleet[driverIndex % fleet.length];
+      const weekdays =
+        driver.id === driver2.id
+          ? [1, 3, 5]
+          : driver.id === driver3.id
+            ? [2, 4]
+            : [1, 2, 3, 4, 5];
+      if (!weekdays.includes(day.getUTCDay())) continue;
+      const shiftStart = serviceStart;
+      const shiftEnd = serviceEnd;
+      const shift = await db.shift.upsert({
+        where: {
+          driverId_startsAt_endsAt: {
+            driverId: driver.id,
+            startsAt: shiftStart,
+            endsAt: shiftEnd,
+          },
+        },
+        update: {},
+        create: {
+          driverId: driver.id,
+          vehicleId: vehicle.id,
+          startsAt: shiftStart,
+          endsAt: shiftEnd,
+        },
+      });
+      {
         // Two assigned rides and one future request per shift, with room to turn around.
         for (let slot = 0; slot < 3; slot++) {
           const pickup = new Date(
@@ -508,8 +487,7 @@ async function seed() {
             const candidate: Omit<Route, "id"> = {
               studentId: students[studentIndex].id,
               seriesId: null,
-              driverId: requested ? null : driver.id,
-              vehicleId: requested ? null : vehicle.id,
+              shiftId: requested ? null : shift.id,
               pickupLocation: pickupLocation.id,
               dropoffLocation: dropoffLocation.id,
               scheduledPickupTime: pickup,
@@ -578,6 +556,7 @@ async function seed() {
   const chatRoutes = await db.route.findMany({
     where: { studentId: { in: students.map((student) => student.id) } },
     orderBy: { scheduledPickupTime: "asc" },
+    include: { shift: true },
   });
   const todayActiveRoute = chatRoutes.find(
     (route) =>
@@ -614,10 +593,10 @@ async function seed() {
         senderType: UserType.Admin,
         text: "Thanks for letting us know. Your ride is scheduled.",
       },
-      ...(chatRoute.driverId
+      ...(chatRoute.shift?.driverId
         ? [
             {
-              senderId: chatRoute.driverId,
+              senderId: chatRoute.shift?.driverId,
               senderType: UserType.Driver,
               text: "I’m on my way to the pickup location.",
             },

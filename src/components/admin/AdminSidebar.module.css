@@ -65,6 +65,28 @@
   color: var(--color-grey-text-strong);
 }
 
+.shiftNotices,
+.shiftNotices > span {
+  display: inline-flex;
+  align-items: center;
+}
+.shiftNotices {
+  margin-left: auto;
+  gap: 0.8rem;
+  font: 600 1.3rem/1 var(--font-paragraph);
+  font-variant-numeric: tabular-nums;
+}
+.shiftNotices > span {
+  gap: 0.2rem;
+  color: var(--color-status-red-text);
+}
+.shiftNotices [data-kind="partial"] {
+  color: var(--color-status-amber-text);
+}
+.shiftNotices [data-kind="partial"] svg {
+  color: var(--color-status-amber-icon);
+}
+
 .notificationBadge {
   display: inline-flex;
   align-items: center;

@@ -5,6 +5,7 @@
 import { test, expect } from "./fixtures";
 import {
   createDriver,
+  createShift,
   createRide,
   createStudent,
   createVehicle,
@@ -21,11 +22,33 @@ test("scheduling concurrency: prevents driver and vehicle double-booking", async
   const admin = await apiAs("admin");
   const morning = futureSlot(30, "10:00");
   const afternoon = futureSlot(30, "15:00");
-  const driverA = await createDriver(admin, "drivera", morning);
-  const driverB = await createDriver(admin, "driverb", morning);
-  const vehicleA = await createVehicle(admin, "vehiclea");
-  const vehicleB = await createVehicle(admin, "vehicleb");
-  const sharedVehicle = await createVehicle(admin, "sharedvehicle");
+  const vehicleA = await createVehicle(admin, "morningvan");
+  const sharedVehicle = await createVehicle(admin, "afternoonvan");
+  const driverA = await createDriver(
+    admin,
+    "drivera",
+    morning,
+    vehicleA,
+    "07:30",
+    "12:00",
+  );
+  const driverB = await createDriver(
+    admin,
+    "driverb",
+    afternoon,
+    sharedVehicle,
+    "13:00",
+    "19:45",
+  );
+  // Both drivers are free at noon. Only one can reserve the van.
+  const vehicleClaims = await Promise.all(
+    [driverA, driverB].map((driver) =>
+      createShift(admin, driver, sharedVehicle, morning, "12:00", "13:00"),
+    ),
+  );
+  expect(vehicleClaims.map((response) => response.status()).sort()).toEqual([
+    200, 409,
+  ]);
   const students = await Promise.all(
     ["studenta", "studentb", "studentc", "studentd"].map((label) =>
       createStudent(admin, label),
@@ -42,7 +65,7 @@ test("scheduling concurrency: prevents driver and vehicle double-booking", async
     ]);
     const driverRace = await Promise.all([
       schedule(admin, driverRaceRoutes[0], driverA.id, vehicleA.id),
-      schedule(admin, driverRaceRoutes[1], driverA.id, vehicleB.id),
+      schedule(admin, driverRaceRoutes[1], driverA.id, vehicleA.id),
     ]);
     expect(driverRace.map((response) => response.status()).sort()).toEqual([
       200, 409,
@@ -62,7 +85,7 @@ test("scheduling concurrency: prevents driver and vehicle double-booking", async
       createRide(clients[3], afternoon),
     ]);
     const vehicleRace = await Promise.all([
-      schedule(admin, vehicleRaceRoutes[0], driverA.id, sharedVehicle.id),
+      schedule(admin, vehicleRaceRoutes[0], driverB.id, sharedVehicle.id),
       schedule(admin, vehicleRaceRoutes[1], driverB.id, sharedVehicle.id),
     ]);
     expect(vehicleRace.map((response) => response.status()).sort()).toEqual([

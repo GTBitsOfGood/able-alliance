@@ -1,5 +1,4 @@
 import { estDateKey } from "@/utils/dateEst";
-import { areRidesCompatible, shiftsCoverRide } from "@/utils/rideScheduling";
 import { db } from "@db";
 import type { Prisma } from "@db/generated/client";
 
@@ -37,7 +36,13 @@ export async function findBookingConflicts(
   }
 
   const driver = drivers.find((d) => d.id === driverId);
-  if (!driver || !shiftsCoverRide(driver.shifts, ride)) {
+  if (
+    !driver ||
+    !driver.shifts.some(
+      (s) =>
+        s.vehicleId === vehicleId && s.start <= ride.start && s.end >= ride.end,
+    )
+  ) {
     return ["Driver is not on shift for the whole ride."];
   }
   const { byDriver, byVehicle } = indexBusy(busy);
@@ -60,7 +65,7 @@ export async function getAvailableDriversForRoute(
     return [];
   }
 
-  const { drivers, requested, busy } = await loadDay(
+  const { drivers, vehicles, requested, busy } = await loadDay(
     estDateKey(route.scheduledPickupTime),
     client,
   );
@@ -72,17 +77,39 @@ export async function getAvailableDriversForRoute(
     return [];
   }
 
-  const busyByDriver = indexBusy(busy).byDriver;
+  const { byDriver, byVehicle } = indexBusy(busy);
+  const vehiclesById = new Map(vehicles.map((v) => [v.id, v]));
 
   return drivers
     .filter(
       (driver) =>
         driver.active &&
-        shiftsCoverRide(driver.shifts, ride) &&
-        (busyByDriver.get(driver.id) ?? []).every(
-          (bookedRide) =>
-            bookedRide.id === ride.id || areRidesCompatible(bookedRide, ride),
-        ),
+        driver.shifts.some((shift) => {
+          if (shift.start > ride.start || shift.end < ride.end) return false;
+
+          const vehicle = vehiclesById.get(shift.vehicleId);
+          return (
+            vehicle &&
+            bookingProblems(ride, driver, vehicle, byDriver, byVehicle)
+              .length === 0
+          );
+        }),
     )
     .map((driver) => driver.id);
+}
+
+// Resolve the shift at pickup. The booking check validates full coverage,
+// accessibility and travel time once the route has been locked.
+export function getShiftForRoute(
+  route: { scheduledPickupTime: Date; delayMinutes: number },
+  driverId: string,
+  client: Prisma.TransactionClient = db,
+) {
+  const pickup = new Date(
+    route.scheduledPickupTime.getTime() + route.delayMinutes * 60_000,
+  );
+  return client.shift.findFirst({
+    where: { driverId, startsAt: { lte: pickup }, endsAt: { gt: pickup } },
+    select: { id: true, vehicleId: true },
+  });
 }

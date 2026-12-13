@@ -1,7 +1,11 @@
 import type { Prisma } from "@db/generated/client";
 import { RouteStatus } from "@db/generated/enums";
 
-import type { adminRouteInclude, userInclude } from "@/server/queries";
+import type {
+  AssignedRoute,
+  adminRouteInclude,
+  userInclude,
+} from "@/server/queries";
 import {
   getRideEmailDetails,
   sendRideCancelled,
@@ -19,9 +23,11 @@ import { RIDE_NOTIFICATIONS } from "@/utils/consts";
 import { emitToast } from "./emitToast";
 import type { ToastPayload } from "@/types/notifications";
 
-type NotificationRoute = Prisma.RouteGetPayload<{
-  include: typeof adminRouteInclude;
-}>;
+type NotificationRoute = AssignedRoute<
+  Prisma.RouteGetPayload<{
+    include: typeof adminRouteInclude;
+  }>
+>;
 
 type NotificationUser = Prisma.UserGetPayload<{ include: typeof userInclude }>;
 

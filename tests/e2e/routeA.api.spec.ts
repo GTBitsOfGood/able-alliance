@@ -79,7 +79,8 @@ test("route A: student creates, admin schedules, lists stay consistent", async (
   expect(scheduled.status(), await scheduled.text()).toBe(200);
   const scheduledResponse = (await scheduled.json()) as AdminRouteResponse;
   expect(scheduledResponse.status).toBe("Scheduled");
-  expect(scheduledResponse.driver).toHaveProperty("shifts");
+  expect(scheduledResponse.driver).not.toHaveProperty("shifts");
+  expect(scheduledResponse.shiftId).toBeTruthy();
 
   // The live admin table relies on server-side status filtering.
   const requestedList = await admin.get("/api/routes?status=Requested");

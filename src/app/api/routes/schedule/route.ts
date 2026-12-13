@@ -29,13 +29,17 @@ export async function POST(request: NextRequest) {
         { status: HTTP_STATUS_CODE.BAD_REQUEST },
       );
     const { routeId, driverId, vehicleId } = body;
-    if (!routeId || !driverId || !vehicleId) {
+    if (!routeId || !driverId) {
       return NextResponse.json(
-        { error: "routeId, driverId, and vehicleId are required" },
+        { error: "routeId and driverId are required" },
         { status: HTTP_STATUS_CODE.BAD_REQUEST },
       );
     }
-    if (!isValidId(routeId) || !isValidId(driverId) || !isValidId(vehicleId)) {
+    if (
+      !isValidId(routeId) ||
+      !isValidId(driverId) ||
+      (vehicleId !== undefined && !isValidId(vehicleId))
+    ) {
       return NextResponse.json(
         { error: "Invalid UUID(s)" },
         { status: HTTP_STATUS_CODE.BAD_REQUEST },

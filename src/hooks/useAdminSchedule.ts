@@ -318,8 +318,18 @@ export function useAdminSchedule() {
       return;
     }
 
+    if (field !== "driverId") return;
+    const shift = plan.drivers
+      .find((d) => d._id === value)
+      ?.shifts.find((s) => s.start <= ride.start && s.end >= ride.end);
+    if (!shift) {
+      toast.warn("That driver has no shift covering this ride.");
+      return;
+    }
     const next = draft.map((a) =>
-      a.rideId === id ? { ...a, [field]: value } : a,
+      a.rideId === id
+        ? { ...a, driverId: value, vehicleId: shift.vehicleId }
+        : a,
     );
     const version = requestId.current;
     editPending.current = true;

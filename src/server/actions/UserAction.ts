@@ -1,8 +1,8 @@
 import { userTypeFilter } from "@/utils/userTypes";
+import { Status, UserType } from "@db/generated/enums";
 import { db } from "@db";
-import { userInclude } from "@/server/queries";
+import { userInclude, userWithShifts } from "@/server/queries";
 import { Prisma, type UserSettings } from "@db/generated/client";
-import type { UserType } from "@db/generated/enums";
 import { ArgumentError, ConflictError, NotFoundError } from "@/utils/errors";
 import { recordAudit } from "@db/audit";
 
@@ -58,27 +58,25 @@ function userAuditSnapshot(user: UserWithDetails) {
           ),
         }
       : null,
-    shifts: user.shifts.map(({ dayOfWeek, startTime, endTime }) => ({
-      dayOfWeek,
-      startTime,
-      endTime,
-    })),
   };
 }
 
 export async function getUsers(type?: UserType) {
   return db.user.findMany({
     where: type
-      ? { ...userTypeFilter(type), status: "active" }
-      : { status: "active" },
-    include: userInclude,
+      ? { ...userTypeFilter(type), status: Status.active }
+      : { status: Status.active },
+    include: type === UserType.Driver ? userWithShifts() : userInclude,
   });
 }
 
-export async function getUserById(id: string) {
+export async function getUserById(
+  id: string,
+  shiftWindow?: Prisma.ShiftWhereInput,
+) {
   const user = await db.user.findUnique({
     where: { id: id.toLowerCase() },
-    include: userInclude,
+    include: userWithShifts(shiftWindow),
   });
   if (!user) throw new NotFoundError("User not found");
   return user;
@@ -89,7 +87,7 @@ export async function isUserActive(id: string) {
     where: { id: id.toLowerCase() },
     select: { status: true },
   });
-  return user?.status === "active";
+  return user?.status === Status.active;
 }
 
 export const getProvisionedUserFromCAS = (username: string) =>
@@ -137,7 +135,7 @@ export async function archiveUser(id: string, actorId: string) {
     if (!before) throw new NotFoundError("User not found");
     const updated = await tx.user.update({
       where: { id: before.id },
-      data: { status: "archived" },
+      data: { status: Status.archived },
       include: userInclude,
     });
     await recordAudit(tx, {
@@ -159,7 +157,6 @@ export async function updateUser(
     preferredName?: string | null;
     notes?: string | null;
     accessibilityNeeds?: string[] | null;
-    shifts?: import("@/schemas/user").Shift[];
     settings?: Partial<Omit<UserSettings, "userId">>;
   },
   actorId: string,
@@ -173,7 +170,7 @@ export async function updateUser(
     };
   }
   if (
-    type === "Student" &&
+    type === UserType.Student &&
     (patch.notes !== undefined || patch.accessibilityNeeds !== undefined)
   ) {
     const notes = patch.notes === undefined ? {} : { notes: patch.notes };
@@ -204,8 +201,8 @@ export async function updateUser(
       },
     };
   }
-  if (type === "Driver" && patch.shifts !== undefined) {
-    data.shifts = { deleteMany: {}, create: patch.shifts };
+  if ("shifts" in patch) {
+    throw new ArgumentError("Manage dated shifts in the admin shift calendar");
   }
   try {
     return await db.$transaction(async (tx) => {
@@ -221,7 +218,7 @@ export async function updateUser(
       const updated = await tx.user.update({
         where: { id: before.id, ...userTypeFilter(type) },
         data,
-        include: userInclude,
+        include: userWithShifts(),
       });
       await recordAudit(tx, {
         actorId,

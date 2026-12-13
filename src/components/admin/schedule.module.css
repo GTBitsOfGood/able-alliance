@@ -187,9 +187,6 @@
   background: var(--color-brand-surface);
   border: 0.1rem dashed var(--color-brand-stroke-strong);
 }
-.offShiftSwatch {
-  background: var(--color-status-grey);
-}
 .timelineScroll,
 .tableScroll {
   overflow: auto;
@@ -224,8 +221,10 @@
 }
 .axis {
   position: relative;
+  overflow: hidden;
 }
 .axis span {
+  white-space: nowrap;
   position: absolute;
   top: 0;
   bottom: 0;
@@ -269,14 +268,6 @@
 }
 .unassignedTrack {
   background-color: var(--color-solid-bg-base);
-}
-.offShiftLabel {
-  position: absolute;
-  top: 2.6rem;
-  left: 1rem;
-  color: var(--color-grey-stroke-strong);
-  font-size: var(--text-desktop-small);
-  line-height: var(--text-desktop-small--line-height);
 }
 .shift {
   position: absolute;

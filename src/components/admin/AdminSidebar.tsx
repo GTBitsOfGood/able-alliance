@@ -1,12 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import { UserType } from "@db/generated/enums";
+import { WarningIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import styles from "./AdminSidebar.module.css";
 import { useAdminRides } from "@/hooks/useAdminRides";
+import useShiftPlanning from "@/hooks/useShiftPlanning";
 import BogIcon from "@/components/BogIcon/BogIcon";
 import { MenuCloseIcon, MenuHamburgerIcon } from "@/components/AppNavbar.icons";
 
@@ -25,7 +28,10 @@ export default function AdminSidebar() {
   }
 
   const userType = session?.user?.activeType;
-  const isSuperAdmin = userType === "SuperAdmin";
+  const shiftNotices = useShiftPlanning(
+    userType === UserType.Admin || userType === UserType.SuperAdmin,
+  );
+  const isSuperAdmin = userType === UserType.SuperAdmin;
   const userId = session?.user?.userId;
   const fullName =
     [session?.user?.firstName, session?.user?.lastName]
@@ -115,11 +121,30 @@ export default function AdminSidebar() {
           {/* Shifts */}
           <Link
             href="/admin/shifts"
-            className={`${styles.navItem} ${pathname.startsWith("/admin/shifts") ? styles.active : ""}`}
-            aria-label="Shifts"
+            className={`${styles.navItem} ${isActive("/admin/shifts") ? styles.active : ""}`}
+            aria-current={isActive("/admin/shifts") ? "page" : undefined}
+            aria-label={
+              shiftNotices.length
+                ? `Shifts, next 2 weeks: ${shiftNotices.map((n) => n.label).join(", ")}`
+                : "Shifts"
+            }
           >
             <Image src="/clock.svg" alt="" width={20} height={20} />
             <span>Shifts</span>
+            {shiftNotices.length > 0 && (
+              <span className={styles.shiftNotices} aria-hidden="true">
+                {shiftNotices.map(({ kind, dates, label }) => (
+                  <span
+                    key={kind}
+                    data-kind={kind}
+                    title={`${label} in the next 2 weeks`}
+                  >
+                    <WarningIcon weight="fill" size={16} />
+                    {dates.length}
+                  </span>
+                ))}
+              </span>
+            )}
           </Link>
 
           {/* Schedule */}

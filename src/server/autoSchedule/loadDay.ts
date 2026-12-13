@@ -1,17 +1,17 @@
-import { fromZonedTime, toZonedTime } from "date-fns-tz";
+import { fromZonedTime } from "date-fns-tz";
+import { Status, UserType, VehicleAccessibility } from "@db/generated/enums";
 
 import {
   EST_TIME_ZONE,
   MILLISECONDS_PER_DAY,
   minutesFromEstDate,
 } from "@/utils/dateEst";
-import { timeToMinutes } from "@/utils/rideTiming";
 import { estimateTravelMinutes } from "@/utils/rideScheduling";
 import type { Ride } from "@/types/autoSchedule";
 import { userTypeFilter } from "@/utils/userTypes";
 import { db } from "@db";
 import { RouteStatus, type Prisma } from "@db/generated/client";
-import { adminRouteInclude } from "@/server/queries";
+import { adminRouteInclude, withRouteAssignment } from "@/server/queries";
 
 const WHEELCHAIR_BOARDING_MIN = 10;
 const OTHER_ACCOMMODATION_BOARDING_MIN = 5;
@@ -31,11 +31,10 @@ export async function loadDay(
 ) {
   const dayStart = fromZonedTime(`${date}T00:00:00`, EST_TIME_ZONE);
   const dayEnd = fromZonedTime(`${date}T23:59:59.999`, EST_TIME_ZONE);
-  const dayOfWeek = toZonedTime(dayStart, EST_TIME_ZONE).getDay();
 
   // Bookings from the neighbouring days can run across midnight into this one.
   const [vehicles, routes] = await Promise.all([
-    client.vehicle.findMany({ where: { status: "active" } }),
+    client.vehicle.findMany({ where: { status: Status.active } }),
     client.route.findMany({
       where: {
         OR: [
@@ -55,19 +54,27 @@ export async function loadDay(
       include: adminRouteInclude,
     }),
   ]);
-  const bookedDriverIds = routes.flatMap((r) => r.driverId ?? []);
+  const shiftWindow = { startsAt: { lte: dayEnd }, endsAt: { gt: dayStart } };
+  const bookedDriverIds = routes.flatMap((r) => r.shift?.driverId ?? []);
   const drivers = await client.user.findMany({
     where: {
-      AND: [userTypeFilter("Driver")],
-      OR: [
-        { shifts: { some: { dayOfWeek } } },
-        { id: { in: bookedDriverIds } },
-      ],
+      AND: [userTypeFilter(UserType.Driver)],
+      OR: [{ shifts: { some: shiftWindow } }, { id: { in: bookedDriverIds } }],
     },
-    include: { shifts: true },
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      status: true,
+      shifts: {
+        where: shiftWindow,
+        select: { id: true, vehicleId: true, startsAt: true, endsAt: true },
+      },
+    },
   });
 
-  const toRide = (r: (typeof routes)[number]): Ride => {
+  const toRide = (raw: (typeof routes)[number]): Ride => {
+    const r = withRouteAssignment(raw);
     const accommodations =
       r.student.studentInfo?.accessibilityNeeds.map((a) => a.label) ?? [];
     const needsWheelchair = accommodations.some((a) =>
@@ -122,18 +129,18 @@ export async function loadDay(
     drivers: drivers.map((d) => ({
       id: d.id,
       name: `${d.firstName} ${d.lastName}`,
-      active: d.status === "active",
-      shifts: (d.shifts ?? [])
-        .filter((s) => s.dayOfWeek === dayOfWeek)
-        .map((s) => ({
-          start: timeToMinutes(s.startTime),
-          end: timeToMinutes(s.endTime),
-        })),
+      active: d.status === Status.active,
+      shifts: d.shifts.map((s) => ({
+        id: s.id,
+        vehicleId: s.vehicleId,
+        start: minutesFromEstDate(s.startsAt, date),
+        end: minutesFromEstDate(s.endsAt, date),
+      })),
     })),
     vehicles: vehicles.map((v) => ({
       id: v.id,
       label: v.vehicleId || v.name,
-      wheelchair: v.accessibility === "Wheelchair",
+      wheelchair: v.accessibility === VehicleAccessibility.Wheelchair,
     })),
     requested,
     busy,

@@ -28,8 +28,13 @@ test("scheduling ride status: stale assignment modals follow the ride status (UI
 
   const adminApi = await apiAs("admin");
   const pickup = futureSlot(38, "10:00");
-  const driver = await createDriver(adminApi, "uistatusdriver", pickup);
   const vehicle = await createVehicle(adminApi, "uistatusvehicle");
+  const driver = await createDriver(
+    adminApi,
+    "uistatusdriver",
+    pickup,
+    vehicle,
+  );
   const students = await Promise.all([
     createStudent(adminApi, "uicancelledstudent"),
     createStudent(adminApi, "uischeduledstudent"),
