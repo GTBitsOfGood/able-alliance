@@ -1,3 +1,7 @@
+import {
+  lockSchedulingResources,
+  type SchedulingResources,
+} from "@/server/schedulingLocks";
 import { getShiftForRoute } from "@/server/autoSchedule/availability";
 import { HTTP_STATUS_CODE } from "@/utils/consts";
 import { EDITABLE_RIDE_STATUSES } from "@/utils/route-status";
@@ -406,40 +410,14 @@ export const markRouteMissing = (routeId: string, actorId: string) =>
     },
   );
 
-const LOCK_WAIT_MS = 10_000;
-const LOCK_RETRY_MS = 150;
-
-export function schedulingLockKeys(
-  assignments: { driverId: string; vehicleId: string }[],
-): string[] {
-  return assignments.flatMap((a) => [
-    `driver:${a.driverId.toLowerCase()}`,
-    `vehicle:${a.vehicleId.toLowerCase()}`,
-  ]);
-}
-
 export async function withSchedulingLock<T>(
-  keys: string[],
+  resources: SchedulingResources[],
   fn: (tx: Prisma.TransactionClient, afterCommit: (() => void)[]) => Promise<T>,
 ): Promise<T> {
   const afterCommit: (() => void)[] = [];
   const result = await db.$transaction(
     async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(728314902)`;
-      const deadline = Date.now() + LOCK_WAIT_MS;
-      // Transaction locks are released automatically on commit or rollback.
-      // Sort resource keys so overlapping batches acquire them in the same order.
-      for (const key of [...new Set(keys)].sort()) {
-        for (;;) {
-          const [result] = await tx.$queryRaw<{ locked: boolean }[]>`
-          SELECT pg_try_advisory_xact_lock(hashtextextended(${key}, 0)) AS locked
-        `;
-          if (result.locked) break;
-          if (Date.now() >= deadline)
-            throw new ConflictError("Scheduling is busy. Please try again.");
-          await new Promise((resolve) => setTimeout(resolve, LOCK_RETRY_MS));
-        }
-      }
+      await lockSchedulingResources(tx, resources);
       return fn(tx, afterCommit);
     },
     { timeout: 120_000 },
@@ -488,7 +466,7 @@ export async function scheduleRoute(
       "Driver is not on shift for the whole ride.",
     ]);
   return withSchedulingLock(
-    schedulingLockKeys([{ driverId, vehicleId: assignedVehicle }]),
+    [{ driverId, vehicleId: assignedVehicle }],
     (tx, afterCommit) =>
       scheduleRouteWhileLocked(
         routeId,
@@ -680,7 +658,9 @@ export async function transitionRoute(
 ) {
   routeId = routeId.toLowerCase();
   const update = async (tx: Prisma.TransactionClient) => {
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(728314902)`;
+    // Shift reassignment also locks its routes. Read ownership in a fresh
+    // statement after any concurrent reassignment has committed.
+    await tx.$queryRaw`SELECT id FROM "Route" WHERE id = ${routeId}::uuid FOR UPDATE`;
     const before = await tx.route.findUnique({ where: { id: routeId } });
     if (!before) throw new NotFoundError("Route not found");
     const { count } = await tx.route.updateMany({
@@ -773,11 +753,9 @@ export async function editOrAcceptRoute(
 
   const accepting = !input && review?.action === "accept";
 
-  const keys =
+  const resources =
     initial.driverId && initial.vehicleId
-      ? schedulingLockKeys([
-          { driverId: initial.driverId, vehicleId: initial.vehicleId },
-        ])
+      ? [{ driverId: initial.driverId, vehicleId: initial.vehicleId }]
       : [];
 
   const persist = async (tx: Prisma.TransactionClient) => {
@@ -998,7 +976,7 @@ export async function editOrAcceptRoute(
 
   const updated = await (
     accepting
-      ? withSchedulingLock(keys, persist)
+      ? withSchedulingLock(resources, persist)
       : db.$transaction(persist, { timeout: 60_000 })
   ).catch((error) => {
     if (

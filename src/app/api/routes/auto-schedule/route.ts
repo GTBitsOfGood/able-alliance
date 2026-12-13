@@ -5,7 +5,6 @@ import { getUserFromRequest } from "@/utils/authUser";
 import { HTTP_STATUS_CODE } from "@/utils/consts";
 import { HttpError, errorResponse } from "@/utils/errors";
 import {
-  schedulingLockKeys,
   scheduleRouteWhileLocked,
   withSchedulingLock,
 } from "@/server/actions/RouteAction";
@@ -137,21 +136,18 @@ export async function POST(req: NextRequest) {
     if (validateOnly) {
       // Validate the entire draft against current bookings and each other.
       // This path never books rides, writes audit entries, or notifies users.
-      await withSchedulingLock(schedulingLockKeys(assignments), (tx) =>
-        planDay(date, assignments, tx),
-      );
+      await planDay(date, assignments);
       return NextResponse.json({ valid: true });
     }
-    // Validation and every write share one lock so concurrent applies or
-    // manual bookings can't slip a conflicting ride in between.
-    const results = await withSchedulingLock(
-      schedulingLockKeys(assignments),
-      (tx, afterCommit) =>
-        applyAssignments(date, assignments, tx, afterCommit, auth.user.userId, {
-          scheduleAssignment: scheduleRouteWhileLocked,
-          planAssignments: planDay,
-          formatPickup: formatMinutes,
-        }),
+    // Batches with different resources can still target the same rides.
+    // Acquire route locks in a consistent order during apply.
+    assignments.sort((a, b) => a.rideId.localeCompare(b.rideId));
+    const results = await withSchedulingLock(assignments, (tx, afterCommit) =>
+      applyAssignments(date, assignments, tx, afterCommit, auth.user.userId, {
+        scheduleAssignment: scheduleRouteWhileLocked,
+        planAssignments: planDay,
+        formatPickup: formatMinutes,
+      }),
     );
     return NextResponse.json({ results }, { status: HTTP_STATUS_CODE.OK });
   } catch (e) {

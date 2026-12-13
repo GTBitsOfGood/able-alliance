@@ -7,7 +7,7 @@ import {
 } from "@db/generated/enums";
 import { z } from "zod";
 import { db } from "@db";
-import { Prisma } from "@db/generated/client";
+import { lockSchedulingResources } from "@/server/schedulingLocks";
 import { recordAudit } from "@db/audit";
 import {
   adminRouteInclude,
@@ -176,8 +176,17 @@ export async function POST(request: NextRequest) {
     const afterCommit: (() => void)[] = [];
     const result = await db.$transaction(
       async (tx) => {
-        // Serialize shift writes so concurrent requests cannot double-book resources.
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(728314902)`;
+        const shifts =
+          body.action === "create"
+            ? body.shifts
+            : body.action === "update"
+              ? [body.shift]
+              : [];
+
+        await lockSchedulingResources(
+          tx,
+          body.action === "create" ? shifts : [body.expected, ...shifts],
+        );
 
         let before = null;
 
@@ -260,13 +269,6 @@ export async function POST(request: NextRequest) {
           return { count: 1 };
         }
 
-        const shifts =
-          body.action === "create"
-            ? body.shifts
-            : body.action === "update"
-              ? [body.shift]
-              : [];
-
         let count = 0;
 
         for (const shift of shifts) {
@@ -278,13 +280,6 @@ export async function POST(request: NextRequest) {
 
           const serviceError = getShiftServiceError(shift);
           if (serviceError) throw new ArgumentError(serviceError);
-
-          await tx.$queryRaw(
-            Prisma.sql`SELECT "id" FROM "User" WHERE "id" = ${shift.driverId}::uuid FOR UPDATE`,
-          );
-          await tx.$queryRaw(
-            Prisma.sql`SELECT "id" FROM "Vehicle" WHERE "id" = ${shift.vehicleId}::uuid FOR UPDATE`,
-          );
 
           const driver = await tx.user.findFirst({
             where: {

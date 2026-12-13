@@ -1,5 +1,4 @@
 import { estDateKey } from "@/utils/dateEst";
-import { areRidesCompatible } from "@/utils/rideScheduling";
 import { db } from "@db";
 import type { Prisma } from "@db/generated/client";
 
@@ -78,25 +77,23 @@ export async function getAvailableDriversForRoute(
     return [];
   }
 
-  const busyByDriver = indexBusy(busy).byDriver;
+  const { byDriver, byVehicle } = indexBusy(busy);
+  const vehiclesById = new Map(vehicles.map((v) => [v.id, v]));
 
   return drivers
     .filter(
       (driver) =>
         driver.active &&
-        driver.shifts.some(
-          (s) =>
-            s.start <= ride.start &&
-            s.end >= ride.end &&
-            vehicles.some(
-              (v) =>
-                v.id === s.vehicleId && (!ride.needsWheelchair || v.wheelchair),
-            ),
-        ) &&
-        (busyByDriver.get(driver.id) ?? []).every(
-          (bookedRide) =>
-            bookedRide.id === ride.id || areRidesCompatible(bookedRide, ride),
-        ),
+        driver.shifts.some((shift) => {
+          if (shift.start > ride.start || shift.end < ride.end) return false;
+
+          const vehicle = vehiclesById.get(shift.vehicleId);
+          return (
+            vehicle &&
+            bookingProblems(ride, driver, vehicle, byDriver, byVehicle)
+              .length === 0
+          );
+        }),
     )
     .map((driver) => driver.id);
 }
