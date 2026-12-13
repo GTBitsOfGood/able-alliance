@@ -1,6 +1,8 @@
+import { UserType, VehicleAccessibility } from "@db/generated/enums";
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { toZonedTime } from "date-fns-tz";
+import { estDateKey } from "@/utils/dateEst";
+import { shiftInstant } from "@/utils/shiftCalendar";
 import { expect, mintSessionToken } from "./fixtures";
 import { E2E } from "./env";
 import { LOCATIONS } from "./seed";
@@ -9,7 +11,6 @@ import { modalDropdown } from "./routeTestHelpers";
 
 export { futureSlot, modalDropdown } from "./routeTestHelpers";
 
-const TZ = "America/New_York";
 const MINUTE = 60_000;
 
 export type TestUser = {
@@ -18,7 +19,7 @@ export type TestUser = {
   lastName: string;
   username: string;
   email: string;
-  types: ("Student" | "Driver" | "Admin" | "SuperAdmin")[];
+  types: UserType[];
 };
 
 export type TestVehicle = {
@@ -43,7 +44,7 @@ export async function createStudent(
       lastName: tag,
       username: tag,
       email: `${tag}@example.edu`,
-      types: ["Student"],
+      types: [UserType.Student],
       studentInfo: { accessibilityNeeds },
     },
   });
@@ -55,6 +56,7 @@ export async function createDriver(
   admin: APIRequestContext,
   label: string,
   date: Date,
+  vehicle: TestVehicle,
   startTime = "07:30",
   endTime = "19:45",
 ): Promise<TestUser> {
@@ -65,37 +67,58 @@ export async function createDriver(
       lastName: tag,
       username: tag,
       email: `${tag}@example.edu`,
-      types: ["Driver"],
+      types: [UserType.Driver],
     },
   });
   expect(created.status(), await created.text()).toBe(201);
   const driver = (await created.json()) as TestUser;
-  const shifted = await admin.patch(`/api/users/${driver.id}`, {
+  const shifted = await createShift(
+    admin,
+    driver,
+    vehicle,
+    date,
+    startTime,
+    endTime,
+  );
+  expect(shifted.status(), await shifted.text()).toBe(200);
+  return driver;
+}
+
+export function createShift(
+  admin: APIRequestContext,
+  driver: TestUser,
+  vehicle: TestVehicle,
+  date: Date,
+  startTime: string,
+  endTime: string,
+) {
+  const day = estDateKey(date);
+  return admin.post("/api/shifts/planner", {
     data: {
+      action: "create",
       shifts: [
         {
-          dayOfWeek: toZonedTime(date, TZ).getDay(),
-          startTime,
-          endTime,
+          driverId: driver.id,
+          vehicleId: vehicle.id,
+          startsAt: shiftInstant(day, startTime),
+          endsAt: shiftInstant(day, endTime),
         },
       ],
     },
   });
-  expect(shifted.status(), await shifted.text()).toBe(200);
-  return driver;
 }
 
 export async function createVehicle(
   admin: APIRequestContext,
   label: string,
-  accessibility: "None" | "Wheelchair" = "None",
+  accessibility: VehicleAccessibility = VehicleAccessibility.None,
 ): Promise<TestVehicle> {
   const tag = uniqueTag(label);
   const response = await admin.post("/api/vehicles", {
     data: {
       vehicleId: tag,
       name: `Test vehicle ${tag}`,
-      licensePlate: tag.toUpperCase().slice(-12),
+      licensePlate: tag.toUpperCase().slice(-10),
       accessibility,
       seatCount: 4,
     },
@@ -192,13 +215,11 @@ export async function selectModalAssignment(
       exact: true,
     })
     .click();
-  await (await modalDropdown(dialog, "Choose a vehicle")).click();
-  await page
-    .getByRole("menuitem", {
-      name: `${vehicle.name} (${vehicle.licensePlate})`,
+  await expect(
+    dialog.getByText(`Vehicle: ${vehicle.name} (${vehicle.licensePlate})`, {
       exact: true,
-    })
-    .click();
+    }),
+  ).toBeVisible();
 }
 
 export async function routeState(

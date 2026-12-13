@@ -15,6 +15,7 @@ type ConfirmActionModalProps = {
   description?: React.ReactNode;
   /** Optional children to render below the description, e.g. a form for additional input. */
   children?: React.ReactNode;
+  leadingAction?: React.ReactNode;
   /** Label for the destructive confirm button, e.g. "Cancel ride". */
   confirmLabel: string;
   /** Label shown on the confirm button while the request is in flight. */
@@ -45,6 +46,7 @@ export default function ConfirmActionModal({
   title,
   description,
   children,
+  leadingAction,
   confirmLabel,
   confirmingLabel,
   cancelLabel = "Nevermind",
@@ -107,6 +109,7 @@ export default function ConfirmActionModal({
           <div className="flex flex-col gap-[1.6rem]">{children}</div>
         )}
         <div className="flex flex-wrap justify-end gap-[1.6rem]">
+          {leadingAction && <div className="mr-auto">{leadingAction}</div>}
           {!hideCancelButton && (
             <BogButton
               variant="secondary"

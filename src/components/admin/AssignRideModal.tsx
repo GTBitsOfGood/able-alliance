@@ -13,19 +13,14 @@ import { formatEstDate, formatEstTime } from "@/utils/dateEst";
 import type { RouteEntry, DriverEntry, VehicleEntry } from "@/types/admin";
 import styles from "./assignRideModal.module.css";
 
-function driverLabel(d: DriverEntry) {
+function driverLabel(d: Pick<DriverEntry, "firstName" | "lastName">) {
   return `${d.lastName}, ${d.firstName}`;
-}
-
-function vehicleLabel(v: VehicleEntry) {
-  return `${v.name} (${v.licensePlate})`;
 }
 
 /** Schedules a requested ride or updates an existing assignment. */
 export default function AssignRideModal({
   route,
   drivers,
-  vehicles,
   onClose,
   onAssigned,
 }: {
@@ -37,9 +32,6 @@ export default function AssignRideModal({
 }) {
   const [driver, setDriver] = useState(
     route.driver ? driverLabel(route.driver) : "",
-  );
-  const [vehicle, setVehicle] = useState(
-    route.vehicle ? vehicleLabel(route.vehicle) : "",
   );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -103,10 +95,16 @@ export default function AssignRideModal({
   );
 
   const pickupAt = new Date(route.scheduledPickupTime);
+  const assignedShift = selectedDriver?.shifts.find(
+    (shift) =>
+      new Date(shift.startsAt) <=
+        new Date(pickupAt.getTime() + route.delayMinutes * 60_000) &&
+      new Date(shift.endsAt) >=
+        new Date(route.estimatedDropoffTime ?? route.scheduledPickupTime),
+  );
 
   const handleConfirm = async () => {
-    const selectedVehicle = vehicles.find((v) => vehicleLabel(v) === vehicle);
-    if (!selectedDriver || !selectedVehicle) return;
+    if (!selectedDriver) return;
 
     setSubmitting(true);
     setError(null);
@@ -117,7 +115,6 @@ export default function AssignRideModal({
         body: JSON.stringify({
           routeId: route.id,
           driverId: selectedDriver.id,
-          vehicleId: selectedVehicle.id,
         }),
       });
       if (!res.ok) {
@@ -165,7 +162,7 @@ export default function AssignRideModal({
         <h3 className={styles.title}>
           {route.status === RouteStatus.Requested
             ? "Schedule ride"
-            : "Edit driver and vehicle"}
+            : "Edit driver"}
         </h3>
       }
     >
@@ -203,16 +200,11 @@ export default function AssignRideModal({
             {availabilityError}
           </p>
         )}
-        <BogDropdown
-          name={`assign-vehicle-${route.id}`}
-          label="Choose a vehicle"
-          options={vehicles.map(vehicleLabel)}
-          placeholder="Select..."
-          value={vehicle}
-          onSelectionChange={(selection) =>
-            setVehicle(typeof selection === "string" ? selection : selection[0])
-          }
-        />
+        <p>
+          {assignedShift
+            ? `Vehicle: ${assignedShift.vehicle.name} (${assignedShift.vehicle.licensePlate})`
+            : "The vehicle comes from the selected driver’s shift."}
+        </p>
 
         {error && (
           <p className={styles.error} role="alert">
@@ -233,7 +225,7 @@ export default function AssignRideModal({
           <BogButton
             variant="primary"
             size="large"
-            disabled={submitting || !selectedDriver || !vehicle}
+            disabled={submitting || !selectedDriver}
             onClick={() => void handleConfirm()}
             style={{ fontWeight: 600 }}
           >

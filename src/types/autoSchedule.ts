@@ -31,7 +31,7 @@ export type AutoSchedulePlan = {
   drivers: {
     _id: string;
     name: string;
-    shifts: { start: number; end: number }[];
+    shifts: { id: string; vehicleId: string; start: number; end: number }[];
     rides: TimelineRide[];
   }[];
   assignments: { rideId: string; driverId: string; vehicleId: string }[];
@@ -45,7 +45,7 @@ export type AutoSchedulePlan = {
   // Pre-existing bookings not fully inside any of their driver's shifts.
   offShiftBookings: {
     driverName: string;
-    shifts: { start: number; end: number }[];
+    shifts: { id: string; vehicleId: string; start: number; end: number }[];
     ride: Ride;
   }[];
 };

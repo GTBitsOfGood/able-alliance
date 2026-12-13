@@ -20,8 +20,8 @@ test("scheduling accessibility: rejects an inaccessible vehicle", async ({
 }) => {
   const admin = await apiAs("admin");
   const pickup = futureSlot(32, "11:00");
-  const driver = await createDriver(admin, "accessdriver", pickup);
   const vehicle = await createVehicle(admin, "inaccessible", "None");
+  const driver = await createDriver(admin, "accessdriver", pickup, vehicle);
   const student = await createStudent(admin, "wheelchairstudent", [
     "Wheelchair",
   ]);

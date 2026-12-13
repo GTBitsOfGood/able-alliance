@@ -1,127 +1,44 @@
-import type { ShiftInstanceResponse as ShiftInstance } from "@/types/api";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import { db } from "@db";
 import { getUserFromRequest, isAdmin } from "@/utils/authUser";
-import { getUsers } from "@/server/actions/UserAction";
-import { HTTP_STATUS_CODE } from "@/utils/consts";
-import { estWeekRange } from "@/utils/dateEst";
-import { addDays } from "date-fns";
-import { toZonedTime, format as tzFormat } from "date-fns-tz";
 import { errorResponse } from "@/utils/errors";
+import {
+  estDateKey,
+  formatEstDate,
+  formatEstTime,
+  estTimeStr,
+} from "@/utils/dateEst";
 
-const TZ = "America/New_York";
-const DAY_NAMES = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
+export async function GET() {
+  const user = await getUserFromRequest().catch(() => null);
 
-/** Format "HH:MM" 24-hour string as "h:mm AM/PM" */
-function formatTime12(time24: string): string {
-  const [hStr, mStr] = time24.split(":");
-  const h = parseInt(hStr, 10);
-  const m = mStr;
-  const period = h >= 12 ? "PM" : "AM";
-  const h12 = h === 0 ? 12 : h > 12 ? h - 12 : h;
-  return `${h12}:${m} ${period}`;
-}
-
-/** Given a week-start Sunday (UTC Date in EST context) and a dayOfWeek (0-6),
- *  return the YYYY-MM-DD string for that specific date in America/New_York. */
-function dateForDay(weekSundayUtc: Date, dayOfWeek: number): string {
-  const target = addDays(weekSundayUtc, dayOfWeek);
-  return tzFormat(toZonedTime(target, TZ), "yyyy-MM-dd", { timeZone: TZ });
-}
-
-/** Format "YYYY-MM-DD" as "Month D" (e.g. "April 1") */
-function formatDateLabel(iso: string): string {
-  const [y, m, d] = iso.split("-").map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-  });
-}
-
-export async function GET(req: NextRequest) {
-  let user;
-  try {
-    user = await getUserFromRequest();
-  } catch {
-    return NextResponse.json(
-      { error: "Unauthorized" },
-      { status: HTTP_STATUS_CODE.UNAUTHORIZED },
-    );
-  }
-  if (!isAdmin(user.activeType)) {
-    return NextResponse.json(
-      { error: "Forbidden" },
-      { status: HTTP_STATUS_CODE.FORBIDDEN },
-    );
-  }
+  if (!user)
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!isAdmin(user.activeType))
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   try {
-    const { searchParams } = new URL(req.url);
-    const week = searchParams.get("week") ?? "all"; // "this" | "next" | "all"
-    const dayParam = searchParams.get("day") ?? "all"; // "all" | "1"-"5"
-
-    // Determine which weeks to expand
-    const weekOffsets: Array<0 | 1> =
-      week === "this" ? [0] : week === "next" ? [1] : [0, 1];
-
-    // Fetch all drivers
-    const drivers = await getUsers("Driver");
-
-    const instances: ShiftInstance[] = [];
-
-    // Today's date string in EST — used to filter out past shifts
-    const todayStr = tzFormat(toZonedTime(new Date(), TZ), "yyyy-MM-dd", {
-      timeZone: TZ,
+    const shifts = await db.shift.findMany({
+      where: { endsAt: { gt: new Date() } },
+      include: { driver: true, vehicle: true },
+      orderBy: { startsAt: "asc" },
     });
 
-    for (const weekOffset of weekOffsets) {
-      const [weekStart] = estWeekRange(weekOffset);
-      // weekStart is midnight of Sunday (EST) as UTC date
-
-      for (const driver of drivers) {
-        const driverName = `${driver.firstName} ${driver.lastName}`;
-        const shifts = driver.shifts ?? [];
-
-        for (const shift of shifts) {
-          const { dayOfWeek, startTime, endTime } = shift;
-
-          // Only Mon-Fri (1-5) if filtered, or all
-          if (dayParam !== "all" && String(dayOfWeek) !== dayParam) continue;
-
-          const date = dateForDay(weekStart, dayOfWeek);
-
-          // Skip shifts whose date is strictly before today
-          if (date < todayStr) continue;
-
-          instances.push({
-            driverId: driver.id,
-            driverName,
-            date,
-            dateLabel: formatDateLabel(date),
-            dayName: DAY_NAMES[dayOfWeek],
-            startTime: formatTime12(startTime),
-            endTime: formatTime12(endTime),
-            startTime24: startTime,
-            endTime24: endTime,
-          });
-        }
-      }
-    }
-
-    // Sort by date, then by startTime
-    instances.sort((a, b) => {
-      if (a.date !== b.date) return a.date.localeCompare(b.date);
-      return a.startTime24.localeCompare(b.startTime24);
-    });
-
-    return NextResponse.json(instances, { status: HTTP_STATUS_CODE.OK });
+    return NextResponse.json(
+      shifts.map((s) => ({
+        id: s.id,
+        driverId: s.driverId,
+        driverName: `${s.driver.firstName} ${s.driver.lastName}`,
+        date: estDateKey(s.startsAt),
+        dateLabel: formatEstDate(s.startsAt, { month: "long", day: "numeric" }),
+        dayName: formatEstDate(s.startsAt, { weekday: "long" }),
+        startTime: formatEstTime(s.startsAt),
+        endTime: formatEstTime(s.endsAt),
+        startTime24: estTimeStr(s.startsAt),
+        endTime24: estTimeStr(s.endsAt),
+        vehicle: s.vehicle,
+      })),
+    );
   } catch (error) {
     return errorResponse(error);
   }

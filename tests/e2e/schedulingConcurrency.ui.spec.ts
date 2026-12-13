@@ -26,11 +26,24 @@ test("scheduling concurrency: overlapping UI assignments cannot double-book reso
   const adminApi = await apiAs("admin");
   const morning = futureSlot(35, "10:00");
   const afternoon = futureSlot(35, "15:00");
-  const driverA = await createDriver(adminApi, "uidrivera", morning);
-  const driverB = await createDriver(adminApi, "uidriverb", morning);
-  const vehicleA = await createVehicle(adminApi, "uivehiclea");
-  const vehicleB = await createVehicle(adminApi, "uivehicleb");
-  const sharedVehicle = await createVehicle(adminApi, "uisharedvehicle");
+  const vehicleA = await createVehicle(adminApi, "morningvan");
+  const sharedVehicle = await createVehicle(adminApi, "afternoonvan");
+  const driverA = await createDriver(
+    adminApi,
+    "drivera",
+    morning,
+    vehicleA,
+    "07:30",
+    "12:00",
+  );
+  const driverB = await createDriver(
+    adminApi,
+    "driverb",
+    afternoon,
+    sharedVehicle,
+    "13:00",
+    "19:45",
+  );
   const students = await Promise.all(
     ["uistudenta", "uistudentb", "uistudentc", "uistudentd"].map((label) =>
       createStudent(adminApi, label),
@@ -68,7 +81,7 @@ test("scheduling concurrency: overlapping UI assignments cannot double-book reso
       adminB,
       driverAssignments[1].dialog,
       driverA,
-      vehicleB,
+      vehicleA,
     );
 
     const driverResponses = [
@@ -117,7 +130,7 @@ test("scheduling concurrency: overlapping UI assignments cannot double-book reso
     await selectModalAssignment(
       adminA,
       vehicleAssignments[0].dialog,
-      driverA,
+      driverB,
       sharedVehicle,
     );
     await selectModalAssignment(

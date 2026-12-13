@@ -10,21 +10,6 @@ export const userTypesSchema = z
     "Roles must be unique",
   );
 
-export const shiftSchema = z
-  .object({
-    dayOfWeek: z.number().int().min(0).max(6), // 0=Sun, 6=Sat
-    startTime: z
-      .string()
-      .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "Invalid time format (HH:mm)"),
-    endTime: z
-      .string()
-      .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "Invalid time format (HH:mm)"),
-  })
-  .refine((data) => data.startTime < data.endTime, {
-    message: "Start time must be before end time",
-    path: ["startTime"],
-  });
-
 export const notificationSettingsSchema = z.object({
   driverAssigned: z.boolean().optional(),
   driverEnRoute: z.boolean().optional(),
@@ -68,4 +53,3 @@ export const studentSchema = baseUserSchema.extend({
 
 export type BaseUserInput = z.infer<typeof baseUserSchema>;
 export type StudentInput = z.infer<typeof studentSchema>;
-export type Shift = z.infer<typeof shiftSchema>;

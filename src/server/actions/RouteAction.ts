@@ -1,3 +1,4 @@
+import { getShiftForRoute } from "@/server/autoSchedule/availability";
 import { HTTP_STATUS_CODE } from "@/utils/consts";
 import { EDITABLE_RIDE_STATUSES } from "@/utils/route-status";
 import type { EditRouteInput } from "@/schemas/ride";
@@ -5,8 +6,9 @@ import { hasUserType } from "@/utils/userTypes";
 import { findBookingConflicts } from "@/server/autoSchedule";
 import { db } from "@db";
 import { Prisma, RouteStatus } from "@db/generated/client";
-import type { UserType } from "@db/generated/browser";
+import { AuditAction, Status, UserType } from "@db/generated/enums";
 import {
+  withRouteAssignment,
   userInclude,
   adminRouteInclude,
   studentRouteInclude,
@@ -43,8 +45,7 @@ function routeAuditSnapshot(route: {
   pickupLocation: string;
   dropoffLocation: string;
   studentId: string;
-  driverId: string | null;
-  vehicleId: string | null;
+  shiftId: string | null;
   scheduledPickupTime: Date;
   pickupWindowStart: Date;
   pickupWindowEnd: Date;
@@ -58,8 +59,7 @@ function routeAuditSnapshot(route: {
     pickupLocation: route.pickupLocation,
     dropoffLocation: route.dropoffLocation,
     studentId: route.studentId,
-    driverId: route.driverId,
-    vehicleId: route.vehicleId,
+    shiftId: route.shiftId,
     scheduledPickupTime: route.scheduledPickupTime,
     pickupWindowStart: route.pickupWindowStart,
     pickupWindowEnd: route.pickupWindowEnd,
@@ -125,23 +125,25 @@ export async function createRoute(
     input.scheduledPickupTime,
   );
   const persist = async (tx: Prisma.TransactionClient) => {
-    const route = await tx.route.create({
-      data: {
-        pickupLocation: input.pickupLocation,
-        dropoffLocation: input.dropoffLocation,
-        scheduledPickupTime: input.scheduledPickupTime,
-        pickupWindowStart: input.pickupWindowStart,
-        pickupWindowEnd: input.pickupWindowEnd,
-        studentId: student.id,
-        seriesId: options?.seriesId?.toLowerCase(),
-        status: RouteStatus.Requested,
-        estimatedDropoffTime:
-          seconds !== null
-            ? new Date(input.scheduledPickupTime.getTime() + seconds * 1000)
-            : undefined,
-      },
-      include: studentRouteInclude,
-    });
+    const route = withRouteAssignment(
+      await tx.route.create({
+        data: {
+          pickupLocation: input.pickupLocation,
+          dropoffLocation: input.dropoffLocation,
+          scheduledPickupTime: input.scheduledPickupTime,
+          pickupWindowStart: input.pickupWindowStart,
+          pickupWindowEnd: input.pickupWindowEnd,
+          studentId: student.id,
+          seriesId: options?.seriesId?.toLowerCase(),
+          status: RouteStatus.Requested,
+          estimatedDropoffTime:
+            seconds !== null
+              ? new Date(input.scheduledPickupTime.getTime() + seconds * 1000)
+              : undefined,
+        },
+        include: studentRouteInclude,
+      }),
+    );
     await recordAudit(tx, {
       actorId: options?.actorId,
       entityType: "Route",
@@ -176,16 +178,18 @@ export async function getRouteById(id: string, role: UserType) {
       ? await db.route.findUnique({ where, include: driverRouteInclude })
       : await db.route.findUnique({ where, include: studentRouteInclude });
   if (!route) throw new NotFoundError("Route not found");
-  return route;
+  return withRouteAssignment(route);
 }
 
 export async function deleteRoute(id: string, actorId: string) {
   try {
     const route = await db.$transaction(async (tx) => {
-      const removed = await tx.route.delete({
-        where: { id: id.toLowerCase() },
-        include: adminRouteInclude,
-      });
+      const removed = withRouteAssignment(
+        await tx.route.delete({
+          where: { id: id.toLowerCase() },
+          include: adminRouteInclude,
+        }),
+      );
       await recordAudit(tx, {
         actorId,
         entityType: "Route",
@@ -224,8 +228,18 @@ export async function getRoutes(
 ) {
   const where = {
     ...(filters?.student ? { studentId: filters.student.toLowerCase() } : {}),
-    ...(filters?.driver ? { driverId: filters.driver.toLowerCase() } : {}),
-    ...(filters?.vehicle ? { vehicleId: filters.vehicle.toLowerCase() } : {}),
+    ...(filters?.driver || filters?.vehicle
+      ? {
+          shift: {
+            ...(filters.driver
+              ? { driverId: filters.driver.toLowerCase() }
+              : {}),
+            ...(filters.vehicle
+              ? { vehicleId: filters.vehicle.toLowerCase() }
+              : {}),
+          },
+        }
+      : {}),
     ...(filters?.status ? { status: filters.status } : {}),
     scheduledPickupTime: {
       gte: filters?.start_time,
@@ -233,9 +247,10 @@ export async function getRoutes(
     },
   };
 
-  return isAdmin(role)
-    ? db.route.findMany({ include: adminRouteInclude, where })
-    : db.route.findMany({ include: studentRouteInclude, where });
+  const routes = isAdmin(role)
+    ? await db.route.findMany({ include: adminRouteInclude, where })
+    : await db.route.findMany({ include: studentRouteInclude, where });
+  return routes.map(withRouteAssignment);
 }
 
 export const completeRoute = (
@@ -323,10 +338,12 @@ export async function delayRoute(
       );
     }
 
-    const updated = await tx.route.findUniqueOrThrow({
-      where: { id: routeId },
-      include: adminRouteInclude,
-    });
+    const updated = withRouteAssignment(
+      await tx.route.findUniqueOrThrow({
+        where: { id: routeId },
+        include: adminRouteInclude,
+      }),
+    );
     // The increment holds the row lock until commit. Derive the prior total
     // from its result so concurrent delay requests get accurate audit entries.
     await recordAudit(tx, {
@@ -408,6 +425,7 @@ export async function withSchedulingLock<T>(
   const afterCommit: (() => void)[] = [];
   const result = await db.$transaction(
     async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(728314902)`;
       const deadline = Date.now() + LOCK_WAIT_MS;
       // Transaction locks are released automatically on commit or rollback.
       // Sort resource keys so overlapping batches acquire them in the same order.
@@ -451,17 +469,31 @@ export class BookingConflictError extends ConflictError {
 export async function scheduleRoute(
   routeId: string,
   driverId: string,
-  vehicleId: string,
+  vehicleId: string | undefined,
   actorId: string,
   from: RouteStatus[] = [RouteStatus.Requested],
 ) {
+  const route = await db.route.findUnique({
+    where: { id: routeId.toLowerCase() },
+    select: { scheduledPickupTime: true, delayMinutes: true, status: true },
+  });
+  if (!route) throw new NotFoundError("Route not found");
+  if (!from.includes(route.status))
+    throw new ConflictError(`Route is not in ${from.join(" or ")} status`);
+  const assignedVehicle =
+    vehicleId ??
+    (await getShiftForRoute(route, driverId.toLowerCase()))?.vehicleId;
+  if (!assignedVehicle)
+    throw new BookingConflictError([
+      "Driver is not on shift for the whole ride.",
+    ]);
   return withSchedulingLock(
-    schedulingLockKeys([{ driverId, vehicleId }]),
+    schedulingLockKeys([{ driverId, vehicleId: assignedVehicle }]),
     (tx, afterCommit) =>
       scheduleRouteWhileLocked(
         routeId,
         driverId,
-        vehicleId,
+        assignedVehicle,
         tx,
         afterCommit,
         actorId,
@@ -515,13 +547,19 @@ async function assignRoute(
   driverId = driverId.toLowerCase();
   vehicleId = vehicleId.toLowerCase();
   const expected = `Route is not in ${from.join(" or ")} status`;
+
   try {
     await tx.$queryRaw`SELECT id FROM "Route" WHERE id = ${routeId}::uuid FOR UPDATE`;
 
-    const route = await tx.route.findUnique({ where: { id: routeId } });
+    const rawRoute = await tx.route.findUnique({
+      where: { id: routeId },
+      include: adminRouteInclude,
+    });
+    const route = rawRoute ? withRouteAssignment(rawRoute) : null;
 
     if (!route) throw new NotFoundError("Route not found");
     if (!from.includes(route.status)) throw new ConflictError(expected);
+
     const driverRow = await tx.user.findUnique({
       where: { id: driverId },
       include: userInclude,
@@ -529,17 +567,32 @@ async function assignRoute(
     const vehicleRow = await tx.vehicle.findUnique({
       where: { id: vehicleId },
     });
-    if (!driverRow || !hasUserType(driverRow, "Driver"))
+
+    if (!driverRow || !hasUserType(driverRow, UserType.Driver))
       throw new InvalidAssignmentError("Driver not found or not a driver");
-    if (driverRow.status === "archived")
+    if (driverRow.status === Status.archived)
       throw new InvalidAssignmentError(
         "Driver is archived and cannot be assigned",
       );
+
     if (!vehicleRow) throw new InvalidAssignmentError("Vehicle not found");
-    if (vehicleRow.status === "archived")
+    if (vehicleRow.status === Status.archived)
       throw new InvalidAssignmentError(
         "Vehicle is archived and cannot be assigned",
       );
+
+    const assignedShift = await getShiftForRoute(route, driverId, tx);
+
+    if (!assignedShift)
+      throw new BookingConflictError([
+        "Driver is not on shift for the whole ride.",
+      ]);
+
+    if (assignedShift.vehicleId !== vehicleId)
+      throw new InvalidAssignmentError(
+        "Driver has no matching vehicle-assigned shift for this ride",
+      );
+
     const driver = driverRow;
     const conflicts = await findBookingConflicts(
       routeId,
@@ -547,12 +600,13 @@ async function assignRoute(
       vehicleId,
       tx,
     );
+
     if (conflicts.length) throw new BookingConflictError(conflicts);
+
     const { count } = await tx.route.updateMany({
       where: { id: routeId, status: { in: from } },
       data: {
-        driverId,
-        vehicleId,
+        shiftId: assignedShift.id,
         // Assignment changes do not resolve a pending itinerary review.
         status:
           route.status === RouteStatus.ActionRequiredByAdmin ||
@@ -561,6 +615,7 @@ async function assignRoute(
             : RouteStatus.Scheduled,
       },
     });
+
     if (count === 0) {
       const current = await tx.route.findUnique({
         where: { id: routeId },
@@ -569,19 +624,24 @@ async function assignRoute(
       if (!current) throw new NotFoundError("Route not found");
       throw new ConflictError(expected);
     }
-    const updated = await tx.route.findUniqueOrThrow({
-      where: { id: routeId },
-      include: adminRouteInclude,
-    });
+
+    const updated = withRouteAssignment(
+      await tx.route.findUniqueOrThrow({
+        where: { id: routeId },
+        include: adminRouteInclude,
+      }),
+    );
+
     if (audit)
       await recordAudit(tx, {
         actorId,
         entityType: "Route",
         entityId: updated.id,
-        action: "Update",
+        action: AuditAction.Update,
         before: routeAuditSnapshot(route),
         after: routeAuditSnapshot(updated),
       });
+
     // A reassignment leaves the previous driver to be told they are off the
     // ride; an unchanged save should notify nobody at all.
     const priorDriverId = route.driverId?.toLowerCase() ?? null;
@@ -620,6 +680,7 @@ export async function transitionRoute(
 ) {
   routeId = routeId.toLowerCase();
   const update = async (tx: Prisma.TransactionClient) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(728314902)`;
     const before = await tx.route.findUnique({ where: { id: routeId } });
     if (!before) throw new NotFoundError("Route not found");
     const { count } = await tx.route.updateMany({
@@ -627,7 +688,7 @@ export async function transitionRoute(
         id: routeId,
         status: { in: expected },
         ...(options?.driverId
-          ? { driverId: options.driverId.toLowerCase() }
+          ? { shift: { driverId: options.driverId.toLowerCase() } }
           : {}),
       },
       data: { status: status },
@@ -635,12 +696,12 @@ export async function transitionRoute(
     if (count === 0) {
       const current = await tx.route.findUnique({
         where: { id: routeId },
-        select: { id: true, driverId: true },
+        select: { id: true, shift: { select: { driverId: true } } },
       });
       if (!current) throw new NotFoundError("Route not found");
       if (
         options?.driverId &&
-        current.driverId !== options.driverId.toLowerCase()
+        current.shift?.driverId !== options.driverId.toLowerCase()
       )
         throw new HttpError(
           HTTP_STATUS_CODE.FORBIDDEN,
@@ -658,10 +719,12 @@ export async function transitionRoute(
       if (pending)
         await resolveProposedRideChange(tx, pending, "Cancelled", actorId);
     }
-    const updated = await tx.route.findUniqueOrThrow({
-      where: { id: routeId },
-      include: adminRouteInclude,
-    });
+    const updated = withRouteAssignment(
+      await tx.route.findUniqueOrThrow({
+        where: { id: routeId },
+        include: adminRouteInclude,
+      }),
+    );
     await recordAudit(tx, {
       actorId,
       entityType: "Route",
@@ -692,10 +755,11 @@ export async function editOrAcceptRoute(
 ) {
   routeId = routeId.toLowerCase();
 
-  const initial = await db.route.findUnique({
+  const initialRaw = await db.route.findUnique({
     where: { id: routeId },
-    include: { driver: { include: userInclude } },
+    include: adminRouteInclude,
   });
+  const initial = initialRaw ? withRouteAssignment(initialRaw) : null;
 
   if (!initial) throw new NotFoundError("Route not found");
 
@@ -721,11 +785,14 @@ export async function editOrAcceptRoute(
 
     const before = await tx.route.findUniqueOrThrow({
       where: { id: routeId },
+      include: { shift: { select: { driverId: true, vehicleId: true } } },
     });
 
+    // Reassigning a whole shift changes the driver without changing the shift ID.
     if (
-      before.driverId !== initial.driverId ||
-      before.vehicleId !== initial.vehicleId
+      before.shiftId !== initial.shiftId ||
+      (before.shift?.driverId ?? null) !== initial.driverId ||
+      (before.shift?.vehicleId ?? null) !== initial.vehicleId
     )
       throw new ConflictError(
         "The ride assignment changed. Reload and try again.",
@@ -871,10 +938,7 @@ export async function editOrAcceptRoute(
           },
         });
 
-        const candidate =
-          before.driverId && before.vehicleId
-            ? { driverId: before.driverId, vehicleId: before.vehicleId }
-            : null;
+        const candidate = before.shift;
 
         status = RouteStatus.Requested;
 
@@ -905,18 +969,20 @@ export async function editOrAcceptRoute(
         if (status === RouteStatus.Requested)
           await tx.route.update({
             where: { id: routeId },
-            data: { driverId: null, vehicleId: null },
+            data: { shiftId: null },
           });
 
         await resolveProposedRideChange(tx, pending, "Accepted", actor.userId);
       }
     }
 
-    const route = await tx.route.update({
-      where: { id: routeId },
-      data: { status },
-      include: adminRouteInclude,
-    });
+    const route = withRouteAssignment(
+      await tx.route.update({
+        where: { id: routeId },
+        data: { status },
+        include: adminRouteInclude,
+      }),
+    );
 
     await recordAudit(tx, {
       actorId: actor.userId,

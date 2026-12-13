@@ -20,11 +20,13 @@ test("scheduling ride status: rejects cancelled rides, reassigns scheduled rides
 }) => {
   const admin = await apiAs("admin");
   const pickup = futureSlot(33, "10:00");
-  const [driver, otherDriver] = await Promise.all([
-    createDriver(admin, "statusdriver", pickup),
-    createDriver(admin, "statusdriverb", pickup),
-  ]);
   const vehicle = await createVehicle(admin, "statusvehicle");
+  const otherVehicle = await createVehicle(admin, "othervehicle");
+  const [driver, otherDriver] = await Promise.all([
+    createDriver(admin, "statusdriver", pickup, vehicle),
+    createDriver(admin, "statusdriverb", pickup, otherVehicle),
+  ]);
+
   const students = await Promise.all([
     createStudent(admin, "cancelledstudent"),
     createStudent(admin, "scheduledstudent"),
@@ -66,7 +68,7 @@ test("scheduling ride status: rejects cancelled rides, reassigns scheduled rides
       admin,
       scheduledRoute,
       otherDriver.id,
-      vehicle.id,
+      otherVehicle.id,
     );
     expect(reassignment.status(), await reassignment.text()).toBe(200);
 
@@ -76,7 +78,7 @@ test("scheduling ride status: rejects cancelled rides, reassigns scheduled rides
     expect(await routeState(admin, scheduledRoute)).toMatchObject({
       status: "Scheduled",
       driver: { id: otherDriver.id },
-      vehicle: { id: vehicle.id },
+      vehicle: { id: otherVehicle.id },
     });
   } finally {
     await Promise.all(clients.map((client) => client.dispose()));

@@ -1,5 +1,5 @@
 import { estDateKey } from "@/utils/dateEst";
-import { areRidesCompatible, shiftsCoverRide } from "@/utils/rideScheduling";
+import { areRidesCompatible } from "@/utils/rideScheduling";
 import { db } from "@db";
 import type { Prisma } from "@db/generated/client";
 
@@ -37,7 +37,13 @@ export async function findBookingConflicts(
   }
 
   const driver = drivers.find((d) => d.id === driverId);
-  if (!driver || !shiftsCoverRide(driver.shifts, ride)) {
+  if (
+    !driver ||
+    !driver.shifts.some(
+      (s) =>
+        s.vehicleId === vehicleId && s.start <= ride.start && s.end >= ride.end,
+    )
+  ) {
     return ["Driver is not on shift for the whole ride."];
   }
   const { byDriver, byVehicle } = indexBusy(busy);
@@ -60,7 +66,7 @@ export async function getAvailableDriversForRoute(
     return [];
   }
 
-  const { drivers, requested, busy } = await loadDay(
+  const { drivers, vehicles, requested, busy } = await loadDay(
     estDateKey(route.scheduledPickupTime),
     client,
   );
@@ -78,11 +84,35 @@ export async function getAvailableDriversForRoute(
     .filter(
       (driver) =>
         driver.active &&
-        shiftsCoverRide(driver.shifts, ride) &&
+        driver.shifts.some(
+          (s) =>
+            s.start <= ride.start &&
+            s.end >= ride.end &&
+            vehicles.some(
+              (v) =>
+                v.id === s.vehicleId && (!ride.needsWheelchair || v.wheelchair),
+            ),
+        ) &&
         (busyByDriver.get(driver.id) ?? []).every(
           (bookedRide) =>
             bookedRide.id === ride.id || areRidesCompatible(bookedRide, ride),
         ),
     )
     .map((driver) => driver.id);
+}
+
+// Resolve the shift at pickup. The booking check validates full coverage,
+// accessibility and travel time once the route has been locked.
+export function getShiftForRoute(
+  route: { scheduledPickupTime: Date; delayMinutes: number },
+  driverId: string,
+  client: Prisma.TransactionClient = db,
+) {
+  const pickup = new Date(
+    route.scheduledPickupTime.getTime() + route.delayMinutes * 60_000,
+  );
+  return client.shift.findFirst({
+    where: { driverId, startsAt: { lte: pickup }, endsAt: { gt: pickup } },
+    select: { id: true, vehicleId: true },
+  });
 }

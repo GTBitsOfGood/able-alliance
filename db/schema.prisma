@@ -45,24 +45,31 @@ enum AuditAction {
 }
 
 model User {
-  id                  String               @id @default(uuid()) @db.Uuid
-  firstName           String
-  lastName            String
-  preferredName       String?
-  username            String               @unique
-  email               String               @unique
-  types               UserType[]
-  status              Status               @default(active)
-  settings            UserSettings?
-  studentInfo         StudentProfile?
-  shifts              Shift[]
-  studentRoutes       Route[]              @relation("StudentRoutes")
-  driverRoutes        Route[]              @relation("DriverRoutes")
-  rideSeries          RideSeries[]
+  id            String        @id @default(uuid()) @db.Uuid
+  firstName     String
+  lastName      String
+  preferredName String?
+  username      String        @unique
+  email         String        @unique
+  types         UserType[]
+  status        Status        @default(active)
+  settings      UserSettings?
+
+  // Student
+  studentInfo   StudentProfile?
+  studentRoutes Route[]         @relation("StudentRoutes")
+  rideSeries    RideSeries[]
+
+  // Driver
+  shifts Shift[]
+
+  // Shared ride activity
   sentMessages        Message[]
-  auditEntries        AuditEntry[]         @relation("AuditActor")
-  subjectAudits       AuditEntry[]         @relation("AuditSubjectUser")
   proposedRideChanges ProposedRideChange[]
+
+  // Auditing
+  auditEntries  AuditEntry[] @relation("AuditActor")
+  subjectAudits AuditEntry[] @relation("AuditSubjectUser")
 
   @@index([types], type: Gin)
   @@index([status])
@@ -106,14 +113,22 @@ model StudentProfile {
 }
 
 model Shift {
-  id        String @id @default(uuid()) @db.Uuid
-  userId    String @db.Uuid
-  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  dayOfWeek Int
-  startTime String @db.VarChar(5)
-  endTime   String @db.VarChar(5)
+  id String @id @default(uuid()) @db.Uuid
 
-  @@index([userId])
+  driverId String @db.Uuid
+  driver   User   @relation(fields: [driverId], references: [id], onDelete: Restrict)
+
+  vehicleId String  @db.Uuid
+  vehicle   Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+
+  startsAt DateTime @db.Timestamptz(3)
+  endsAt   DateTime @db.Timestamptz(3)
+
+  routes Route[]
+
+  @@unique([driverId, startsAt, endsAt])
+  @@index([vehicleId, startsAt, endsAt])
+  @@index([startsAt])
 }
 
 model Location {
@@ -141,7 +156,7 @@ model Vehicle {
   accessibility VehicleAccessibility
   seatCount     Int
   status        Status               @default(active)
-  routes        Route[]
+  shifts        Shift[]
 
   @@index([status])
 }
@@ -153,33 +168,38 @@ model Accommodation {
 }
 
 model Route {
-  id                   String              @id @default(uuid()) @db.Uuid
-  pickupLocation       String              @db.Uuid
-  dropoffLocation      String              @db.Uuid
-  studentId            String              @db.Uuid
-  driverId             String?             @db.Uuid
-  vehicleId            String?             @db.Uuid
-  pickup               Location            @relation("PickupLocation", fields: [pickupLocation], references: [id], onDelete: Restrict)
-  dropoff              Location            @relation("DropoffLocation", fields: [dropoffLocation], references: [id], onDelete: Restrict)
-  student              User                @relation("StudentRoutes", fields: [studentId], references: [id], onDelete: Restrict)
-  driver               User?               @relation("DriverRoutes", fields: [driverId], references: [id], onDelete: Restrict)
-  vehicle              Vehicle?            @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
-  scheduledPickupTime  DateTime            @db.Timestamptz(3)
-  pickupWindowStart    DateTime            @db.Timestamptz(3)
-  pickupWindowEnd      DateTime            @db.Timestamptz(3)
-  estimatedDropoffTime DateTime?           @db.Timestamptz(3)
-  delayMinutes         Int                 @default(0)
-  status               RouteStatus         @default(Requested)
-  seriesId             String?             @db.Uuid
-  series               RideSeries?         @relation(fields: [seriesId], references: [id], onDelete: Restrict)
-  messages             Message[]
-  proposedRideChange   ProposedRideChange?
+  id String @id @default(uuid()) @db.Uuid
+
+  pickupLocation String   @db.Uuid
+  pickup         Location @relation("PickupLocation", fields: [pickupLocation], references: [id], onDelete: Restrict)
+
+  dropoffLocation String   @db.Uuid
+  dropoff         Location @relation("DropoffLocation", fields: [dropoffLocation], references: [id], onDelete: Restrict)
+
+  studentId String @db.Uuid
+  student   User   @relation("StudentRoutes", fields: [studentId], references: [id], onDelete: Restrict)
+
+  /// Null until scheduled
+  shiftId String? @db.Uuid
+  shift   Shift?  @relation(fields: [shiftId], references: [id], onDelete: Restrict)
+
+  scheduledPickupTime  DateTime    @db.Timestamptz(3)
+  pickupWindowStart    DateTime    @db.Timestamptz(3)
+  pickupWindowEnd      DateTime    @db.Timestamptz(3)
+  estimatedDropoffTime DateTime?   @db.Timestamptz(3)
+  delayMinutes         Int         @default(0)
+  status               RouteStatus @default(Requested)
+
+  seriesId String?     @db.Uuid
+  series   RideSeries? @relation(fields: [seriesId], references: [id], onDelete: Restrict)
+
+  messages           Message[]
+  proposedRideChange ProposedRideChange?
 
   @@unique([studentId, scheduledPickupTime])
   @@unique([seriesId, scheduledPickupTime])
   @@index([scheduledPickupTime])
-  @@index([driverId])
-  @@index([vehicleId])
+  @@index([shiftId])
   @@index([pickupLocation])
   @@index([dropoffLocation])
 }
@@ -205,13 +225,16 @@ enum RecurrenceFrequency {
 }
 
 model RideSeries {
-  id                        String              @id @default(uuid()) @db.Uuid
-  studentId                 String              @db.Uuid
-  student                   User                @relation(fields: [studentId], references: [id], onDelete: Restrict)
-  pickupLocation            String              @db.Uuid
-  dropoffLocation           String              @db.Uuid
-  pickup                    Location            @relation("SeriesPickupLocation", fields: [pickupLocation], references: [id], onDelete: Restrict)
-  dropoff                   Location            @relation("SeriesDropoffLocation", fields: [dropoffLocation], references: [id], onDelete: Restrict)
+  id        String @id @default(uuid()) @db.Uuid
+  studentId String @db.Uuid
+  student   User   @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  pickupLocation String   @db.Uuid
+  pickup         Location @relation("SeriesPickupLocation", fields: [pickupLocation], references: [id], onDelete: Restrict)
+
+  dropoffLocation String   @db.Uuid
+  dropoff         Location @relation("SeriesDropoffLocation", fields: [dropoffLocation], references: [id], onDelete: Restrict)
+
   frequency                 RecurrenceFrequency @default(weekly)
   /// Eastern weekdays a ride is scheduled on, 0 = Sunday … 6 = Saturday.
   daysOfWeek                Int[]
@@ -242,10 +265,12 @@ model ProposedRideChange {
   requestedByRole UserType
   createdAt       DateTime @default(now()) @db.Timestamptz(3)
 
-  pickupLocation       String    @db.Uuid
-  dropoffLocation      String    @db.Uuid
-  pickup               Location  @relation("ProposedChangePickup", fields: [pickupLocation], references: [id], onDelete: Restrict)
-  dropoff              Location  @relation("ProposedChangeDropoff", fields: [dropoffLocation], references: [id], onDelete: Restrict)
+  pickupLocation String   @db.Uuid
+  pickup         Location @relation("ProposedChangePickup", fields: [pickupLocation], references: [id], onDelete: Restrict)
+
+  dropoffLocation String   @db.Uuid
+  dropoff         Location @relation("ProposedChangeDropoff", fields: [dropoffLocation], references: [id], onDelete: Restrict)
+
   scheduledPickupTime  DateTime  @db.Timestamptz(3)
   pickupWindowStart    DateTime  @db.Timestamptz(3)
   pickupWindowEnd      DateTime  @db.Timestamptz(3)

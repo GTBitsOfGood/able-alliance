@@ -32,8 +32,13 @@ test("scheduling transactions: failed batch leaves no partial changes", async ({
 }) => {
   const admin = await apiAs("admin");
   const pickup = futureSlot(34, "10:00");
-  const driver = await createDriver(admin, "transactiondriver", pickup);
   const vehicle = await createVehicle(admin, "transactionvehicle");
+  const driver = await createDriver(
+    admin,
+    "transactiondriver",
+    pickup,
+    vehicle,
+  );
   const students = await Promise.all([
     createStudent(admin, "validbatchstudent"),
     createStudent(admin, "cancelledbatchstudent"),
@@ -103,8 +108,8 @@ test("scheduling transactions: later write failure rolls back earlier assignment
 }) => {
   const admin = await apiAs("admin");
   const pickup = futureSlot(35, "10:00");
-  const driver = await createDriver(admin, "rollbackdriver", pickup);
   const vehicle = await createVehicle(admin, "rollbackvehicle");
+  const driver = await createDriver(admin, "rollbackdriver", pickup, vehicle);
   const students = await Promise.all([
     createStudent(admin, "rollbackfirststudent"),
     createStudent(admin, "rollbacksecondstudent"),
@@ -141,11 +146,18 @@ test("scheduling transactions: later write failure rolls back earlier assignment
       const before = await tx.route.findUniqueOrThrow({
         where: { id: routeId },
       });
+      const shift = await tx.shift.findFirstOrThrow({
+        where: {
+          driverId,
+          vehicleId,
+          startsAt: { lte: before.scheduledPickupTime },
+          endsAt: { gt: before.scheduledPickupTime },
+        },
+      });
       const updated = await tx.route.update({
         where: { id: routeId },
         data: {
-          driverId,
-          vehicleId,
+          shiftId: shift.id,
           status: RouteStatus.Scheduled,
         },
       });

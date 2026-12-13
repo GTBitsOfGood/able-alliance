@@ -27,7 +27,6 @@ interface ScheduleAssignmentsTableProps {
 export default function ScheduleAssignmentsTable({
   rideRows,
   drivers,
-  vehicles,
   generated,
   busy,
   stale,
@@ -124,37 +123,7 @@ export default function ScheduleAssignmentsTable({
                       ride.driverName
                     )}
                   </td>
-                  <td>
-                    {ride.kind === "proposed" ? (
-                      <select
-                        aria-label={`Vehicle for ${ride.studentName}`}
-                        value={ride.vehicleId}
-                        disabled={busy || stale}
-                        onChange={(e) =>
-                          onAssignmentChange(
-                            ride.id,
-                            "vehicleId",
-                            e.target.value,
-                          )
-                        }
-                      >
-                        {!vehicles.some((v) => v.id === ride.vehicleId) && (
-                          <option value={ride.vehicleId}>
-                            {ride.vehicleLabel}
-                          </option>
-                        )}
-                        {vehicles
-                          .filter((v) => v.status === "active")
-                          .map((v) => (
-                            <option key={v.id} value={v.id}>
-                              {v.name} ({v.licensePlate})
-                            </option>
-                          ))}
-                      </select>
-                    ) : (
-                      ride.vehicleLabel || "—"
-                    )}
-                  </td>
+                  <td>{ride.vehicleLabel || "—"}</td>
                   <td>
                     {formatMinutes(ride.start)} @ {ride.pickupName}
                     <small>

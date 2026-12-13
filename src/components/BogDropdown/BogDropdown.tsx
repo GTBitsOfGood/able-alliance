@@ -18,6 +18,8 @@ interface BogDropdownProps extends React.HTMLAttributes<HTMLDivElement> {
   type?: "normal" | "checkbox" | "radio" | "search";
   /** The options to choose from in the dropdown. */
   options: string[];
+  /** Display normal dropdown options while keeping their values as stable IDs. */
+  renderOption?: (value: string) => React.ReactNode;
   /** The name of the data this dropdown represents for forms. */
   name: string;
   /** Label text to be placed beside the dropdown. */
@@ -43,6 +45,8 @@ interface BogDropdownProps extends React.HTMLAttributes<HTMLDivElement> {
 export default function BogDropdown({
   type = "normal",
   options,
+  renderOption,
+  "aria-label": ariaLabel,
   name,
   label,
   placeholder = "Placeholder",
@@ -194,7 +198,7 @@ export default function BogDropdown({
           className={styles.dropdownItem}
           key={option}
         >
-          {option}
+          {renderOption ? renderOption(option) : option}
         </DropdownMenu.Item>
       ));
     }
@@ -216,6 +220,7 @@ export default function BogDropdown({
       <DropdownMenu.Root modal={false} open={isOpen} onOpenChange={setIsOpen}>
         <DropdownMenu.Trigger
           ref={triggerRef}
+          aria-label={ariaLabel}
           className={styles.trigger}
           data-disabled={disabled}
           disabled={disabled}
@@ -256,7 +261,9 @@ export default function BogDropdown({
                 {selected.length > 0
                   ? Array.isArray(selected)
                     ? selected.join(", ")
-                    : selected
+                    : renderOption && type === "normal"
+                      ? renderOption(selected)
+                      : selected
                   : placeholder}
               </span>
               <div className={styles.iconHolder}>

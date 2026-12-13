@@ -51,10 +51,12 @@ test("scheduling availability: unavailable drivers are excluded (UI)", async ({
 
   const adminApi = await apiAs("admin");
   const firstPickup = futureSlot(36, "10:00");
+  const firstVehicle = await createVehicle(adminApi, "uifirstvehicle");
   const driver = await createDriver(
     adminApi,
     "uiavailabilitydriver",
     firstPickup,
+    firstVehicle,
     "10:00",
     "11:00",
   );
@@ -62,8 +64,8 @@ test("scheduling availability: unavailable drivers are excluded (UI)", async ({
     adminApi,
     "uiavailabledriver",
     firstPickup,
+    await createVehicle(adminApi, "availablevan"),
   );
-  const firstVehicle = await createVehicle(adminApi, "uifirstvehicle");
   const students = await Promise.all([
     createStudent(adminApi, "uifirststudent"),
     createStudent(adminApi, "uitravelstudent"),

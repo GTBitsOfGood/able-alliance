@@ -1,3 +1,5 @@
+import { estDateKey, parseCalendarDate } from "@/utils/dateEst";
+import { shiftDay, shiftInstant } from "@/utils/shiftCalendar";
 /**
  * Who and what exists when a run starts. Also Playwright's globalSetup.
  *
@@ -112,11 +114,16 @@ function buildSeed() {
     types: p.types,
   });
   // Match Fall/Spring paratransit service: weekdays, 7:30 AM–7:45 PM ET.
-  const serviceWeek = Array.from({ length: 5 }, (_, index) => ({
-    dayOfWeek: index + 1,
-    startTime: SERVICE_START_TIME,
-    endTime: SERVICE_END_TIME,
-  }));
+  const today = estDateKey(new Date());
+  const serviceWeek = Array.from({ length: 21 }, (_, index) =>
+    shiftDay(today, index),
+  )
+    .filter((date) => ![0, 6].includes(parseCalendarDate(date).getDay()))
+    .map((date) => ({
+      vehicleId: VEHICLE.id,
+      startsAt: new Date(shiftInstant(date, SERVICE_START_TIME)),
+      endsAt: new Date(shiftInstant(date, SERVICE_END_TIME)),
+    }));
   return {
     users: [
       { ...user(PERSONAS.student), studentInfo: { create: {} } },
@@ -125,7 +132,6 @@ function buildSeed() {
       {
         ...user(PERSONAS.multi),
         studentInfo: { create: {} },
-        shifts: { create: serviceWeek },
       },
       user(PERSONAS.superAdmin),
     ],
@@ -171,6 +177,7 @@ export async function resetAndSeed(url: string = E2E.databaseUrl) {
       await tx.proposedRideChange.deleteMany();
       await tx.route.deleteMany();
       await tx.rideSeries.deleteMany();
+      await tx.shift.deleteMany();
       await tx.user.deleteMany();
       await tx.location.deleteMany();
       await tx.vehicle.deleteMany();

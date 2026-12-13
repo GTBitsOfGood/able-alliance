@@ -15,6 +15,7 @@ export const AUDIT_ENTITY_TYPES = [
   "RideSeries",
   "ProposedRideChange",
   "Message",
+  "Shift",
 ] as const;
 
 type AuditEntityType = (typeof AUDIT_ENTITY_TYPES)[number];

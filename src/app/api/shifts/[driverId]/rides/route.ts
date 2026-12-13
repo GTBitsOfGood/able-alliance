@@ -9,7 +9,11 @@ import { HttpError, errorResponse } from "@/utils/errors";
 const bulkAssignmentSchema = z
   .object({
     rides: z
-      .array(z.object({ rideId: z.string(), vehicleId: z.string() }).strict())
+      .array(
+        z
+          .object({ rideId: z.string(), vehicleId: z.string().optional() })
+          .strict(),
+      )
       .min(1),
   })
   .strict();
@@ -68,7 +72,7 @@ export async function POST(
         { status: HTTP_STATUS_CODE.BAD_REQUEST },
       );
     }
-    if (!isValidId(r.vehicleId)) {
+    if (r.vehicleId !== undefined && !isValidId(r.vehicleId)) {
       return NextResponse.json(
         { error: `Invalid vehicleId for ride ${r.rideId}` },
         { status: HTTP_STATUS_CODE.BAD_REQUEST },
