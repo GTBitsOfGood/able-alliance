@@ -6,7 +6,7 @@ import { fromZonedTime } from "date-fns-tz";
 import { estDateKey, estNowWallClock } from "@/utils/dateEst";
 import { useRouter } from "next/navigation";
 import type { Location } from "@db/generated/browser";
-import { SERVICE_END_TIME, SERVICE_START_TIME } from "@/utils/consts";
+import { SERVICE_END_TIME } from "@/utils/consts";
 import { TimeInput } from "@/components/TimeInput/TimeInput";
 import styles from "./styles.module.css";
 import RecurrenceFields from "@/components/RecurrenceFields/RecurrenceFields";
