@@ -36,35 +36,17 @@ import { SERVICE_START_TIME, SERVICE_END_TIME } from "@/utils/consts";
 import type { CalendarShift, ShiftInput, ShiftPlanner } from "@/types/shifts";
 import styles from "./styles.module.css";
 
-const colorKey = "shifts.driverOrder";
 const driverHues = [215, 158, 270, 37, 186, 315, 90, 239, 172, 290, 52, 201];
 
-function sessionColors({ drivers, shifts }: ShiftPlanner) {
+function driverColors({ drivers, shifts }: ShiftPlanner) {
   const ids = new Set<string>();
-
-  try {
-    const saved: unknown = JSON.parse(sessionStorage.getItem(colorKey) ?? "[]");
-
-    if (Array.isArray(saved))
-      for (const id of saved) if (typeof id === "string") ids.add(id);
-  } catch {
-    // Storage may be unavailable in private browsing.
-  }
 
   for (const driver of drivers) ids.add(driver.id);
 
   for (const shift of shifts) ids.add(shift.driverId);
 
-  const order = Array.from(ids);
-
-  try {
-    sessionStorage.setItem(colorKey, JSON.stringify(order));
-  } catch {
-    // The current roster still has a stable order.
-  }
-
   return new Map(
-    order.map((id, index) => {
+    Array.from(ids, (id, index) => {
       const hue = driverHues[index % driverHues.length];
       const lightness = Math.floor(index / driverHues.length) % 2 ? 32 : 42;
 
@@ -162,7 +144,7 @@ export default function ShiftsPage() {
         if (!response.ok)
           throw new Error(result.error || "Unable to load shifts");
         if (request === sequence.current && !signal?.aborted)
-          setData({ ...result, week, colors: sessionColors(result) });
+          setData({ ...result, week, colors: driverColors(result) });
       } catch (e) {
         if (request === sequence.current && !signal?.aborted) {
           setData(null);
