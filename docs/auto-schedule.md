@@ -1,6 +1,6 @@
 # Auto-Scheduling
 
-Auto-scheduling solves a binary mixed-integer linear program (MILP) for one weekday's ride requests. Pickups are fixed at the scheduled time plus any delay.
+Auto-scheduling solves a binary integer linear program (ILP) for one weekday's ride requests. Pickups are fixed at the scheduled time plus any delay.
 
 ## Variables
 
