@@ -184,8 +184,8 @@ model Route {
   shift   Shift?  @relation(fields: [shiftId], references: [id], onDelete: Restrict)
 
   scheduledPickupTime  DateTime    @db.Timestamptz(3)
-  pickupWindowStart    DateTime    @db.Timestamptz(3)
-  pickupWindowEnd      DateTime    @db.Timestamptz(3)
+  tripWindowStart      DateTime    @db.Timestamptz(3)
+  tripWindowEnd        DateTime    @db.Timestamptz(3)
   estimatedDropoffTime DateTime?   @db.Timestamptz(3)
   delayMinutes         Int         @default(0)
   status               RouteStatus @default(Requested)
@@ -235,19 +235,19 @@ model RideSeries {
   dropoffLocation String   @db.Uuid
   dropoff         Location @relation("SeriesDropoffLocation", fields: [dropoffLocation], references: [id], onDelete: Restrict)
 
-  frequency                 RecurrenceFrequency @default(weekly)
+  frequency               RecurrenceFrequency @default(weekly)
   /// Eastern weekdays a ride is scheduled on, 0 = Sunday … 6 = Saturday.
-  daysOfWeek                Int[]
-  firstPickupTime           DateTime            @db.Timestamptz(3)
+  daysOfWeek              Int[]
+  firstPickupTime         DateTime            @db.Timestamptz(3)
   /// End of the last Eastern day a ride may be scheduled on; null repeats until deactivated.
-  endsAt                    DateTime?           @db.Timestamptz(3)
-  pickupWindowStartOffsetMs Int
-  pickupWindowEndOffsetMs   Int
-  materializedThrough       DateTime            @db.Timestamptz(3)
-  active                    Boolean             @default(true)
-  createdAt                 DateTime            @default(now()) @db.Timestamptz(3)
-  updatedAt                 DateTime            @default(now()) @updatedAt @db.Timestamptz(3)
-  routes                    Route[]
+  endsAt                  DateTime?           @db.Timestamptz(3)
+  tripWindowStartOffsetMs Int
+  tripWindowEndOffsetMs   Int
+  materializedThrough     DateTime            @db.Timestamptz(3)
+  active                  Boolean             @default(true)
+  createdAt               DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt               DateTime            @default(now()) @updatedAt @db.Timestamptz(3)
+  routes                  Route[]
 
   @@index([active, materializedThrough])
   @@index([studentId])
@@ -272,7 +272,7 @@ model ProposedRideChange {
   dropoff         Location @relation("ProposedChangeDropoff", fields: [dropoffLocation], references: [id], onDelete: Restrict)
 
   scheduledPickupTime  DateTime  @db.Timestamptz(3)
-  pickupWindowStart    DateTime  @db.Timestamptz(3)
-  pickupWindowEnd      DateTime  @db.Timestamptz(3)
+  tripWindowStart      DateTime  @db.Timestamptz(3)
+  tripWindowEnd        DateTime  @db.Timestamptz(3)
   estimatedDropoffTime DateTime? @db.Timestamptz(3)
 }

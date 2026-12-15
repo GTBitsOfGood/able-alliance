@@ -27,13 +27,11 @@ import {
   HttpError,
 } from "@/utils/errors";
 import { getMapboxTravelDuration } from "@/server/mapbox";
-import { estDateKey, estTimeStr } from "@/utils/dateEst";
+import { estDateKey } from "@/utils/dateEst";
 import { emitRouteUpdate } from "@/server/notifications/emitRouteUpdate";
 import {
   MAX_DELAY_MINUTES,
   STUDENT_EDIT_MIN_NOTICE_HOURS,
-  SERVICE_START_TIME,
-  SERVICE_END_TIME,
 } from "@/utils/consts";
 import {
   notifyRideStatusChanged,
@@ -42,6 +40,7 @@ import {
   notifyRideChangesAccepted,
 } from "@/server/notifications/routeNotifications";
 import { recordAudit } from "@db/audit";
+import { fitsTripWindow, TRIP_WINDOW_ERROR } from "@/utils/rideScheduling";
 import { getRideTimingError } from "@/utils/rideTiming";
 
 function routeAuditSnapshot(route: {
@@ -51,8 +50,8 @@ function routeAuditSnapshot(route: {
   studentId: string;
   shiftId: string | null;
   scheduledPickupTime: Date;
-  pickupWindowStart: Date;
-  pickupWindowEnd: Date;
+  tripWindowStart: Date;
+  tripWindowEnd: Date;
   estimatedDropoffTime: Date | null;
   delayMinutes: number;
   status: RouteStatus;
@@ -65,8 +64,8 @@ function routeAuditSnapshot(route: {
     studentId: route.studentId,
     shiftId: route.shiftId,
     scheduledPickupTime: route.scheduledPickupTime,
-    pickupWindowStart: route.pickupWindowStart,
-    pickupWindowEnd: route.pickupWindowEnd,
+    tripWindowStart: route.tripWindowStart,
+    tripWindowEnd: route.tripWindowEnd,
     estimatedDropoffTime: route.estimatedDropoffTime,
     delayMinutes: route.delayMinutes,
     status: route.status,
@@ -128,6 +127,13 @@ export async function createRoute(
     dropoff.longitude,
     input.scheduledPickupTime,
   );
+  const estimatedDropoffTime =
+    seconds === null
+      ? null
+      : new Date(input.scheduledPickupTime.getTime() + seconds * 1000);
+  if (!fitsTripWindow({ ...input, pickup, dropoff, estimatedDropoffTime }))
+    throw new ArgumentError(TRIP_WINDOW_ERROR);
+
   const persist = async (tx: Prisma.TransactionClient) => {
     const route = withRouteAssignment(
       await tx.route.create({
@@ -135,15 +141,12 @@ export async function createRoute(
           pickupLocation: input.pickupLocation,
           dropoffLocation: input.dropoffLocation,
           scheduledPickupTime: input.scheduledPickupTime,
-          pickupWindowStart: input.pickupWindowStart,
-          pickupWindowEnd: input.pickupWindowEnd,
+          tripWindowStart: input.tripWindowStart,
+          tripWindowEnd: input.tripWindowEnd,
           studentId: student.id,
           seriesId: options?.seriesId?.toLowerCase(),
           status: RouteStatus.Requested,
-          estimatedDropoffTime:
-            seconds !== null
-              ? new Date(input.scheduledPickupTime.getTime() + seconds * 1000)
-              : undefined,
+          estimatedDropoffTime,
         },
         include: studentRouteInclude,
       }),
@@ -348,6 +351,8 @@ export async function delayRoute(
         include: adminRouteInclude,
       }),
     );
+    if (!fitsTripWindow(updated)) throw new ConflictError(TRIP_WINDOW_ERROR);
+
     // The increment holds the row lock until commit. Derive the prior total
     // from its result so concurrent delay requests get accurate audit entries.
     await recordAudit(tx, {
@@ -791,7 +796,12 @@ export async function editOrAcceptRoute(
         pickupLocation: input.pickupLocation.toLowerCase(),
         dropoffLocation: input.dropoffLocation.toLowerCase(),
       };
-      validateRideEdit(input, before.scheduledPickupTime, admin);
+      validateRideEdit(
+        input,
+        before.scheduledPickupTime,
+        admin,
+        admin ? before : undefined,
+      );
 
       const [pickup, dropoff] = await Promise.all([
         tx.location.findUnique({ where: { id: input.pickupLocation } }),
@@ -811,9 +821,8 @@ export async function editOrAcceptRoute(
         input.dropoffLocation === before.dropoffLocation &&
         input.scheduledPickupTime.getTime() ===
           before.scheduledPickupTime.getTime() &&
-        input.pickupWindowStart.getTime() ===
-          before.pickupWindowStart.getTime() &&
-        input.pickupWindowEnd.getTime() === before.pickupWindowEnd.getTime()
+        input.tripWindowStart.getTime() === before.tripWindowStart.getTime() &&
+        input.tripWindowEnd.getTime() === before.tripWindowEnd.getTime()
       )
         throw new ArgumentError(
           "Change at least one ride detail before requesting an edit.",
@@ -826,6 +835,13 @@ export async function editOrAcceptRoute(
         dropoff.longitude,
         input.scheduledPickupTime,
       );
+
+      const estimatedDropoffTime =
+        seconds === null
+          ? null
+          : new Date(input.scheduledPickupTime.getTime() + seconds * 1000);
+      if (!fitsTripWindow({ ...input, pickup, dropoff, estimatedDropoffTime }))
+        throw new ArgumentError(TRIP_WINDOW_ERROR);
 
       // Replacing a proposal preserves its history and invalidates stale review pages.
       if (pending)
@@ -844,12 +860,9 @@ export async function editOrAcceptRoute(
           pickupLocation: input.pickupLocation,
           dropoffLocation: input.dropoffLocation,
           scheduledPickupTime: input.scheduledPickupTime,
-          pickupWindowStart: input.pickupWindowStart,
-          pickupWindowEnd: input.pickupWindowEnd,
-          estimatedDropoffTime:
-            seconds === null
-              ? null
-              : new Date(input.scheduledPickupTime.getTime() + seconds * 1000),
+          tripWindowStart: input.tripWindowStart,
+          tripWindowEnd: input.tripWindowEnd,
+          estimatedDropoffTime,
         },
       });
 
@@ -886,24 +899,38 @@ export async function editOrAcceptRoute(
           pickupLocation: pending.pickupLocation,
           dropoffLocation: pending.dropoffLocation,
           scheduledPickupTime: pending.scheduledPickupTime,
-          pickupWindowStart: pending.pickupWindowStart,
-          pickupWindowEnd: pending.pickupWindowEnd,
+          tripWindowStart: pending.tripWindowStart,
+          tripWindowEnd: pending.tripWindowEnd,
         };
 
         // Acceptance is permitted within three hours, but never after the proposed pickup.
-        validateRideEdit(proposed, before.scheduledPickupTime, true);
+        validateRideEdit(
+          proposed,
+          before.scheduledPickupTime,
+          true,
+          admin ? undefined : before,
+        );
 
-        const locations = await tx.location.count({
+        const locations = await tx.location.findMany({
           where: {
             id: { in: [proposed.pickupLocation, proposed.dropoffLocation] },
             status: "active",
           },
         });
 
-        if (locations !== 2)
+        if (locations.length !== 2)
           throw new ConflictError(
             "A proposed location is no longer active. Edit the request before accepting.",
           );
+
+        if (
+          !fitsTripWindow({
+            ...pending,
+            pickup: locations[0],
+            dropoff: locations[1],
+          })
+        )
+          throw new ConflictError(TRIP_WINDOW_ERROR);
 
         // Requested is temporary inside this transaction so the scheduling validator sees the proposal.
         await tx.route.update({
@@ -999,6 +1026,7 @@ function validateRideEdit(
   input: EditRouteInput,
   approvedPickup: Date,
   admin: boolean,
+  approvedWindow?: Pick<EditRouteInput, "tripWindowStart" | "tripWindowEnd">,
 ) {
   const now = Date.now();
 
@@ -1018,29 +1046,8 @@ function validateRideEdit(
       "The ride date cannot be changed. Request a new ride for a different date.",
     );
 
-  if (input.scheduledPickupTime.getTime() <= now)
-    throw new ArgumentError("Pickup time must be in the future.");
-
-  const start = input.pickupWindowStart;
-
-  const end = input.pickupWindowEnd;
-
-  if (
-    start >= end ||
-    start > input.scheduledPickupTime ||
-    end < input.scheduledPickupTime ||
-    input.scheduledPickupTime.getTime() - start.getTime() > 45 * 60_000 ||
-    end.getTime() - input.scheduledPickupTime.getTime() > 45 * 60_000 ||
-    [start, end].some(
-      (d) =>
-        estDateKey(d) !== estDateKey(input.scheduledPickupTime) ||
-        estTimeStr(d) < SERVICE_START_TIME ||
-        estTimeStr(d) > SERVICE_END_TIME,
-    )
-  )
-    throw new ArgumentError(
-      "Pickup must fall within a service-hours window extending at most 45 minutes on either side.",
-    );
+  const timingError = getRideTimingError(input, now, approvedWindow);
+  if (timingError) throw new ArgumentError(timingError);
 
   if (input.pickupLocation === input.dropoffLocation)
     throw new ArgumentError("Pickup and dropoff locations must differ.");

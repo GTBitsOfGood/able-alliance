@@ -6,7 +6,7 @@ import {
   MILLISECONDS_PER_DAY,
   minutesFromEstDate,
 } from "@/utils/dateEst";
-import { estimateTravelMinutes } from "@/utils/rideScheduling";
+import { estimateTravelMinutes, fitsTripWindow } from "@/utils/rideScheduling";
 import type { Ride } from "@/types/autoSchedule";
 import { userTypeFilter } from "@/utils/userTypes";
 import { db } from "@db";
@@ -104,8 +104,9 @@ export async function loadDay(
       needsWheelchair,
       start,
       end: Math.max(busyUntil, start) + boarding,
-      pickupWindowStart: minutesFromEstDate(r.pickupWindowStart, date),
-      pickupWindowEnd: minutesFromEstDate(r.pickupWindowEnd, date),
+      fitsTripWindow: fitsTripWindow(r),
+      tripWindowStart: minutesFromEstDate(r.tripWindowStart, date),
+      tripWindowEnd: minutesFromEstDate(r.tripWindowEnd, date),
       estimatedDropoff,
       pickup: pickupLoc ?? null,
       dropoff: dropoffLoc ?? null,

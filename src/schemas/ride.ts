@@ -9,8 +9,8 @@ export const createRouteSchema = z
     dropoffLocation: idSchema,
     student: idSchema,
     scheduledPickupTime: z.coerce.date(),
-    pickupWindowStart: z.coerce.date(),
-    pickupWindowEnd: z.coerce.date(),
+    tripWindowStart: z.coerce.date(),
+    tripWindowEnd: z.coerce.date(),
   })
   .strict();
 
@@ -25,8 +25,8 @@ export const batchRideRequestSchema = z
             pickupLocation: idSchema,
             dropoffLocation: idSchema,
             scheduledPickupTime: z.coerce.date(),
-            pickupWindowStart: z.coerce.date(),
-            pickupWindowEnd: z.coerce.date(),
+            tripWindowStart: z.coerce.date(),
+            tripWindowEnd: z.coerce.date(),
             recurring: recurrenceRequestSchema.optional(),
           })
           .strict(),

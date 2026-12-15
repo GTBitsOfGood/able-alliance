@@ -164,8 +164,8 @@ export async function createRide(
       pickupLocation: locations.pickup ?? LOCATIONS.exhibitionHall.id,
       dropoffLocation: locations.dropoff ?? LOCATIONS.studentCenter.id,
       scheduledPickupTime: pickup.toISOString(),
-      pickupWindowStart: new Date(pickup.getTime() - 15 * MINUTE).toISOString(),
-      pickupWindowEnd: new Date(pickup.getTime() + 15 * MINUTE).toISOString(),
+      tripWindowStart: new Date(pickup.getTime() - 15 * MINUTE).toISOString(),
+      tripWindowEnd: new Date(pickup.getTime() + 15 * MINUTE).toISOString(),
     },
   });
   expect(response.status(), await response.text()).toBe(201);

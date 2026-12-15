@@ -51,8 +51,8 @@ function seriesAuditSnapshot(series: {
   daysOfWeek: number[];
   firstPickupTime: Date;
   endsAt: Date | null;
-  pickupWindowStartOffsetMs: number;
-  pickupWindowEndOffsetMs: number;
+  tripWindowStartOffsetMs: number;
+  tripWindowEndOffsetMs: number;
   materializedThrough: Date;
   active: boolean;
   createdAt: Date;
@@ -67,8 +67,8 @@ function seriesAuditSnapshot(series: {
     daysOfWeek: series.daysOfWeek,
     firstPickupTime: series.firstPickupTime,
     endsAt: series.endsAt,
-    pickupWindowStartOffsetMs: series.pickupWindowStartOffsetMs,
-    pickupWindowEndOffsetMs: series.pickupWindowEndOffsetMs,
+    tripWindowStartOffsetMs: series.tripWindowStartOffsetMs,
+    tripWindowEndOffsetMs: series.tripWindowEndOffsetMs,
     materializedThrough: series.materializedThrough,
     active: series.active,
     createdAt: series.createdAt,
@@ -183,11 +183,11 @@ async function materializeSeries(
                   dropoffLocation: series.dropoffLocation,
                   student: series.studentId,
                   scheduledPickupTime: next,
-                  pickupWindowStart: new Date(
-                    next.getTime() + series.pickupWindowStartOffsetMs,
+                  tripWindowStart: new Date(
+                    next.getTime() + series.tripWindowStartOffsetMs,
                   ),
-                  pickupWindowEnd: new Date(
-                    next.getTime() + series.pickupWindowEndOffsetMs,
+                  tripWindowEnd: new Date(
+                    next.getTime() + series.tripWindowEndOffsetMs,
                   ),
                 },
                 { seriesId, tx, actorId: null },
@@ -275,13 +275,13 @@ export async function createRideSeries(
     throw new ArgumentError("First recurring pickup must be in the future");
   }
   const windowStartOffset =
-    data.pickupWindowStart.getTime() - data.scheduledPickupTime.getTime();
+    data.tripWindowStart.getTime() - data.scheduledPickupTime.getTime();
   const windowEndOffset =
-    data.pickupWindowEnd.getTime() - data.scheduledPickupTime.getTime();
+    data.tripWindowEnd.getTime() - data.scheduledPickupTime.getTime();
 
   if (windowEndOffset < windowStartOffset) {
     throw new ArgumentError(
-      "Pickup window end must not be before pickup window start",
+      "Trip window end must not be before trip window start",
     );
   }
   if (
@@ -289,7 +289,7 @@ export async function createRideSeries(
       (offset) => offset < -2147483648 || offset > 2147483647,
     )
   ) {
-    throw new ArgumentError("Pickup window offsets are out of range");
+    throw new ArgumentError("Trip window offsets are out of range");
   }
 
   const firstWeekday = toZonedTime(data.scheduledPickupTime, TZ).getDay();
@@ -320,8 +320,8 @@ export async function createRideSeries(
         daysOfWeek,
         firstPickupTime: data.scheduledPickupTime,
         endsAt,
-        pickupWindowStartOffsetMs: windowStartOffset,
-        pickupWindowEndOffsetMs: windowEndOffset,
+        tripWindowStartOffsetMs: windowStartOffset,
+        tripWindowEndOffsetMs: windowEndOffset,
         materializedThrough: data.scheduledPickupTime,
       },
     });

@@ -4,7 +4,11 @@ import {
   isPickupInServiceHours,
   SERVICE_HOURS_LABEL,
 } from "@/utils/rideTiming";
-import { areRidesCompatible, shiftsCoverRide } from "@/utils/rideScheduling";
+import {
+  TRIP_WINDOW_ERROR,
+  areRidesCompatible,
+  shiftsCoverRide,
+} from "@/utils/rideScheduling";
 
 import type { DayData } from "./loadDay";
 import {
@@ -74,6 +78,11 @@ export async function solveDay(data: DayData, fixed?: Assignment[]) {
         `Pickup is outside service hours (${SERVICE_HOURS_LABEL})`,
       );
 
+      return;
+    }
+
+    if (!ride.fitsTripWindow) {
+      reasons.set(ride.id, TRIP_WINDOW_ERROR);
       return;
     }
 

@@ -40,6 +40,29 @@ export function estimateTravelMinutes(
   );
 }
 
+export function fitsTripWindow(ride: {
+  scheduledPickupTime: Date;
+  tripWindowStart: Date;
+  tripWindowEnd: Date;
+  estimatedDropoffTime: Date | null;
+  pickup: Point | null;
+  dropoff: Point | null;
+  delayMinutes?: number;
+}) {
+  const delay = (ride.delayMinutes ?? 0) * 60_000;
+  const pickup = ride.scheduledPickupTime.getTime();
+  const dropoff =
+    ride.estimatedDropoffTime?.getTime() ??
+    pickup + estimateTravelMinutes(ride.pickup, ride.dropoff) * 60_000;
+  return (
+    pickup + delay >= ride.tripWindowStart.getTime() &&
+    dropoff + delay <= ride.tripWindowEnd.getTime()
+  );
+}
+
+export const TRIP_WINDOW_ERROR =
+  "Pickup and estimated drop-off must both fit within the trip window.";
+
 function canFollow(firstRide: Ride, nextRide: Ride): boolean {
   return (
     firstRide.end +
