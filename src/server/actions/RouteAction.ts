@@ -800,7 +800,7 @@ export async function editOrAcceptRoute(
         input,
         before.scheduledPickupTime,
         admin,
-        admin ? before : undefined,
+        admin ? (pending ?? before) : undefined,
       );
 
       const [pickup, dropoff] = await Promise.all([
@@ -908,7 +908,8 @@ export async function editOrAcceptRoute(
           proposed,
           before.scheduledPickupTime,
           true,
-          admin ? undefined : before,
+          // The admin revision already inherited the student’s window at submission.
+          admin ? undefined : pending,
         );
 
         const locations = await tx.location.findMany({
