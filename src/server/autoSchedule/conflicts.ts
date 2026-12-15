@@ -3,7 +3,11 @@ import {
   isPickupInServiceHours,
   SERVICE_HOURS_LABEL,
 } from "@/utils/rideTiming";
-import { areRidesCompatible, shiftsCoverRide } from "@/utils/rideScheduling";
+import {
+  TRIP_WINDOW_ERROR,
+  areRidesCompatible,
+  shiftsCoverRide,
+} from "@/utils/rideScheduling";
 import type { AutoSchedulePlan, Ride } from "@/types/autoSchedule";
 
 import type { DayData } from "./loadDay";
@@ -50,6 +54,7 @@ export function bookingProblems(
   busyByVehicle: Map<string, Ride[]>,
 ): string[] {
   const problems: string[] = [];
+  if (!ride.fitsTripWindow) problems.push(TRIP_WINDOW_ERROR);
   const driverClash = (busyByDriver.get(driver.id) ?? []).find(
     (b) => b.id !== ride.id && !areRidesCompatible(b, ride),
   );

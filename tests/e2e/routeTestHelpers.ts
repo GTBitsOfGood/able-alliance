@@ -194,8 +194,8 @@ export async function createRequestedRide(
       pickupLocation,
       dropoffLocation,
       scheduledPickupTime: pickup.toISOString(),
-      pickupWindowStart: new Date(pickup.getTime() - 30 * MINUTE).toISOString(),
-      pickupWindowEnd: new Date(pickup.getTime() + 30 * MINUTE).toISOString(),
+      tripWindowStart: new Date(pickup.getTime() - 30 * MINUTE).toISOString(),
+      tripWindowEnd: new Date(pickup.getTime() + 30 * MINUTE).toISOString(),
     },
   });
   expect(res.status(), await res.text()).toBe(201);

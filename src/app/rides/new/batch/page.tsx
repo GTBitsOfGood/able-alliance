@@ -15,7 +15,7 @@ import BogButton from "@/components/BogButton/BogButton";
 import { SearchableSelect } from "@/components/SearchableSelect/SearchableSelect";
 import {
   getEarliestPickupTime,
-  getPickupWindowBounds,
+  getTripWindowBounds,
   getRideTimingError,
 } from "@/utils/rideTiming";
 import type { RecurrenceFrequency } from "@/schemas/rideSeries";
@@ -149,7 +149,7 @@ export default function BatchRidePage() {
             next.pickupTime = earliest;
         }
         if (next.pickupTime !== ride.pickupTime) {
-          const bounds = getPickupWindowBounds(next.pickupTime);
+          const bounds = getTripWindowBounds(next.pickupTime);
           next.windowFrom = bounds.from;
           next.windowTo = bounds.to;
         }
@@ -192,8 +192,8 @@ export default function BatchRidePage() {
       const pickup = toEstUtc(ride.date, ride.pickupTime);
       const timingError = getRideTimingError({
         scheduledPickupTime: pickup,
-        pickupWindowStart: start,
-        pickupWindowEnd: end,
+        tripWindowStart: start,
+        tripWindowEnd: end,
       });
       if (timingError) {
         setError(`Ride #${index + 1}: ${timingError}`);
@@ -229,11 +229,11 @@ export default function BatchRidePage() {
                 (location) => location.name === ride.dropoff,
               )?.id,
               scheduledPickupTime: pickup.toISOString(),
-              pickupWindowStart: toEstUtc(
+              tripWindowStart: toEstUtc(
                 ride.date,
                 ride.windowFrom,
               ).toISOString(),
-              pickupWindowEnd: toEstUtc(ride.date, ride.windowTo).toISOString(),
+              tripWindowEnd: toEstUtc(ride.date, ride.windowTo).toISOString(),
               ...(ride.recurring
                 ? {
                     recurring: {
@@ -287,7 +287,7 @@ export default function BatchRidePage() {
         <form onSubmit={submit}>
           <div className={styles.cards}>
             {rides.map((ride, index) => {
-              const bounds = getPickupWindowBounds(ride.pickupTime);
+              const bounds = getTripWindowBounds(ride.pickupTime);
               const [year, month, day] = ride.date.split("-").map(Number);
               const earliest = getEarliestPickupTime(
                 new Date(year, month - 1, day),
@@ -338,7 +338,7 @@ export default function BatchRidePage() {
                       />
                     </label>
                     <label className={styles.windowLabel}>
-                      Pickup Time Window
+                      Trip Window
                       <span className={styles.window}>
                         <TimeInput
                           value={ride.windowFrom}
@@ -348,7 +348,7 @@ export default function BatchRidePage() {
                           min={bounds.from}
                           max={ride.pickupTime}
                           disabled={!ride.pickupTime}
-                          aria-label={`Ride ${index + 1} pickup window start`}
+                          aria-label={`Ride ${index + 1} earliest pickup`}
                         />
                         <span>—</span>
                         <TimeInput
@@ -359,7 +359,7 @@ export default function BatchRidePage() {
                           min={ride.pickupTime}
                           max={bounds.to}
                           disabled={!ride.pickupTime}
-                          aria-label={`Ride ${index + 1} pickup window end`}
+                          aria-label={`Ride ${index + 1} latest drop-off`}
                         />
                       </span>
                     </label>

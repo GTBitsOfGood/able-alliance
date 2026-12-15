@@ -38,8 +38,8 @@ test("route A: student creates, admin schedules, lists stay consistent", async (
       pickupLocation: LOCATIONS.exhibitionHall.id,
       dropoffLocation: LOCATIONS.studentCenter.id,
       scheduledPickupTime: pickup.toISOString(),
-      pickupWindowStart: new Date(pickup.getTime() - 30 * MINUTE).toISOString(),
-      pickupWindowEnd: new Date(pickup.getTime() + 30 * MINUTE).toISOString(),
+      tripWindowStart: new Date(pickup.getTime() - 30 * MINUTE).toISOString(),
+      tripWindowEnd: new Date(pickup.getTime() + 30 * MINUTE).toISOString(),
     },
   });
   expect(create.status(), await create.text()).toBe(201);

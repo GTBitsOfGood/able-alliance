@@ -9,8 +9,9 @@ export type Ride = {
   // Busy-until time used for conflict checks only: dropoff + boarding. Without
   // a stored estimate the dropoff comes from the locations' distance.
   end: number;
-  pickupWindowStart: number;
-  pickupWindowEnd: number;
+  fitsTripWindow: boolean;
+  tripWindowStart: number;
+  tripWindowEnd: number;
   estimatedDropoff: number | null; // stored estimate only, never derived
   pickup: Point | null;
   dropoff: Point | null;

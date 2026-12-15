@@ -348,7 +348,7 @@
    the list opens below the cell's border instead of overlapping it. */
 .timeCell .timeInputWrapper,
 .locationCell .locationSelectWrapper,
-.pickupWindowCell .pickupWindowInputWrapper {
+.tripWindowCell .tripWindowInputWrapper {
   position: static;
 }
 
@@ -370,7 +370,7 @@
   color: rgba(34, 7, 11, 0.5);
 }
 
-.pickupWindowInputWrapper {
+.tripWindowInputWrapper {
   width: 100%;
 }
 
@@ -403,28 +403,27 @@
   fill: var(--color-solid-bg-base);
 }
 
-/* Pickup Time Window */
-.pickupWindowRow {
+/* Trip window */
+.tripWindowRow {
   width: 100%;
   display: flex;
   align-items: center;
   gap: 1rem;
 }
 
-.pickupWindowField {
+.tripWindowField {
   flex: 1;
   display: flex;
-  flex-direction: row;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
   gap: 0.8rem;
   min-width: 0;
 }
 
-.pickupWindowCell {
+.tripWindowCell {
   position: relative;
   display: flex;
   align-items: center;
-  flex: 1;
   min-width: 0;
   height: 3.2rem;
   padding: 0.6rem 0.8rem;
@@ -434,12 +433,12 @@
   box-sizing: border-box;
 }
 
-.pickupWindowErrorIcon {
+.tripWindowErrorIcon {
   display: none;
   flex-shrink: 0;
 }
 
-.pickupWindowLabel {
+.tripWindowLabel {
   font-family: var(--font-paragraph);
   font-size: 1.2rem;
   line-height: 1.6rem;
@@ -448,7 +447,7 @@
   margin: 0;
 }
 
-.pickupWindowInput {
+.tripWindowInput {
   border: none;
   background: transparent;
   width: 100%;
@@ -460,7 +459,7 @@
   outline: none;
 }
 
-.pickupWindowInput::-webkit-calendar-picker-indicator {
+.tripWindowInput::-webkit-calendar-picker-indicator {
   display: none;
   -webkit-appearance: none;
 }
@@ -776,7 +775,7 @@
     line-height: 2rem;
   }
 
-  .pickupWindowLabel {
+  .tripWindowLabel {
     font-size: 1.6rem;
     line-height: 2rem;
     color: var(--color-grey-text-strong);
@@ -788,7 +787,7 @@
 
   .timeCell,
   .locationCell,
-  .pickupWindowCell {
+  .tripWindowCell {
     background: var(--color-solid-bg-sunken);
     border: 1px solid var(--color-grey-stroke-weak);
     border-radius: 0.4rem;
@@ -800,27 +799,20 @@
     color: #c73a3a;
   }
 
-  .pickupWindowCellError {
+  .tripWindowCellError {
     background: #ffdddd;
   }
 
-  .pickupWindowErrorIcon {
+  .tripWindowErrorIcon {
     display: inline-flex;
     color: var(--color-grey-text-strong);
   }
 
-  .pickupWindowField {
-    flex-direction: row;
-    align-items: center;
-    gap: 0.8rem;
-  }
-
-  .pickupWindowLabel {
+  .tripWindowLabel {
     white-space: nowrap;
   }
 
-  .pickupWindowCell {
-    flex: 1;
+  .tripWindowCell {
     min-width: 0;
   }
 
@@ -865,7 +857,7 @@
   }
 
   .timeInput,
-  .pickupWindowInput,
+  .tripWindowInput,
   .locationTextInput {
     font-size: 1.6rem;
     line-height: 2rem;

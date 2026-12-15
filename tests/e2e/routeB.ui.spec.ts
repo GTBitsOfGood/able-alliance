@@ -50,8 +50,8 @@ test("route B: driver start → pickup → dropoff (UI)", async ({
 
   const times = student.getByPlaceholder("hh:mm");
   await pickTime(times.nth(0), "10:00 AM");
-  await pickTime(student.locator("#pickup-window-from"), "9:30 AM");
-  await pickTime(student.locator("#pickup-window-to"), "10:30 AM");
+  await pickTime(student.locator("#trip-window-from"), "9:30 AM");
+  await pickTime(student.locator("#trip-window-to"), "10:30 AM");
 
   await clearLocations(student);
   await selectLocation(

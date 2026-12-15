@@ -58,8 +58,8 @@ test("route A: student creates, admin schedules (UI)", async ({
 
     const times = student.getByPlaceholder("hh:mm");
     await pickTime(times.nth(0), PICKUP_TIME);
-    await pickTime(student.locator("#pickup-window-from"), "1:30 PM");
-    await pickTime(student.locator("#pickup-window-to"), "2:30 PM");
+    await pickTime(student.locator("#trip-window-from"), "1:30 PM");
+    await pickTime(student.locator("#trip-window-to"), "2:30 PM");
 
     await clearLocations(student);
     await selectLocation(student, "Pickup location", PICKUP.name);

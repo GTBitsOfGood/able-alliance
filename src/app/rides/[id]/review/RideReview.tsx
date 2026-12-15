@@ -184,14 +184,14 @@ export default function RideReview({
               </div>
             </div>
             {!!change &&
-              (change.pickupWindowStart !== route.pickupWindowStart ||
-                change.pickupWindowEnd !== route.pickupWindowEnd) && (
+              (change.tripWindowStart !== route.tripWindowStart ||
+                change.tripWindowEnd !== route.tripWindowEnd) && (
                 <div className={styles.window}>
-                  <span>Pickup window</span>
+                  <span>Trip window</span>
                   <ReviewValue
-                    label="pickup window"
-                    original={`${time(route.pickupWindowStart)} – ${time(route.pickupWindowEnd)}`}
-                    proposed={`${time(change.pickupWindowStart)} – ${time(change.pickupWindowEnd)}`}
+                    label="trip window"
+                    original={`${time(route.tripWindowStart)} – ${time(route.tripWindowEnd)}`}
+                    proposed={`${time(change.tripWindowStart)} – ${time(change.tripWindowEnd)}`}
                   />
                 </div>
               )}

@@ -27,8 +27,8 @@ test("route B: driver start → pickup → dropoff", async ({ apiAs }) => {
       pickupLocation: LOCATIONS.studentCenter.id,
       dropoffLocation: LOCATIONS.techSquare.id,
       scheduledPickupTime: pickup.toISOString(),
-      pickupWindowStart: new Date(pickup.getTime() - 30 * MINUTE).toISOString(),
-      pickupWindowEnd: new Date(pickup.getTime() + 30 * MINUTE).toISOString(),
+      tripWindowStart: new Date(pickup.getTime() - 30 * MINUTE).toISOString(),
+      tripWindowEnd: new Date(pickup.getTime() + 30 * MINUTE).toISOString(),
     },
   });
   expect(create.status(), await create.text()).toBe(201);

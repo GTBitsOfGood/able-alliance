@@ -40,12 +40,12 @@ export const rideSeriesSchema = z
     /** End of the last Eastern day a ride may be scheduled on; null repeats indefinitely. */
     endsAt: z.coerce.date().nullable(),
     /**
-     * Pickup window stored as offsets from the pickup instant rather than absolute
+     * Trip window stored as offsets from the pickup instant rather than absolute
      * times, so the window keeps the same shape on every occurrence (and across
      * a DST boundary) instead of drifting by an hour.
      */
-    pickupWindowStartOffsetMs: z.number().int(),
-    pickupWindowEndOffsetMs: z.number().int(),
+    tripWindowStartOffsetMs: z.number().int(),
+    tripWindowEndOffsetMs: z.number().int(),
     /**
      * Latest occurrence already processed. Moves forward only, which is what makes
      * the job idempotent and stops a cancelled ride from being recreated.

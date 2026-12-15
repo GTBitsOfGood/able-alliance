@@ -127,10 +127,10 @@ export default function ScheduleAssignmentsTable({
                   <td>
                     {formatMinutes(ride.start)} @ {ride.pickupName}
                     <small>
-                      Window{" "}
+                      Trip Window{" "}
                       {formatMinuteRange(
-                        ride.pickupWindowStart,
-                        ride.pickupWindowEnd,
+                        ride.tripWindowStart,
+                        ride.tripWindowEnd,
                       )}
                     </small>
                   </td>

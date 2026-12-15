@@ -400,17 +400,17 @@ async function seed() {
       a.studentId === b.studentId ||
       (a.shiftId !== null && a.shiftId === b.shiftId);
     const endA = Math.max(
-      a.pickupWindowEnd.getTime(),
+      a.tripWindowEnd.getTime(),
       a.estimatedDropoffTime?.getTime() ?? 0,
     );
     const endB = Math.max(
-      b.pickupWindowEnd.getTime(),
+      b.tripWindowEnd.getTime(),
       b.estimatedDropoffTime?.getTime() ?? 0,
     );
     return (
       sharedResource &&
-      a.pickupWindowStart.getTime() < endB &&
-      b.pickupWindowStart.getTime() < endA
+      a.tripWindowStart.getTime() < endB &&
+      b.tripWindowStart.getTime() < endA
     );
   }
 
@@ -491,8 +491,8 @@ async function seed() {
               pickupLocation: pickupLocation.id,
               dropoffLocation: dropoffLocation.id,
               scheduledPickupTime: pickup,
-              pickupWindowStart: windowStart,
-              pickupWindowEnd: windowEnd,
+              tripWindowStart: windowStart,
+              tripWindowEnd: windowEnd,
               estimatedDropoffTime: dropoff,
               delayMinutes: 0,
               status: requested

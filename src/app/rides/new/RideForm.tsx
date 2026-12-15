@@ -23,15 +23,12 @@ import { TimeInput } from "@/components/TimeInput/TimeInput";
 import { SearchableSelect } from "@/components/SearchableSelect/SearchableSelect";
 import { useLocationUpdates } from "@/hooks/useLocationUpdates";
 import {
-  PICKUP_WINDOW_MAX_MINUTES,
+  TRIP_WINDOW_MAX_MINUTES,
   SERVICE_END_TIME,
   SERVICE_START_TIME,
 } from "@/utils/consts";
 import styles from "./styles.module.css";
-import {
-  getEarliestPickupTime,
-  getPickupWindowBounds,
-} from "@/utils/rideTiming";
+import { getEarliestPickupTime, getTripWindowBounds } from "@/utils/rideTiming";
 
 import mapboxgl from "mapbox-gl";
 import { getDirectionsGeometry, getRouteLinePaint } from "@/utils/mapbox";
@@ -39,7 +36,7 @@ import "mapbox-gl/dist/mapbox-gl.css";
 
 import type { Location } from "@db/generated/browser";
 
-function PickupWindowErrorIcon({ className }: { className?: string }) {
+function TripWindowErrorIcon({ className }: { className?: string }) {
   return (
     <svg
       width="20"
@@ -86,11 +83,11 @@ function getDefaultRideDate(): Date {
 function getDefaultRideTimes() {
   const pickupTime =
     getEarliestPickupTime(getDefaultRideDate()) ?? SERVICE_START_TIME;
-  const bounds = getPickupWindowBounds(pickupTime);
+  const bounds = getTripWindowBounds(pickupTime);
   return {
     pickupTime,
-    pickupWindowFromTime: bounds.from,
-    pickupWindowToTime: bounds.to,
+    tripWindowFromTime: bounds.from,
+    tripWindowToTime: bounds.to,
   };
 }
 
@@ -128,14 +125,14 @@ export function RideForm({
   );
   const [defaultTimes] = useState(getDefaultRideTimes);
   const [pickupTime, setPickupTime] = useState(defaultTimes.pickupTime);
-  const [pickupWindowFromTime, setPickupWindowFromTime] = useState(
-    defaultTimes.pickupWindowFromTime,
+  const [tripWindowFromTime, setTripWindowFromTime] = useState(
+    defaultTimes.tripWindowFromTime,
   );
-  const [pickupWindowToTime, setPickupWindowToTime] = useState(
-    defaultTimes.pickupWindowToTime,
+  const [tripWindowToTime, setTripWindowToTime] = useState(
+    defaultTimes.tripWindowToTime,
   );
   const [currentMonth, setCurrentMonth] = useState(getDefaultRideDate);
-  const [pickupWindowErrorField, setPickupWindowErrorField] = useState<
+  const [tripWindowErrorField, setTripWindowErrorField] = useState<
     "from" | "to" | null
   >(null);
   const [isRecurring, setIsRecurring] = useState(false);
@@ -213,15 +210,13 @@ export function RideForm({
               ),
             ),
           );
-          setPickupWindowFromTime(
+          setTripWindowFromTime(
             estTimeStr(
-              new Date(proposal?.pickupWindowStart ?? ride.pickupWindowStart),
+              new Date(proposal?.tripWindowStart ?? ride.tripWindowStart),
             ),
           );
-          setPickupWindowToTime(
-            estTimeStr(
-              new Date(proposal?.pickupWindowEnd ?? ride.pickupWindowEnd),
-            ),
+          setTripWindowToTime(
+            estTimeStr(new Date(proposal?.tripWindowEnd ?? ride.tripWindowEnd)),
           );
           setPickupLocationName(proposal?.pickup.name ?? ride.pickup.name);
           setDropoffLocationName(proposal?.dropoff.name ?? ride.dropoff.name);
@@ -592,15 +587,17 @@ export function RideForm({
 
   const earliestPickupTime =
     (selectedDate && getEarliestPickupTime(selectedDate)) ?? SERVICE_START_TIME;
-  const pickupWindowBounds = getPickupWindowBounds(pickupTime);
+  const tripWindowBounds = getTripWindowBounds(pickupTime);
 
-  // Reset the pickup window to 45 minutes on either side of the new pickup
+  // Reset the trip window around the new requested pickup
   // time (within service hours) whenever the pickup time changes.
   const updatePickupTime = (time: string) => {
-    const bounds = getPickupWindowBounds(time);
     setPickupTime(time);
-    setPickupWindowFromTime(bounds.from);
-    setPickupWindowToTime(bounds.to);
+    if (admin) return;
+
+    const bounds = getTripWindowBounds(time);
+    setTripWindowFromTime(bounds.from);
+    setTripWindowToTime(bounds.to);
   };
 
   const selectDate = (date: Date) => {
@@ -643,7 +640,7 @@ export function RideForm({
 
     setError(null);
 
-    setPickupWindowErrorField(null);
+    setTripWindowErrorField(null);
 
     const pickupId = nameToId[pickupLocationName];
 
@@ -691,17 +688,13 @@ export function RideForm({
       return;
     }
 
-    if (!pickupWindowFromTime || !pickupWindowToTime) {
-      setError("Please provide both pickup window start and end times.");
+    if (!tripWindowFromTime || !tripWindowToTime) {
+      setError("Please provide both trip window start and end times.");
 
       return;
     }
 
-    const requestedTimes = [
-      pickupTime,
-      pickupWindowFromTime,
-      pickupWindowToTime,
-    ];
+    const requestedTimes = [pickupTime, tripWindowFromTime, tripWindowToTime];
 
     if (
       requestedTimes.some(
@@ -730,26 +723,26 @@ export function RideForm({
       `${hours}:${minutes}`,
     ).toISOString();
 
-    const [windowStartHours, windowStartMinutes] = pickupWindowFromTime
+    const [windowStartHours, windowStartMinutes] = tripWindowFromTime
       .split(":")
       .map(Number);
 
-    const [windowEndHours, windowEndMinutes] = pickupWindowToTime
+    const [windowEndHours, windowEndMinutes] = tripWindowToTime
       .split(":")
       .map(Number);
 
-    const pickupWindowStart = toEstUtc(
+    const tripWindowStart = toEstUtc(
       selectedDate,
       `${windowStartHours}:${windowStartMinutes}`,
     );
 
-    const pickupWindowEnd = toEstUtc(
+    const tripWindowEnd = toEstUtc(
       selectedDate,
       `${windowEndHours}:${windowEndMinutes}`,
     );
 
-    if (pickupWindowEnd <= pickupWindowStart) {
-      setError("Pickup window end time must be after start time.");
+    if (tripWindowEnd <= tripWindowStart) {
+      setError("Trip window end time must be after start time.");
 
       return;
     }
@@ -762,32 +755,33 @@ export function RideForm({
       return;
     }
 
-    const windowLimitMs = PICKUP_WINDOW_MAX_MINUTES * 60 * 1000;
+    const windowLimitMs = TRIP_WINDOW_MAX_MINUTES * 60 * 1000;
 
     if (
-      scheduledPickupDate.getTime() - pickupWindowStart.getTime() >
+      !admin &&
+      (scheduledPickupDate.getTime() - tripWindowStart.getTime() >
         windowLimitMs ||
-      pickupWindowEnd.getTime() - scheduledPickupDate.getTime() > windowLimitMs
+        tripWindowEnd.getTime() - scheduledPickupDate.getTime() > windowLimitMs)
     ) {
       setError(
-        `Pickup window must be within ${PICKUP_WINDOW_MAX_MINUTES} minutes of the pickup time.`,
+        `Trip window must be within ${TRIP_WINDOW_MAX_MINUTES} minutes of the pickup time.`,
       );
 
       return;
     }
 
     if (
-      scheduledPickupDate < pickupWindowStart ||
-      scheduledPickupDate > pickupWindowEnd
+      scheduledPickupDate < tripWindowStart ||
+      scheduledPickupDate > tripWindowEnd
     ) {
-      setPickupWindowErrorField(
-        scheduledPickupDate < pickupWindowStart ? "from" : "to",
+      setTripWindowErrorField(
+        scheduledPickupDate < tripWindowStart ? "from" : "to",
       );
 
       setError(
         isMobileLayout
-          ? "Ensure Pickup Time is within the Pickup Time Window."
-          : "Pickup time must fall within the pickup time window.",
+          ? "Choose a pickup time within the trip window."
+          : "Pickup time must fall within the trip window.",
       );
 
       return;
@@ -818,8 +812,8 @@ export function RideForm({
             pickupLocation: pickupId,
             dropoffLocation: dropoffId,
             scheduledPickupTime,
-            pickupWindowStart: pickupWindowStart.toISOString(),
-            pickupWindowEnd: pickupWindowEnd.toISOString(),
+            tripWindowStart: tripWindowStart.toISOString(),
+            tripWindowEnd: tripWindowEnd.toISOString(),
             // Omitted entirely for one-off rides so the API keeps its existing shape.
             ...(!editId && isRecurring ? { recurring: recurrenceRequest } : {}),
           }),
@@ -1030,74 +1024,83 @@ export function RideForm({
                     <TimeInput
                       value={pickupTime}
                       onChange={updatePickupTime}
-                      min={earliestPickupTime}
-                      max={SERVICE_END_TIME}
+                      min={
+                        admin && tripWindowFromTime > earliestPickupTime
+                          ? tripWindowFromTime
+                          : earliestPickupTime
+                      }
+                      max={admin ? tripWindowToTime : SERVICE_END_TIME}
                       inputClassName={styles.timeInput}
                       className={styles.timeInputWrapper}
                     />
                   </div>
                 </div>
 
-                {/* Pickup Time Window */}
+                {/* Trip window */}
                 <div className={styles.formGroup}>
-                  <h2 className={styles.formGroupTitle}>Pickup Time Window</h2>
+                  <h2 className={styles.formGroupTitle}>Trip Window</h2>
                   <p
-                    className={`${styles.fieldDescription} ${pickupWindowErrorField ? styles.fieldDescriptionError : ""}`}
+                    className={`${styles.fieldDescription} ${tripWindowErrorField ? styles.fieldDescriptionError : ""}`}
                   >
-                    Ensure that your pickup time is within the pickup time
-                    window. This is used to determine ride flexibility.
+                    {admin ? (
+                      "Pickup and drop-off must stay within the student's trip window."
+                    ) : (
+                      <>Must be ±30 mins from requested pickup time.</>
+                    )}
                   </p>
-                  <div className={styles.pickupWindowRow}>
-                    <div className={styles.pickupWindowField}>
+                  <div className={styles.tripWindowRow}>
+                    <div className={styles.tripWindowField}>
                       <label
-                        className={styles.pickupWindowLabel}
-                        htmlFor="pickup-window-from"
+                        className={styles.tripWindowLabel}
+                        htmlFor="trip-window-from"
                       >
-                        From
+                        Earliest pickup
                       </label>
                       <div
-                        className={`${styles.pickupWindowCell} ${pickupWindowErrorField === "from" ? styles.pickupWindowCellError : ""}`}
+                        className={`${styles.tripWindowCell} ${tripWindowErrorField === "from" ? styles.tripWindowCellError : ""}`}
                         onFocusCapture={scrollFieldIntoView}
                       >
                         <TimeInput
-                          id="pickup-window-from"
-                          value={pickupWindowFromTime}
-                          onChange={setPickupWindowFromTime}
-                          min={pickupWindowBounds.from}
+                          id="trip-window-from"
+                          value={tripWindowFromTime}
+                          disabled={admin}
+                          onChange={setTripWindowFromTime}
+                          min={tripWindowBounds.from}
                           max={pickupTime}
-                          inputClassName={styles.pickupWindowInput}
-                          className={styles.pickupWindowInputWrapper}
+                          inputClassName={styles.tripWindowInput}
+                          className={styles.tripWindowInputWrapper}
                         />
-                        {pickupWindowErrorField === "from" && (
-                          <PickupWindowErrorIcon
-                            className={styles.pickupWindowErrorIcon}
+                        {tripWindowErrorField === "from" && (
+                          <TripWindowErrorIcon
+                            className={styles.tripWindowErrorIcon}
                           />
                         )}
                       </div>
                     </div>
-                    <div className={styles.pickupWindowField}>
+                    <div className={styles.tripWindowField}>
                       <label
-                        className={styles.pickupWindowLabel}
-                        htmlFor="pickup-window-to"
+                        className={styles.tripWindowLabel}
+                        htmlFor="trip-window-to"
                       >
-                        To
+                        Latest drop-off
                       </label>
                       <div
-                        className={`${styles.pickupWindowCell} ${pickupWindowErrorField === "to" ? styles.pickupWindowCellError : ""}`}
+                        className={`${styles.tripWindowCell} ${tripWindowErrorField === "to" ? styles.tripWindowCellError : ""}`}
                         onFocusCapture={scrollFieldIntoView}
                       >
                         <TimeInput
-                          id="pickup-window-to"
-                          value={pickupWindowToTime}
-                          onChange={setPickupWindowToTime}
+                          id="trip-window-to"
+                          value={tripWindowToTime}
+                          disabled={admin}
+                          onChange={setTripWindowToTime}
                           min={pickupTime}
-                          max={pickupWindowBounds.to}
-                          inputClassName={styles.pickupWindowInput}
-                          className={styles.pickupWindowInputWrapper}
+                          max={tripWindowBounds.to}
+                          inputClassName={styles.tripWindowInput}
+                          className={styles.tripWindowInputWrapper}
                         />
-                        {pickupWindowErrorField === "to" && (
-                          <PickupWindowErrorIcon
-                            className={styles.pickupWindowErrorIcon}
+                        {tripWindowErrorField === "to" && (
+                          <TripWindowErrorIcon
+                            className={styles.tripWindowErrorIcon}
                           />
                         )}
                       </div>
