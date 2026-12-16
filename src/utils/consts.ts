@@ -72,9 +72,9 @@ export const RIDE_NOTIFICATIONS = {
     message: "Your driver is on the way!",
   }),
 
-  Arrived: (pickupName: string): ToastPayload => ({
+  Arrived: (pickupName: string, scheduledTime: string): ToastPayload => ({
     type: "info",
-    message: `Your driver has arrived at ${pickupName}.`,
+    message: `Your driver has arrived at ${pickupName}. Your ride is scheduled to depart at ${scheduledTime}.`,
   }),
 
   Pickedup: (): ToastPayload => ({

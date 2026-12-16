@@ -63,7 +63,11 @@ export function notifyRideStatusChanged(
 ): Promise<void> {
   const { student, driver, status } = route;
   const notification =
-    notificationOverride ?? RIDE_NOTIFICATIONS[status](route.pickup.name);
+    notificationOverride ??
+    RIDE_NOTIFICATIONS[status](
+      route.pickup.name,
+      formatEstTime(route.scheduledPickupTime),
+    );
 
   const deliveries: Delivery[] = [
     () => emitToast(student.id, "Student", notification),
