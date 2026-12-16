@@ -1,3 +1,5 @@
+import type { RouteStatus } from "@db/generated/enums";
+
 export type Point = { latitude: number; longitude: number };
 
 export type Ride = {
@@ -20,6 +22,23 @@ export type Ride = {
   driverId?: string;
   vehicleId?: string;
   vehicleLabel?: string;
+  changeRequest?: {
+    status:
+      | typeof RouteStatus.ActionRequiredByAdmin
+      | typeof RouteStatus.ActionRequiredByStudent;
+    local?: boolean;
+    id: string | null;
+    requested: Pick<
+      Ride,
+      | "start"
+      | "end"
+      | "tripWindowStart"
+      | "tripWindowEnd"
+      | "estimatedDropoff"
+      | "pickupName"
+      | "dropoffName"
+    > | null;
+  };
 };
 
 export type TimelineRide = Ride & {
@@ -36,6 +55,7 @@ export type AutoSchedulePlan = {
     rides: TimelineRide[];
   }[];
   assignments: { rideId: string; driverId: string; vehicleId: string }[];
+  unassignedChanges: Ride[];
   unassigned: (Ride & { reason: string })[];
   // Pre-existing bookings that already overlap; the solver never creates these.
   doubleBookings: {

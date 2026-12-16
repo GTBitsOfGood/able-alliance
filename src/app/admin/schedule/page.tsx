@@ -1,13 +1,16 @@
 "use client";
 
+import { RouteStatus } from "@db/generated/enums";
 import { useRef } from "react";
 
 import ConfirmActionModal from "@/components/ConfirmActionModal/ConfirmActionModal";
 import ScheduleDateNavigation from "@/components/admin/ScheduleDateNavigation";
 import ScheduleSummary from "@/components/admin/ScheduleSummary";
+import { ScheduleReviewContext } from "@/components/admin/ScheduleRidePreview";
 import ScheduleTimeline from "@/components/admin/ScheduleTimeline";
 import ScheduleAssignmentsTable from "@/components/admin/ScheduleAssignmentsTable";
 import ScheduleApplyBar from "@/components/admin/ScheduleApplyBar";
+import { formatMinutes } from "@/utils/rideTiming";
 import { useAdminSchedule } from "@/hooks/useAdminSchedule";
 
 import styles from "@/components/admin/schedule.module.css";
@@ -67,13 +70,26 @@ export default function SchedulePage() {
         </div>
       )}
       {!schedule.loading && schedule.plan && (
-        <>
+        <ScheduleReviewContext
+          value={{
+            disabled: schedule.busy || schedule.stale || !schedule.isAdmin,
+            accept: (ride) => void schedule.decide(ride, "accept"),
+            deny: schedule.setDenial,
+            undoTime: schedule.undoTime,
+          }}
+        >
           <ScheduleTimeline
+            onEditTime={schedule.editTime}
             drivers={schedule.drivers}
             rideRows={schedule.rideRows}
             generated={schedule.generated}
-            proposedCount={schedule.draft.length}
-            unassignedCount={schedule.unassignedCount}
+            scheduledIds={
+              new Set(
+                schedule.routes
+                  .filter((route) => route.status === RouteStatus.Scheduled)
+                  .map((route) => route.id),
+              )
+            }
             busy={schedule.busy}
             stale={schedule.stale}
             validating={schedule.validating}
@@ -92,7 +108,7 @@ export default function SchedulePage() {
             tableRefs={tableRefs}
             onAssignmentChange={schedule.updateAssignment}
           />
-        </>
+        </ScheduleReviewContext>
       )}
       {schedule.generated && schedule.plan && (
         <ScheduleApplyBar
@@ -105,6 +121,25 @@ export default function SchedulePage() {
           confirmOpen={schedule.confirmOpen}
           setConfirmOpen={schedule.setConfirmOpen}
           apply={schedule.apply}
+        />
+      )}
+      {schedule.denial && (
+        <ConfirmActionModal
+          open
+          onOpenChange={(open) => {
+            if (!open) schedule.setDenial(null);
+          }}
+          onConfirm={() => {
+            if (schedule.denial)
+              return schedule.decide(schedule.denial, "decline");
+          }}
+          title="Deny changes and cancel ride?"
+          description={`Denying these changes will cancel ${schedule.denial.studentName}’s ${formatMinutes(schedule.denial.start)} ride from ${schedule.denial.pickupName} to ${schedule.denial.dropoffName}.`}
+          confirmLabel="Deny and cancel ride"
+          confirmingLabel="Cancelling…"
+          confirming={schedule.reviewing}
+          confirmDisabled={schedule.busy || schedule.stale}
+          cancelLabel="Keep ride"
         />
       )}
       <ConfirmActionModal

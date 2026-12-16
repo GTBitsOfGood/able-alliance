@@ -7,6 +7,8 @@ import { formatMinutes, formatMinuteRange } from "@/utils/rideTiming";
 import type { AutoSchedulePlan, ScheduleRide } from "@/types/autoSchedule";
 import type { VehicleEntry } from "@/types/admin";
 
+import RideStatusChip from "./RideStatusChip";
+import ScheduleRidePreview from "./ScheduleRidePreview";
 import styles from "./schedule.module.css";
 
 interface ScheduleAssignmentsTableProps {
@@ -76,17 +78,25 @@ export default function ScheduleAssignmentsTable({
                   }}
                 >
                   <td>
-                    <span
-                      className={`${styles.chip} ${styles[ride.needsReview ? "unassigned" : ride.kind]}`}
-                    >
-                      {ride.needsReview
-                        ? "Needs Review"
-                        : ride.kind === "existing"
-                          ? "Scheduled"
-                          : ride.kind === "proposed"
-                            ? "Proposed"
-                            : "Requested"}
-                    </span>
+                    {ride.changeRequest ? (
+                      <ScheduleRidePreview ride={ride}>
+                        <button className={styles.statusButton}>
+                          <RideStatusChip status={ride.changeRequest.status} />
+                        </button>
+                      </ScheduleRidePreview>
+                    ) : (
+                      <span
+                        className={`${styles.chip} ${styles[ride.needsReview ? "unassigned" : ride.kind]}`}
+                      >
+                        {ride.needsReview
+                          ? "Needs Review"
+                          : ride.kind === "existing"
+                            ? "Scheduled"
+                            : ride.kind === "proposed"
+                              ? "Proposed"
+                              : "Requested"}
+                      </span>
+                    )}
                   </td>
                   <td>
                     <Link href={`/rides/${ride.id}`}>{ride.studentName}</Link>

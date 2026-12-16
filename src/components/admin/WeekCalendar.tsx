@@ -8,6 +8,7 @@ import {
   parseCalendarDate,
 } from "@/utils/dateEst";
 import { toast } from "react-toast";
+import { belowDragThreshold, clamp, scrollAtEdge } from "@/utils/calendarDrag";
 import { shiftConflicts, shiftInstant } from "@/utils/shiftCalendar";
 import {
   formatMinutes,
@@ -114,9 +115,6 @@ type Gesture = DragSource & {
   pointerId: number;
   preview?: Preview;
 };
-
-const clamp = (n: number, min: number, max: number) =>
-  Math.max(min, Math.min(max, n));
 
 function minuteAt(y: number, rect: DOMRect) {
   const offset = ((y - rect.top) / rect.height) * (END - START);
@@ -290,17 +288,16 @@ export default function WeekCalendar({
   function move(event: PointerEvent<HTMLDivElement>) {
     const drag = gesture.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
-    if (
-      !drag.preview &&
-      Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 5
-    )
-      return;
+    if (!drag.preview && belowDragThreshold(drag, event)) return;
 
     const grid = event.currentTarget;
     const scroll = grid.parentElement!;
     const bounds = scroll.getBoundingClientRect();
-    if (event.clientY > bounds.bottom - 32) scroll.scrollTop += 12;
-    if (event.clientY < bounds.top + 72) scroll.scrollTop -= 12;
+    scroll.scrollTop += scrollAtEdge(
+      event.clientY,
+      bounds.top + 40,
+      bounds.bottom,
+    );
 
     const rect = grid
       .querySelector<HTMLElement>("[data-day]")!

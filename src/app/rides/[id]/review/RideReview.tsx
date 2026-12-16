@@ -11,6 +11,8 @@ import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 import { useLatestRequest } from "@/hooks/useLatestRequest";
 import { formatEstDate, formatEstTime, isEstToday } from "@/utils/dateEst";
 import type { RouteResponse } from "@/types/api";
+import ReviewValue from "@/components/ReviewValue/ReviewValue";
+import { reviewRideChange } from "@/utils/reviewRideChange";
 import styles from "./review.module.css";
 
 export default function RideReview({
@@ -76,16 +78,7 @@ export default function RideReview({
 
     setError(null);
     try {
-      const response = await fetch(`/api/routes/${routeId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, changeId: change.id }),
-      });
-
-      const body = await response.json();
-
-      if (!response.ok)
-        throw new Error(body.error ?? "Unable to review changes");
+      await reviewRideChange(routeId, change.id, action);
       router.push(back);
     } catch (error) {
       setError(
@@ -229,38 +222,5 @@ export default function RideReview({
         </>
       )}
     </div>
-  );
-}
-
-function ReviewValue({
-  label,
-  original,
-  proposed,
-  time = false,
-}: {
-  label: string;
-  original: string;
-  proposed: string;
-  time?: boolean;
-}) {
-  const changed = original !== proposed;
-
-  return (
-    <>
-      <span
-        className={`${time ? styles.time : ""} ${changed ? styles.changed : ""}`}
-      >
-        <span className="sr-only">
-          {changed ? "Proposed" : "Current"} {label}:{" "}
-        </span>
-        {proposed}
-      </span>
-      {changed && (
-        <del className={styles.original}>
-          <span className="sr-only">Original {label}: </span>
-          {original}
-        </del>
-      )}
-    </>
   );
 }

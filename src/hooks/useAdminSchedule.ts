@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { RouteStatus } from "@db/generated/enums";
+import type { TimeRequest } from "@/hooks/useScheduleDrag";
 import { useSession } from "next-auth/react";
 import { toast } from "react-toast";
 
@@ -8,10 +10,12 @@ import { useAdminRides } from "@/hooks/useAdminRides";
 import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 import { estDateKey } from "@/utils/dateEst";
 import { isServiceDate, nextServiceDate } from "@/utils/rideTiming";
+import { reviewRideChange } from "@/utils/reviewRideChange";
 import { buildScheduleRides } from "@/utils/adminSchedule";
 import type {
   AutoSchedulePlan,
   ScheduleAssignment,
+  ScheduleRide,
 } from "@/types/autoSchedule";
 
 async function readJson(response: Response) {
@@ -33,6 +37,9 @@ export function useAdminSchedule() {
     nextServiceDate(estDateKey(new Date())),
   );
   const [plan, setPlan] = useState<AutoSchedulePlan | null>(null);
+  const [timeEdits, setTimeEdits] = useState<
+    Record<string, { request: TimeRequest; force: boolean }>
+  >({});
   const [draft, setDraft] = useState<ScheduleAssignment[]>([]);
   const [generatedAt, setGeneratedAt] = useState<Date | null>(null);
   const [loading, setLoading] = useState(true);
@@ -43,6 +50,9 @@ export function useAdminSchedule() {
   const [validating, setValidating] = useState(false);
   const [pendingAction, setPendingAction] =
     useState<PendingScheduleAction | null>(null);
+  const [denial, setDenial] = useState<ScheduleRide | null>(null);
+  const [reviewing, setReviewing] = useState(false);
+  const reviewPending = useRef(false);
   const editPending = useRef(false);
   const routeRevision = useRef(0);
   const requestId = useRef(0);
@@ -82,6 +92,7 @@ export function useAdminSchedule() {
 
           const next = body as AutoSchedulePlan;
           setPlan(next);
+          setTimeEdits({});
           setDraft(next.assignments);
           setGeneratedAt(generate ? new Date() : null);
           setStale(changedDuringRequest);
@@ -146,7 +157,7 @@ export function useAdminSchedule() {
     };
   }, [date, isAdmin, load]);
 
-  useRouteUpdates(() => {
+  function scheduleChanged() {
     routeRevision.current++;
 
     if (!isAdmin || applying || loading) {
@@ -165,7 +176,9 @@ export function useAdminSchedule() {
     } else {
       void load(date, false, true);
     }
-  });
+  }
+
+  useRouteUpdates(scheduleChanged);
 
   const changeDate = (next: string) => {
     if (!next || next === date) {
@@ -283,8 +296,70 @@ export function useAdminSchedule() {
   }
 
   const generated = generatedAt !== null;
-  const busy = loading || applying || validating;
+  const busy = loading || applying || validating || reviewing;
+
+  async function decide(ride: ScheduleRide, action: "accept" | "decline") {
+    const changeId = ride.changeRequest?.id;
+    if (
+      ride.changeRequest?.status !== RouteStatus.ActionRequiredByAdmin ||
+      !changeId ||
+      !isAdmin ||
+      busy ||
+      stale ||
+      reviewPending.current
+    )
+      return;
+
+    reviewPending.current = true;
+    setReviewing(true);
+    try {
+      await reviewRideChange(ride.id, changeId, action);
+      toast.success(
+        action === "accept"
+          ? "Ride changes accepted."
+          : "Changes denied and ride cancelled.",
+      );
+      refreshRoutes();
+      scheduleChanged();
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Unable to review changes.",
+      );
+    } finally {
+      reviewPending.current = false;
+      setReviewing(false);
+      setDenial(null);
+    }
+  }
+
   const rideRows = buildScheduleRides(plan, draft, vehicles, generated);
+  // Keep local time edits out of the solver and the assignment payload.
+  const displayRows = rideRows
+    .map((ride): ScheduleRide => {
+      const edit = timeEdits[ride.id];
+      if (!edit || ride.changeRequest) return ride;
+      const { request, force } = edit;
+      const times = {
+        start: request.start,
+        end: request.end,
+        estimatedDropoff: request.dropoff,
+      };
+      if (force) return { ...ride, ...times };
+      return {
+        ...ride,
+        start: request.ride.start,
+        end: request.ride.end,
+        estimatedDropoff: request.ride.estimatedDropoff,
+        changeRequest: {
+          status: RouteStatus.ActionRequiredByStudent,
+          local: true,
+          id: null,
+          requested: { ...request.ride, ...times },
+        },
+      };
+    })
+    .sort((a, b) => a.start - b.start);
+
   const drivers = (plan?.drivers ?? []).filter(
     (driver) =>
       driver.shifts.length ||
@@ -292,7 +367,7 @@ export function useAdminSchedule() {
       draft.some((assignment) => assignment.driverId === driver._id),
   );
   const unassignedCount = rideRows.filter(
-    (ride) => ride.kind === "unassigned",
+    (ride) => ride.kind === "unassigned" && !ride.changeRequest,
   ).length;
   const edited =
     JSON.stringify(draft) !== JSON.stringify(plan?.assignments ?? []);
@@ -398,9 +473,24 @@ export function useAdminSchedule() {
     generated,
     busy,
     edited,
-    rideRows,
+    rideRows: displayRows,
+    editTime: (request: TimeRequest, force: boolean) =>
+      setTimeEdits((current) => ({
+        ...current,
+        [request.ride.id]: { request, force },
+      })),
+    undoTime: (id: string) =>
+      setTimeEdits((current) => {
+        const next = { ...current };
+        delete next[id];
+        return next;
+      }),
     drivers,
     unassignedCount,
+    denial,
+    setDenial,
+    reviewing,
+    decide,
     changeDate,
     load,
     apply,

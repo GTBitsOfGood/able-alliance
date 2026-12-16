@@ -63,22 +63,6 @@
   color: var(--color-grey-text-weak);
 }
 
-.time {
-  font: 700 3.2rem/4rem var(--font-heading);
-  white-space: nowrap;
-}
-
-.changed {
-  color: var(--color-status-blue-text);
-  font-weight: 700;
-}
-
-.original {
-  color: var(--color-grey-text-weak);
-  text-decoration: line-through;
-  text-decoration-thickness: 0.1rem;
-}
-
 .legend {
   margin: -1.5rem 0 2.4rem;
   color: var(--color-grey-text-weak);
@@ -161,10 +145,6 @@
   }
   .card {
     padding: 2.4rem 1.6rem;
-  }
-  .time {
-    font-size: 2.4rem;
-    line-height: 3.2rem;
   }
   .stops {
     font-size: 1.4rem;

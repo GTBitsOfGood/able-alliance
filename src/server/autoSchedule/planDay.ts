@@ -108,6 +108,10 @@ export async function planDay(
       ].sort((a, b) => a.start - b.start),
     })),
     assignments,
+    // Review-only rides must stay out of the solver's assignment queue.
+    unassignedChanges: busyToday.filter(
+      (ride) => ride.changeRequest && !ride.driverId,
+    ),
     unassigned: requested
       .filter((r) => !assignedRides.has(r.id))
       .map((r) => ({ ...r, reason: reasons.get(r.id) ?? "" })),

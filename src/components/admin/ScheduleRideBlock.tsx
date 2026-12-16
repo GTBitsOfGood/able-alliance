@@ -1,11 +1,15 @@
 "use client";
 
-import { useRef } from "react";
-import { LockSimpleIcon } from "@phosphor-icons/react";
+import type { PointerEvent } from "react";
 
-import { formatMinutes, formatMinuteRange } from "@/utils/rideTiming";
+import { RouteStatus } from "@db/generated/enums";
+import { routeStatusLabels } from "@/utils/route-status";
+import { studentInitials } from "@/utils/adminSchedule";
+import { formatMinutes } from "@/utils/rideTiming";
 import type { ScheduleRide } from "@/types/autoSchedule";
 
+import { rideTiles } from "./scheduleTiles";
+import ScheduleRidePreview from "./ScheduleRidePreview";
 import styles from "./schedule.module.css";
 
 interface ScheduleRideBlockProps {
@@ -13,10 +17,13 @@ interface ScheduleRideBlockProps {
   left: number;
   width: number;
   lane: number;
-  disabled: boolean;
-  dragging: boolean;
-  onDragStart: (rideId: string) => void;
-  onDragEnd: () => void;
+  preview?: boolean;
+  disabled?: boolean;
+  dragging?: boolean;
+  onMoveStart?: (
+    event: PointerEvent<HTMLButtonElement>,
+    ride: ScheduleRide,
+  ) => void;
   onRideClick: (rideId: string) => void;
 }
 
@@ -25,59 +32,60 @@ export default function ScheduleRideBlock({
   left,
   width,
   lane,
+  preview = false,
   disabled,
   dragging,
-  onDragStart,
-  onDragEnd,
+  onMoveStart,
   onRideClick,
 }: ScheduleRideBlockProps) {
-  const suppressRideClick = useRef(false);
+  const start =
+    preview && ride.changeRequest?.requested
+      ? ride.changeRequest.requested.start
+      : ride.start;
+  const tone = ride.changeRequest
+    ? ride.changeRequest.status === RouteStatus.ActionRequiredByStudent
+      ? "studentChange"
+      : "change"
+    : ride.kind === "unassigned"
+      ? "requested"
+      : ride.kind;
+  const { style: tileStyle, label } = rideTiles[tone];
+  const draggable =
+    !preview && !disabled && !ride.changeRequest && !!onMoveStart;
 
   return (
-    <button
-      aria-describedby={
-        ride.kind === "proposed" ? "schedule-drag-help" : undefined
-      }
-      className={`${styles.ride} ${styles[ride.kind]} ${ride.needsReview && ride.kind !== "unassigned" ? styles.conflict : ""} ${dragging ? styles.dragging : ""}`}
-      draggable={ride.kind === "proposed" && !disabled}
-      onDragStart={(event) => {
-        if (ride.kind !== "proposed" || disabled) {
-          event.preventDefault();
-
-          return;
-        }
-
-        event.dataTransfer.setData("application/x-able-schedule-ride", ride.id);
-        event.dataTransfer.effectAllowed = "move";
-        suppressRideClick.current = true;
-        onDragStart(ride.id);
-      }}
-      onDragEnd={() => {
-        onDragEnd();
-        suppressRideClick.current = false;
-      }}
-      style={{
-        left: `${left}%`,
-        width: `${width}%`,
-        top: `${lane * 7.2 + 0.4}rem`,
-      }}
-      onClick={() => {
-        if (!suppressRideClick.current) {
-          onRideClick(ride.id);
-        }
-      }}
-      title={`${ride.studentName} · ${formatMinuteRange(ride.start, ride.end)} · ${ride.pickupName} → ${ride.dropoffName}${ride.reason ? ` · ${ride.reason}` : ""}`}
-      aria-label={`${ride.studentName}, ${formatMinutes(ride.start)}, ${ride.kind === "existing" ? "scheduled" : ride.kind}. View assignment details`}
+    <ScheduleRidePreview
+      ride={ride}
+      side={preview && lane > 0 ? "bottom" : "top"}
+      onViewAssignment={() => onRideClick(ride.id)}
     >
-      <strong>
-        {ride.kind === "existing" && <LockSimpleIcon size={12} />}
-        {formatMinutes(ride.start)}
-      </strong>
-      <span>{ride.studentName}</span>
-      <small>
-        {ride.vehicleLabel ||
-          (ride.kind === "unassigned" ? "Unassigned" : "Vehicle pending")}
-      </small>
-    </button>
+      <button
+        aria-describedby={draggable ? "schedule-drag-help" : undefined}
+        className={`${styles.ride} ${tileStyle} ${preview ? styles.requestedSlot : ""} ${!preview && ride.needsReview && ride.kind !== "unassigned" ? styles.conflict : ""} ${dragging ? styles.dragging : ""}`}
+        data-movable={draggable ? "" : undefined}
+        onPointerDown={(event) => {
+          if (draggable) onMoveStart(event, ride);
+        }}
+        style={{
+          left: `${left}%`,
+          width: `${width}%`,
+          top: `${lane * 7.2 + 0.4}rem`,
+        }}
+        aria-label={`${ride.studentName}, ${formatMinutes(start)}, ${preview ? "Requested time" : ride.changeRequest ? routeStatusLabels[ride.changeRequest.status] : ride.kind === "existing" ? "scheduled" : ride.kind}. Preview ride`}
+      >
+        <span className={styles.initials} aria-hidden>
+          {studentInitials(ride.studentName)}
+        </span>
+        <strong className={styles.tileName}>{ride.studentName}</strong>
+        <span className={styles.tileTime}>{formatMinutes(start)}</span>
+        <small className={styles.tileDetail}>
+          {preview
+            ? "Requested time"
+            : ride.changeRequest
+              ? label
+              : ride.vehicleLabel || label}
+        </small>
+      </button>
+    </ScheduleRidePreview>
   );
 }

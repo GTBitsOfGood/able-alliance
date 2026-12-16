@@ -5,6 +5,14 @@ import type {
 } from "@/types/autoSchedule";
 import type { VehicleEntry } from "@/types/admin";
 
+export function studentInitials(name: string) {
+  const parts = name.trim().split(/\s+/);
+  return (
+    parts[0].charAt(0) +
+    (parts.length > 1 ? parts[parts.length - 1].charAt(0) : "")
+  ).toUpperCase();
+}
+
 /** Combine saved rides and the current draft into rows shared by the table and timeline. */
 export function buildScheduleRides(
   plan: AutoSchedulePlan | null,
@@ -50,6 +58,12 @@ export function buildScheduleRides(
         };
       }),
     ) ?? []),
+    ...(plan?.unassignedChanges.map((ride) => ({
+      ...ride,
+      kind: "unassigned" as const,
+      driverName: "—",
+      reason: "",
+    })) ?? []),
     ...(plan?.unassigned.map((ride) => ({
       ...ride,
       kind: "unassigned" as const,
@@ -63,6 +77,7 @@ export function buildScheduleRides(
   return rideRows.map((ride) => ({
     ...ride,
     needsReview:
-      conflictNotes.has(ride.id) || (generated && ride.kind === "unassigned"),
+      conflictNotes.has(ride.id) ||
+      (generated && ride.kind === "unassigned" && !ride.changeRequest),
   }));
 }

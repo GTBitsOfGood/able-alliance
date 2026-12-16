@@ -85,33 +85,50 @@ export async function loadDay(
         ? WHEELCHAIR_BOARDING_MIN
         : OTHER_ACCOMMODATION_BOARDING_MIN
       : 0;
-    const delayMinutes = r.delayMinutes ?? 0;
-    const start =
-      minutesFromEstDate(r.scheduledPickupTime, date) + delayMinutes;
-    const pickupLoc = r.pickup;
-    const dropoffLoc = r.dropoff;
-    const estimatedDropoff = r.estimatedDropoffTime
-      ? minutesFromEstDate(r.estimatedDropoffTime, date) + delayMinutes
-      : null;
-    const busyUntil =
-      estimatedDropoff ??
-      start + estimateTravelMinutes(pickupLoc ?? null, dropoffLoc ?? null);
+
+    function itinerary(
+      route: typeof r | NonNullable<typeof r.proposedRideChange>,
+      delay = 0,
+    ) {
+      const start = minutesFromEstDate(route.scheduledPickupTime, date) + delay;
+      const estimatedDropoff = route.estimatedDropoffTime
+        ? minutesFromEstDate(route.estimatedDropoffTime, date) + delay
+        : null;
+      const busyUntil =
+        estimatedDropoff ??
+        start + estimateTravelMinutes(route.pickup, route.dropoff);
+
+      return {
+        start,
+        end: Math.max(busyUntil, start) + boarding,
+        estimatedDropoff,
+        tripWindowStart: minutesFromEstDate(route.tripWindowStart, date),
+        tripWindowEnd: minutesFromEstDate(route.tripWindowEnd, date),
+        pickupName: route.pickup?.name ?? "",
+        dropoffName: route.dropoff?.name ?? "",
+      };
+    }
 
     return {
+      ...itinerary(r, r.delayMinutes),
+      changeRequest:
+        r.status === RouteStatus.ActionRequiredByAdmin ||
+        r.status === RouteStatus.ActionRequiredByStudent
+          ? {
+              status: r.status,
+              id: r.proposedRideChange?.id ?? null,
+              requested: r.proposedRideChange
+                ? itinerary(r.proposedRideChange)
+                : null,
+            }
+          : undefined,
       id: r.id,
       studentName: `${r.student.firstName} ${r.student.lastName}`,
       accommodations,
       needsWheelchair,
-      start,
-      end: Math.max(busyUntil, start) + boarding,
       fitsTripWindow: fitsTripWindow(r),
-      tripWindowStart: minutesFromEstDate(r.tripWindowStart, date),
-      tripWindowEnd: minutesFromEstDate(r.tripWindowEnd, date),
-      estimatedDropoff,
-      pickup: pickupLoc ?? null,
-      dropoff: dropoffLoc ?? null,
-      pickupName: pickupLoc?.name ?? "",
-      dropoffName: dropoffLoc?.name ?? "",
+      pickup: r.pickup ?? null,
+      dropoff: r.dropoff ?? null,
       driverId: r.driverId ?? undefined,
       vehicleId: r.vehicleId ?? undefined,
       vehicleLabel: r.vehicle?.vehicleId || r.vehicle?.name,
