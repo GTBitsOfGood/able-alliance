@@ -162,7 +162,7 @@ export default function RideDetailPage({
   const openedChatDeepLink = useRef<string | null>(null);
   const [sendingMessage, setSendingMessage] = useState(false);
 
-  // Open the chat deep link once the ride is loaded and its chat is open.
+  // Open live and archived chat links once the ride is loaded.
   useEffect(() => {
     if (searchParams.get("chat") !== "1") {
       openedChatDeepLink.current = null;
@@ -172,8 +172,7 @@ export default function RideDetailPage({
       route &&
       openedChatDeepLink.current !== route.id &&
       (session?.user?.activeType === "Driver" ||
-        !studentDriverChatDisabledReason(route)) &&
-      isRideChatOpen(route.status)
+        !studentDriverChatDisabledReason(route))
     ) {
       openedChatDeepLink.current = route.id;
       setShowChatModal(true);
@@ -1150,11 +1149,7 @@ export default function RideDetailPage({
                   onClick={() => setShowChatModal(true)}
                 >
                   <BogIcon name="chats" size={18} />
-                  <span>
-                    {isRideChatOpen(route.status)
-                      ? "Chat with student"
-                      : "View ride chat"}
-                  </span>
+                  <span>View chat</span>
                 </button>
               </div>
 
@@ -1404,22 +1399,20 @@ export default function RideDetailPage({
               onClick={() => setShowChatModal(true)}
             >
               <BogIcon name="chats" size={18} />
-              <span>
-                {isRideChatOpen(route.status)
-                  ? "Chat with driver"
-                  : "View ride chat"}
-              </span>
+              <span>View chat</span>
             </button>
 
-            <button
-              type="button"
-              className={styles.editButton}
-              disabled={!canStudentEditRide(route)}
-              title={studentEditDisabledReason(route)}
-              onClick={() => router.push(`/rides/${route.id}/edit`)}
-            >
-              Edit ride
-            </button>
+            {isRideChatOpen(route.status) && (
+              <button
+                type="button"
+                className={styles.editButton}
+                disabled={!canStudentEditRide(route)}
+                title={studentEditDisabledReason(route)}
+                onClick={() => router.push(`/rides/${route.id}/edit`)}
+              >
+                Edit ride
+              </button>
+            )}
 
             {route.status === RouteStatus.ActionRequiredByStudent && (
               <Link

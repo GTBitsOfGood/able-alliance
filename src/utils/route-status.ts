@@ -11,7 +11,7 @@ export const routeStatusLabels = {
   Arrived: RouteStatus.Arrived,
   Pickedup: "Picked up",
   Completed: RouteStatus.Completed,
-  Missing: RouteStatus.Missing,
+  Missing: "No-show",
   CancelledByStudent: "Cancelled by Student",
   CancelledByAdmin: "Cancelled by Admin",
 } as const satisfies Record<RouteStatus, string>;
@@ -39,7 +39,10 @@ export function isRideChatOpen(status: RouteStatus): boolean {
 
 export function studentDriverChatDisabledReason(route: {
   driver: { id: string } | null;
+  status: RouteStatus;
 }): string | undefined {
+  if (!isRideChatOpen(route.status)) return undefined;
+
   return route.driver?.id
     ? undefined
     : "Chat will be available once a driver is assigned.";

@@ -108,11 +108,7 @@ export default function RidesPage() {
       if (!routesRes.ok) throw new Error("Failed to fetch routes");
       const routesData = await routesRes.json();
       if (!isLatest()) return;
-      setRoutes(
-        routesData.filter(
-          (r: Route) => r.status !== RouteStatus.CancelledByStudent,
-        ),
-      );
+      setRoutes(routesData);
       setError(null);
     } catch (e) {
       if (!isLatest()) return;
@@ -148,20 +144,14 @@ export default function RidesPage() {
           throw new Error(body.error ?? res.statusText);
         }
         setCancelTargetId(null);
-        if (scope === "series") {
-          // Later rides in the series were cancelled too.
-          void fetchRides();
-        } else {
-          beginRequest();
-          setRoutes((prev) => prev.filter((r) => r.id !== routeId));
-        }
+        void fetchRides();
       } catch (e) {
         setError(e instanceof Error ? e.message : "Cancellation failed.");
       } finally {
         setCancellingId(null);
       }
     },
-    [beginRequest, fetchRides],
+    [fetchRides],
   );
 
   const openCancel = useCallback((routeId: string) => {
@@ -205,13 +195,10 @@ export default function RidesPage() {
         : ([new Date(0), new Date(0)] as [Date, Date]),
     [mounted, weekOffset],
   );
-  const todayKey = mounted ? estDateKey(new Date()) : "";
   const routesByDate = groupRoutesByDate(
     routes.filter((route) => isInRange(route.scheduledPickupTime, weekRange)),
   );
-  const dateKeys = Object.keys(routesByDate)
-    .sort()
-    .filter((key) => key >= todayKey);
+  const dateKeys = Object.keys(routesByDate).sort();
 
   const actionRequiredRoutes = routes.filter(
     (route) => route.status === RouteStatus.ActionRequiredByStudent,
@@ -402,15 +389,13 @@ export default function RidesPage() {
 
         <section
           className={studentStyles.upcoming}
-          aria-labelledby="upcoming-heading"
+          aria-label="Student ride schedule"
         >
-          <h2 id="upcoming-heading" className={studentStyles.sectionTitle}>
-            Upcoming Rides
-          </h2>
           <DatePicker
             weekOffset={weekOffset}
             onWeekChange={setWeekOffset}
             ready={mounted}
+            allowPastWeeks
           />
           <div aria-busy={loading}>
             {loading ? (

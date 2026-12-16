@@ -116,10 +116,9 @@ export default function DriverRidesView({ userId }: { userId: string }) {
   const weekDays = useMemo(() => {
     if (!mounted) return [];
     const firstDay = toZonedTime(weekRange[0], "America/New_York");
-    const todayKey = estDateKey(new Date());
     return Array.from({ length: 7 }, (_, index) =>
       fromZonedTime(addDays(firstDay, index), "America/New_York"),
-    ).filter((day) => estDateKey(day) >= todayKey);
+    );
   }, [mounted, weekRange]);
 
   useEffect(() => {
@@ -380,6 +379,7 @@ export default function DriverRidesView({ userId }: { userId: string }) {
           weekOffset={weekOffset}
           onWeekChange={changeWeek}
           ready={mounted}
+          allowPastWeeks
         />
         <div className={styles.driverWeekDays} aria-busy={loading}>
           {loading ? (

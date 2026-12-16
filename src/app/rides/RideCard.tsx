@@ -168,8 +168,6 @@ export function RideCard({
     const studentName =
       `${route.student.preferredName || route.student.firstName} ${route.student.lastName}`.trim();
 
-    const canChat = isRideChatOpen(route.status);
-
     return (
       <div
         className={`${styles.rideCard} ${styles.rideCardDriverNew}`}
@@ -233,10 +231,10 @@ export function RideCard({
         <div className={styles.rideCardDriverDivider} aria-hidden />
 
         <div className={styles.rideCardDriverButtons}>
-          {canChat && href ? (
+          {href ? (
             <Link href={`${href}?chat=1`} className={styles.rideCardDriverChat}>
               <BogIcon name="chats" size={18} />
-              Chat with student
+              View chat
             </Link>
           ) : (
             <button
@@ -245,7 +243,7 @@ export function RideCard({
               className={styles.rideCardDriverChat}
             >
               <BogIcon name="chats" size={18} />
-              Chat with student
+              View chat
             </button>
           )}
           <DriverRideActions
@@ -261,11 +259,7 @@ export function RideCard({
 
   // Student card — Figma design
 
-  const chatDisabledReason =
-    studentDriverChatDisabledReason(route) ??
-    (!isRideChatOpen(route.status)
-      ? "Chat is unavailable for closed rides."
-      : undefined);
+  const chatDisabledReason = studentDriverChatDisabledReason(route);
   const chatEligible = !chatDisabledReason;
 
   const chipStyle = getStudentStatusChipStyle(
@@ -364,7 +358,7 @@ export function RideCard({
             style={{ textDecoration: "none", textAlign: "center" }}
           >
             <BogIcon name="chats" size={18} />
-            Chat with driver
+            View chat
           </Link>
         ) : (
           <button
@@ -374,62 +368,64 @@ export function RideCard({
             title={chatDisabledReason}
           >
             <BogIcon name="chats" size={18} />
-            Chat with driver
+            View chat
           </button>
         )}
-        <div className={styles.rideCardStudentSecondaryActions}>
-          {canStudentEditRide(route) ? (
-            <Link
-              href={`/rides/${route.id}/edit`}
-              className={`${styles.rideCardActionBtn} ${styles.rideCardActionBtnBrand}`}
-            >
-              Edit ride
-            </Link>
-          ) : (
-            <button
-              type="button"
-              disabled
-              className={`${styles.rideCardActionBtn} ${styles.rideCardActionBtnBrand} ${styles.rideCardActionBtnDisabled}`}
-              title={studentEditDisabledReason(route)}
-            >
-              Edit ride
-            </button>
-          )}
-          {route.status === RouteStatus.ActionRequiredByStudent && (
-            <Link
-              href={`/rides/${route.id}/review`}
-              className={`${styles.rideCardActionBtn} ${styles.rideCardActionBtnBrand}`}
-            >
-              Review changes
-            </Link>
-          )}
-          {(route.status === RouteStatus.Scheduled ||
-            route.status === RouteStatus.EnRoute) &&
-            onDelay && (
+        {isRideChatOpen(route.status) && (
+          <div className={styles.rideCardStudentSecondaryActions}>
+            {canStudentEditRide(route) ? (
+              <Link
+                href={`/rides/${route.id}/edit`}
+                className={`${styles.rideCardActionBtn} ${styles.rideCardActionBtnBrand}`}
+              >
+                Edit ride
+              </Link>
+            ) : (
+              <button
+                type="button"
+                disabled
+                className={`${styles.rideCardActionBtn} ${styles.rideCardActionBtnBrand} ${styles.rideCardActionBtnDisabled}`}
+                title={studentEditDisabledReason(route)}
+              >
+                Edit ride
+              </button>
+            )}
+            {route.status === RouteStatus.ActionRequiredByStudent && (
+              <Link
+                href={`/rides/${route.id}/review`}
+                className={`${styles.rideCardActionBtn} ${styles.rideCardActionBtnBrand}`}
+              >
+                Review changes
+              </Link>
+            )}
+            {(route.status === RouteStatus.Scheduled ||
+              route.status === RouteStatus.EnRoute) &&
+              onDelay && (
+                <button
+                  type="button"
+                  className={`${styles.rideCardActionBtn} ${styles.rideCardActionBtnCancel}`}
+                  onClick={() => onDelay(route.id)}
+                  disabled={delaying || cancelling}
+                >
+                  {delaying ? "Delaying…" : "Delay ride"}
+                </button>
+              )}
+            {canCancel && onCancel && (
               <button
                 type="button"
                 className={`${styles.rideCardActionBtn} ${styles.rideCardActionBtnCancel}`}
-                onClick={() => onDelay(route.id)}
-                disabled={delaying || cancelling}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onCancel(route.id);
+                }}
+                disabled={cancelling || delaying}
               >
-                {delaying ? "Delaying…" : "Delay ride"}
+                {cancelling ? "Cancelling…" : "Cancel ride"}
               </button>
             )}
-          {canCancel && onCancel && (
-            <button
-              type="button"
-              className={`${styles.rideCardActionBtn} ${styles.rideCardActionBtnCancel}`}
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                onCancel(route.id);
-              }}
-              disabled={cancelling || delaying}
-            >
-              {cancelling ? "Cancelling…" : "Cancel ride"}
-            </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );

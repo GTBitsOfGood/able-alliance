@@ -52,7 +52,7 @@ export default function DatePicker({
   /** Enable exact weekday selection while retaining the shared week navigator. */
   selectedDate?: string;
   onDateChange?: (date: string) => void;
-  /** Admins can inspect previous schedules; rider/driver lists stay current or future. */
+  /** Allow browsing ride history or previous schedules. */
   allowPastWeeks?: boolean;
 }) {
   const [open, setOpen] = useState(false);
