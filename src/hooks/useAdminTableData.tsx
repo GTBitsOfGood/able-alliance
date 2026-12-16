@@ -1,6 +1,7 @@
 "use client";
 
-import type { UserResponse } from "@/types/api";
+import { formatDistanceToNow } from "date-fns";
+import type { StudentDirectoryResponse, UserResponse } from "@/types/api";
 import type { Vehicle, Location } from "@db/generated/browser";
 
 import React, { useEffect, useState, useCallback, useRef } from "react";
@@ -62,8 +63,21 @@ function studentRawToTableRows(
     cells: [
       { content: nameLink(row.name, ids[i] ?? "") },
       { content: row.email },
+      { content: row.username },
       { content: row.accessibilityNeeds || "—" },
       { content: row.additionalComments || "—" },
+      {
+        content: row.latestRide ? (
+          <time
+            dateTime={row.latestRide}
+            title={new Date(row.latestRide).toLocaleString()}
+          >
+            {formatDistanceToNow(new Date(row.latestRide), { addSuffix: true })}
+          </time>
+        ) : (
+          "Never"
+        ),
+      },
     ],
   }));
 }
@@ -73,6 +87,7 @@ function driverRawToTableRows(rows: DriverRowRaw[], ids: string[]): TableRow[] {
     cells: [
       { content: nameLink(row.name, ids[i] ?? "") },
       { content: row.email },
+      { content: row.username },
     ],
   }));
 }
@@ -82,6 +97,7 @@ function adminRawToTableRows(rows: AdminRowRaw[], ids: string[]): TableRow[] {
     cells: [
       { content: nameLink(row.name, ids[i] ?? "") },
       { content: row.email },
+      { content: row.username },
       { content: row.adminType },
     ],
   }));
@@ -108,26 +124,34 @@ function locationRawToTableRows(rows: LocationRowRaw[]): TableRow[] {
   }));
 }
 
-function combineFullName(firstName: unknown, lastName: unknown): string {
-  if (firstName && lastName) {
-    return lastName + ", " + firstName;
-  }
-  return "";
+function combineFullName(
+  firstName: string,
+  lastName: string,
+  preferredName?: string | null,
+): string {
+  const name = [lastName, firstName].filter(Boolean).join(", ");
+  const preferred = preferredName?.trim();
+
+  return preferred ? `${name} (${preferred})` : name;
 }
 
 /** Adapt API user list to StudentRowRaw (students only). */
 function adaptUsersToStudentRows(data: unknown): StudentRowRaw[] {
   if (!Array.isArray(data)) return [];
-  return (data as UserResponse[]).map((u) => {
+  return (data as StudentDirectoryResponse[]).map((u) => {
     const studentInfo = u.studentInfo;
     const accessibilityNeeds = studentInfo?.accessibilityNeeds;
     return {
-      name: String(combineFullName(u.firstName, u.lastName) ?? ""),
+      name: String(
+        combineFullName(u.firstName, u.lastName, u.preferredName) ?? "",
+      ),
       email: String(u.email ?? ""),
+      username: String(u.username ?? ""),
       accessibilityNeeds: Array.isArray(accessibilityNeeds)
         ? accessibilityNeeds.map(({ label }) => label).join(", ")
         : (accessibilityNeeds ?? ""),
       additionalComments: String(studentInfo?.notes ?? ""),
+      latestRide: u.latestRide ?? null,
     };
   });
 }
@@ -136,8 +160,11 @@ function adaptUsersToStudentRows(data: unknown): StudentRowRaw[] {
 function adaptUsersToDriverRows(data: unknown): DriverRowRaw[] {
   if (!Array.isArray(data)) return [];
   return (data as UserResponse[]).map((u) => ({
-    name: String(combineFullName(u.firstName, u.lastName) ?? ""),
+    name: String(
+      combineFullName(u.firstName, u.lastName, u.preferredName) ?? "",
+    ),
     email: String(u.email ?? ""),
+    username: String(u.username ?? ""),
   }));
 }
 
@@ -145,8 +172,11 @@ function adaptUsersToDriverRows(data: unknown): DriverRowRaw[] {
 function adaptUsersToAdminRows(data: unknown): AdminRowRaw[] {
   if (!Array.isArray(data)) return [];
   return (data as UserResponse[]).map((u) => ({
-    name: String(combineFullName(u.firstName, u.lastName) ?? ""),
+    name: String(
+      combineFullName(u.firstName, u.lastName, u.preferredName) ?? "",
+    ),
     email: String(u.email ?? ""),
+    username: String(u.username ?? ""),
     adminType:
       ADMIN_TYPE_LABELS[hasUserType(u, "SuperAdmin") ? "SuperAdmin" : "Admin"],
   }));

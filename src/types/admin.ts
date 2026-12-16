@@ -7,14 +7,17 @@ export type AdminTableType =
 export type StudentRowRaw = {
   name: string;
   email: string;
+  username: string;
   accessibilityNeeds: string;
   additionalComments: string;
+  latestRide: string | null;
 };
 
 /** Raw row shape for Drivers table. */
 export type DriverRowRaw = {
   name: string;
   email: string;
+  username: string;
 };
 
 /** Raw row shape for Admins table. */

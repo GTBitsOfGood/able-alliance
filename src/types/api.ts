@@ -105,3 +105,7 @@ export type ShiftInstanceResponse = { startTime: string; endTime: string } & {
   startTime24: string;
   endTime24: string;
 };
+
+export type StudentDirectoryResponse = UserResponse & {
+  latestRide: string | null;
+};

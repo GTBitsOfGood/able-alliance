@@ -1,3 +1,4 @@
+import { db } from "@db";
 import { hasAdminType } from "@/utils/userTypes";
 import { UserType } from "@db/generated/enums";
 import { z } from "zod";
@@ -37,6 +38,32 @@ export async function GET(request: NextRequest) {
     if (parsedType && !parsedType.success)
       throw new ArgumentError("Invalid user type");
     const users = await getUsers(parsedType?.data);
+    if (parsedType?.data === UserType.Student) {
+      const latestRides = await db.route.groupBy({
+        by: ["studentId"],
+        where: {
+          studentId: { in: users.map(({ id }) => id) },
+          status: "Completed",
+          scheduledPickupTime: { lte: new Date() },
+        },
+        _max: { scheduledPickupTime: true },
+      });
+      const latestRideByStudent = new Map(
+        latestRides.map((ride) => [
+          ride.studentId,
+          ride._max.scheduledPickupTime,
+        ]),
+      );
+
+      return NextResponse.json(
+        users.map((student) => ({
+          ...student,
+          latestRide: latestRideByStudent.get(student.id) ?? null,
+        })),
+        { status: HTTP_STATUS_CODE.OK },
+      );
+    }
+
     return NextResponse.json(users, { status: HTTP_STATUS_CODE.OK });
   } catch (error) {
     return errorResponse(error);

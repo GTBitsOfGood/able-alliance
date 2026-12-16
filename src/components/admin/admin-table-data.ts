@@ -9,18 +9,22 @@ export const ADMIN_TYPE_LABELS = {
 export const STUDENT_COLUMNS: ColumnHeaderCellContent[] = [
   { content: "Name", datatype: "string" },
   { content: "Email", datatype: "string" },
+  { content: "GT username", datatype: "string" },
   { content: "Accessibility needs", datatype: "string" },
   { content: "Additional comments", datatype: "string" },
+  { content: "Latest ride", datatype: "string" },
 ];
 
 export const DRIVER_COLUMNS: ColumnHeaderCellContent[] = [
   { content: "Name", datatype: "string" },
   { content: "Email", datatype: "string" },
+  { content: "GT username", datatype: "string" },
 ];
 
 export const ADMIN_COLUMNS: ColumnHeaderCellContent[] = [
   { content: "Name", datatype: "string" },
   { content: "Email", datatype: "string" },
+  { content: "GT username", datatype: "string" },
   { content: "Admin Type", datatype: "string" },
 ];
 
