@@ -21,7 +21,8 @@ export const TRIP_WINDOW_MAX_MINUTES = 30;
 export const STUDENT_EDIT_MIN_NOTICE_HOURS = 3;
 
 // Maximum cumulative delay a student can report before cancelling their ride.
-export const MAX_DELAY_MINUTES = 15;
+export const MAX_DELAY_MINUTES = 5;
+export const DELAY_MINUTE_INCREMENT = 1;
 
 // Abort toast delivery after this long so a slow websocket service cannot leave requests hanging.
 export const TOAST_DELIVERY_TIMEOUT_MS = 2_000;

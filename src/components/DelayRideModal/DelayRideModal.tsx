@@ -2,9 +2,7 @@
 
 import React, { useState } from "react";
 import ConfirmActionModal from "@/components/ConfirmActionModal/ConfirmActionModal";
-import { MAX_DELAY_MINUTES } from "@/utils/consts";
-
-const PRESET_MINUTES = [5, 10, 15] as const;
+import { DELAY_MINUTE_INCREMENT, MAX_DELAY_MINUTES } from "@/utils/consts";
 
 type DelayRideModalProps = {
   open: boolean;
@@ -20,8 +18,7 @@ type DelayRideModalProps = {
 };
 
 /**
- * Lets a student report a delay: pick a preset (5/10/15 minutes) or type a
- * custom number of minutes. Built on ConfirmActionModal.
+ * Lets a student report a delay in one-minute increments up to the limit.
  */
 export default function DelayRideModal({
   open,
@@ -32,36 +29,39 @@ export default function DelayRideModal({
   currentDelayMinutes,
   onCancelRide,
 }: DelayRideModalProps) {
-  const [preset, setPreset] = useState<number | null>(null);
-  const [custom, setCustom] = useState("");
+  const [delayInput, setDelayInput] = useState(String(DELAY_MINUTE_INCREMENT));
   const [prevOpen, setPrevOpen] = useState(open);
 
   if (open !== prevOpen) {
     setPrevOpen(open);
     if (open) {
-      setPreset(null);
-      setCustom("");
+      setDelayInput(String(DELAY_MINUTE_INCREMENT));
     }
   }
 
-  // Whichever was touched last wins: picking a preset clears the custom
-  // field and typing a custom value clears the preset.
-  const customMinutes = Number(custom);
   const remainingMinutes = Math.max(0, MAX_DELAY_MINUTES - currentDelayMinutes);
-  const chosenMinutes = preset ?? customMinutes;
+  const enteredMinutes = Number(delayInput);
   const minutes =
-    Number.isInteger(chosenMinutes) &&
-    chosenMinutes > 0 &&
-    chosenMinutes <= remainingMinutes
-      ? chosenMinutes
+    Number.isInteger(enteredMinutes) &&
+    enteredMinutes >= DELAY_MINUTE_INCREMENT &&
+    enteredMinutes <= remainingMinutes
+      ? enteredMinutes
       : null;
+  const inputDisabled = confirming || remainingMinutes === 0;
+  const stepButtonClass =
+    "h-[4.8rem] w-[4.8rem] shrink-0 rounded-[0.4rem] border border-grey-stroke-weak bg-grey-fill-weak text-paragraph-1 text-grey-text-strong transition-colors enabled:cursor-pointer enabled:hover:border-brand-stroke-strong enabled:hover:bg-brand-fill enabled:hover:text-brand-text disabled:cursor-not-allowed disabled:opacity-45";
 
-  const optionClass = (selected: boolean, disabled: boolean) =>
-    `h-[4.8rem] w-full rounded-[0.4rem] border px-[0.8rem] text-paragraph-1 transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${disabled ? "" : "cursor-pointer hover:border-brand-stroke-strong hover:bg-brand-fill hover:text-brand-text"} ${
-      selected
-        ? "border-[var(--color-brand-stroke-strong)] bg-[var(--color-brand-fill)] text-[var(--color-brand-text)]"
-        : "border-[var(--color-grey-stroke-weak)] bg-[var(--color-grey-fill-weak)] text-[var(--color-grey-text-weak)]"
-    }`;
+  const adjustMinutes = (direction: number) => {
+    const nextMinutes = (minutes ?? 0) + direction * DELAY_MINUTE_INCREMENT;
+    setDelayInput(
+      String(
+        Math.min(
+          remainingMinutes,
+          Math.max(DELAY_MINUTE_INCREMENT, nextMinutes),
+        ),
+      ),
+    );
+  };
 
   return (
     <ConfirmActionModal
@@ -98,73 +98,63 @@ export default function DelayRideModal({
       confirming={confirming}
       confirmDisabled={minutes === null}
     >
-      <span
-        id="delay-ride-select-time"
-        className="text-paragraph-1 text-[var(--color-grey-text-strong)]"
-      >
-        Delay by
-      </span>
       <div
         role="group"
-        aria-labelledby="delay-ride-select-time"
-        className="grid grid-cols-2 gap-[1.6rem] tablet:grid-cols-4"
+        aria-label="Delay by"
+        className="flex items-center justify-center gap-[0.8rem]"
       >
-        {PRESET_MINUTES.map((value) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={preset === value}
-            disabled={confirming || value > remainingMinutes}
-            className={optionClass(
-              preset === value,
-              confirming || value > remainingMinutes,
-            )}
-            onClick={() => {
-              setPreset(value);
-              setCustom("");
-            }}
-          >
-            {value} minutes
-          </button>
-        ))}
-        <label
-          className={`${optionClass(preset === null && minutes !== null, confirming || remainingMinutes === 0)} flex cursor-text items-center gap-[0.4rem] focus-within:border-[var(--color-brand-stroke-strong)]`}
+        <button
+          type="button"
+          aria-label="Decrease delay by one minute"
+          disabled={
+            inputDisabled ||
+            (minutes !== null && minutes <= DELAY_MINUTE_INCREMENT)
+          }
+          className={stepButtonClass}
+          onClick={() => adjustMinutes(-1)}
         >
-          <input
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={remainingMinutes}
-            step={1}
-            placeholder="Custom"
-            aria-label="Custom delay in minutes"
-            disabled={confirming || remainingMinutes === 0}
-            value={custom}
-            className="min-w-0 flex-1 bg-transparent outline-none placeholder:italic [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-            onChange={(e) => {
-              setCustom(e.target.value);
-              setPreset(null);
-            }}
-          />
-          {custom && (
-            <span aria-hidden className="shrink-0">
-              minutes
-            </span>
-          )}
-        </label>
-        <div className="col-span-full text-paragraph-1 text-status-red-text">
-          {custom && minutes === null && (
-            <p role="alert">
-              Enter a whole number from 1 to {remainingMinutes}, or cancel your
-              ride if you need longer.
-            </p>
-          )}
-          {delayActionError && (
-            <span role="alert" aria-live="polite">
-              {delayActionError}
-            </span>
-          )}
-        </div>
+          −
+        </button>
+        <input
+          type="number"
+          inputMode="numeric"
+          min={DELAY_MINUTE_INCREMENT}
+          max={remainingMinutes || DELAY_MINUTE_INCREMENT}
+          step={DELAY_MINUTE_INCREMENT}
+          aria-label="Delay in minutes"
+          aria-invalid={
+            delayInput !== "" && minutes === null && remainingMinutes > 0
+          }
+          aria-describedby="delay-ride-minutes-hint"
+          disabled={inputDisabled}
+          value={remainingMinutes === 0 ? "" : delayInput}
+          onChange={(event) => setDelayInput(event.target.value)}
+          className="h-[4.8rem] w-[7.2rem] rounded-[0.4rem] border border-grey-stroke-weak bg-grey-fill-weak text-center text-paragraph-1 text-grey-text-strong outline-none focus:border-brand-stroke-strong disabled:cursor-not-allowed disabled:opacity-45 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        />
+        <button
+          type="button"
+          aria-label="Increase delay by one minute"
+          disabled={
+            inputDisabled || (minutes !== null && minutes >= remainingMinutes)
+          }
+          className={stepButtonClass}
+          onClick={() => adjustMinutes(1)}
+        >
+          +
+        </button>
+        <span className="text-paragraph-1 text-grey-text-strong">minutes</span>
+      </div>
+      <div className="text-paragraph-1 text-status-red-text">
+        <p id="delay-ride-minutes-hint">
+          {delayInput !== "" && minutes === null && remainingMinutes > 0
+            ? `Enter a whole number from 1 to ${remainingMinutes}.`
+            : null}
+        </p>
+        {delayActionError && (
+          <span role="alert" aria-live="polite">
+            {delayActionError}
+          </span>
+        )}
       </div>
     </ConfirmActionModal>
   );
