@@ -1,5 +1,7 @@
 "use client";
 
+import { getTotalDelayMinutes } from "@/utils/rideDelay";
+
 import React, {
   useState,
   useEffect,
@@ -365,7 +367,7 @@ export default function DriverRidesView({ userId }: { userId: string }) {
           <UpNextHeading
             id="driver-up-next-heading"
             pickupTime={upNext.scheduledPickupTime}
-            delayMinutes={upNext.delayMinutes}
+            delayMinutes={getTotalDelayMinutes(upNext)}
           />
           {renderRideCard(upNext)}
         </section>

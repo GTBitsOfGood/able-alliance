@@ -1,5 +1,7 @@
 "use client";
 
+import { getTotalDelayMinutes } from "@/utils/rideDelay";
+
 import { RouteStatus } from "@db/generated/enums";
 
 import React, { useEffect, useMemo, useState } from "react";
@@ -98,7 +100,7 @@ export default function AssignRideModal({
   const assignedShift = selectedDriver?.shifts.find(
     (shift) =>
       new Date(shift.startsAt) <=
-        new Date(pickupAt.getTime() + route.delayMinutes * 60_000) &&
+        new Date(pickupAt.getTime() + getTotalDelayMinutes(route) * 60_000) &&
       new Date(shift.endsAt) >=
         new Date(route.estimatedDropoffTime ?? route.scheduledPickupTime),
   );

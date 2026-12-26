@@ -1,5 +1,8 @@
 "use client";
 
+import { getTotalDelayMinutes } from "@/utils/rideDelay";
+
+import DriverDelayButton from "@/components/DelayRideModal/DriverDelayButton";
 import DriverRideActions from "./DriverRideActions";
 
 import { RouteStatus } from "@db/generated/enums";
@@ -160,7 +163,7 @@ export function RideCard({
   const { width: windowWidth } = useWindowSize();
   const isMobileLayout = windowWidth <= 768;
 
-  const delayMinutes = route.delayMinutes ?? 0;
+  const delayMinutes = getTotalDelayMinutes(route);
   const pickupName = route.pickup.name;
   const dropoffName = route.dropoff.name;
 
@@ -246,6 +249,11 @@ export function RideCard({
               View chat
             </button>
           )}
+          <DriverDelayButton
+            route={route}
+            className={`${styles.rideCardActionBtn} ${styles.rideCardActionBtnCancel}`}
+            disabled={driverActionBusy || noShowBusy}
+          />
           <DriverRideActions
             status={route.status}
             onAction={onDriverAction}

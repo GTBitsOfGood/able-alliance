@@ -1,5 +1,7 @@
 "use client";
 
+import { getTotalDelayMinutes } from "@/utils/rideDelay";
+
 import { RouteStatus } from "@db/generated/enums";
 
 import { useRouter } from "next/navigation";
@@ -89,8 +91,14 @@ function defaultOrder(a: RouteEntry, b: RouteEntry) {
   const priority = (status: RouteStatus) => priorities[status] ?? 6;
   return (
     priority(a.status) - priority(b.status) ||
-    withDelay(new Date(a.scheduledPickupTime), a.delayMinutes ?? 0).getTime() -
-      withDelay(new Date(b.scheduledPickupTime), b.delayMinutes ?? 0).getTime()
+    withDelay(
+      new Date(a.scheduledPickupTime),
+      getTotalDelayMinutes(a),
+    ).getTime() -
+      withDelay(
+        new Date(b.scheduledPickupTime),
+        getTotalDelayMinutes(b),
+      ).getTime()
   );
 }
 
@@ -182,7 +190,7 @@ export default function AdminRidesPage() {
 
   const rows: TableRow[] = visibleRoutes.map((route) => {
     const canCancel = CANCELLABLE_STATUSES.has(route.status);
-    const delayMinutes = route.delayMinutes ?? 0;
+    const delayMinutes = getTotalDelayMinutes(route);
     const pickupAt = withDelay(
       new Date(route.scheduledPickupTime),
       delayMinutes,

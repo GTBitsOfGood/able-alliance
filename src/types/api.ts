@@ -61,7 +61,8 @@ export type AdminChatSummaryResponse = {
   dropoff: { name: string };
   scheduledPickupTime: string;
   estimatedDropoffTime: string | null;
-  delayMinutes: number;
+  studentDelayMinutes: number;
+  driverDelayMinutes: number;
   status: AdminRouteResponse["status"];
   lastActivity: string;
   preview: string;

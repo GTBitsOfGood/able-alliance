@@ -1,3 +1,4 @@
+import { getTotalDelayMinutes } from "@/utils/rideDelay";
 import { estDateKey } from "@/utils/dateEst";
 import { db } from "@db";
 import type { Prisma } from "@db/generated/client";
@@ -101,12 +102,16 @@ export async function getAvailableDriversForRoute(
 // Resolve the shift at pickup. The booking check validates full coverage,
 // accessibility and travel time once the route has been locked.
 export function getShiftForRoute(
-  route: { scheduledPickupTime: Date; delayMinutes: number },
+  route: {
+    scheduledPickupTime: Date;
+    studentDelayMinutes: number;
+    driverDelayMinutes: number;
+  },
   driverId: string,
   client: Prisma.TransactionClient = db,
 ) {
   const pickup = new Date(
-    route.scheduledPickupTime.getTime() + route.delayMinutes * 60_000,
+    route.scheduledPickupTime.getTime() + getTotalDelayMinutes(route) * 60_000,
   );
   return client.shift.findFirst({
     where: { driverId, startsAt: { lte: pickup }, endsAt: { gt: pickup } },

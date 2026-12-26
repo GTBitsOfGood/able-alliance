@@ -1,3 +1,4 @@
+import { getTotalDelayMinutes } from "@/utils/rideDelay";
 import type { Prisma } from "@db/generated/client";
 import { RouteStatus } from "@db/generated/enums";
 
@@ -53,7 +54,9 @@ async function deliverNotifications(
   }
 }
 
-function recipientName(user: NotificationUser): string {
+function recipientName(
+  user: Pick<NotificationUser, "preferredName" | "firstName" | "lastName">,
+): string {
   return user.preferredName ?? `${user.firstName} ${user.lastName}`;
 }
 
@@ -201,15 +204,18 @@ export function notifyRideSeriesCancelled(
   return deliverNotifications(sorted[0].id, deliveries);
 }
 
-export function notifyRideDelayed(route: NotificationRoute): Promise<void> {
+export function notifyRideDelayed(
+  route: NotificationRoute,
+  actor: "Student" | "Driver" = "Student",
+): Promise<void> {
   const shift = (date: Date) =>
-    new Date(date.getTime() + route.delayMinutes * 60_000);
+    new Date(date.getTime() + getTotalDelayMinutes(route) * 60_000);
 
   const deliveries: Delivery[] = [
     // The email sender applies each recipient's rideDelayed preference.
     () =>
       sendRideDelayed(route.id, {
-        delay: `${route.delayMinutes} minutes`,
+        delay: `${getTotalDelayMinutes(route)} minutes`,
         oldPickupTime: formatEstTime(route.scheduledPickupTime),
         newPickupTime: formatEstTime(shift(route.scheduledPickupTime)),
         oldDropoffTime: route.estimatedDropoffTime
@@ -224,7 +230,7 @@ export function notifyRideDelayed(route: NotificationRoute): Promise<void> {
       emitToast(
         route.student.id,
         "Student",
-        RIDE_NOTIFICATIONS.studentDelayed(route.delayMinutes),
+        RIDE_NOTIFICATIONS.studentDelayed(getTotalDelayMinutes(route)),
       ),
   ];
 
@@ -235,7 +241,9 @@ export function notifyRideDelayed(route: NotificationRoute): Promise<void> {
       emitToast(
         driver.id,
         "Driver",
-        RIDE_NOTIFICATIONS.driverDelayed(route.delayMinutes),
+        actor === "Student"
+          ? RIDE_NOTIFICATIONS.driverDelayed(getTotalDelayMinutes(route))
+          : RIDE_NOTIFICATIONS.studentDelayed(getTotalDelayMinutes(route)),
       ),
     );
   }

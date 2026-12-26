@@ -1,3 +1,4 @@
+import { getTotalDelayMinutes } from "@/utils/rideDelay";
 import {
   lockSchedulingResources,
   type SchedulingResources,
@@ -30,7 +31,10 @@ import { getMapboxTravelDuration } from "@/server/mapbox";
 import { estDateKey } from "@/utils/dateEst";
 import { emitRouteUpdate } from "@/server/notifications/emitRouteUpdate";
 import {
-  MAX_DELAY_MINUTES,
+  STUDENT_MAX_DELAY_MINUTES,
+  STUDENT_DELAY_MINUTE_INCREMENT,
+  DRIVER_MAX_DELAY_MINUTES,
+  DRIVER_DELAY_MINUTE_INCREMENT,
   STUDENT_EDIT_MIN_NOTICE_HOURS,
 } from "@/utils/consts";
 import {
@@ -53,7 +57,8 @@ function routeAuditSnapshot(route: {
   tripWindowStart: Date;
   tripWindowEnd: Date;
   estimatedDropoffTime: Date | null;
-  delayMinutes: number;
+  studentDelayMinutes: number;
+  driverDelayMinutes: number;
   status: RouteStatus;
   seriesId: string | null;
 }) {
@@ -67,7 +72,8 @@ function routeAuditSnapshot(route: {
     tripWindowStart: route.tripWindowStart,
     tripWindowEnd: route.tripWindowEnd,
     estimatedDropoffTime: route.estimatedDropoffTime,
-    delayMinutes: route.delayMinutes,
+    studentDelayMinutes: route.studentDelayMinutes,
+    driverDelayMinutes: route.driverDelayMinutes,
     status: route.status,
     seriesId: route.seriesId,
   };
@@ -306,15 +312,25 @@ export async function cancelRoute(
 export async function delayRoute(
   routeId: string,
   minutes: number,
-  studentId: string,
+  actorId: string,
+  role: "Student" | "Driver" = "Student",
 ) {
+  const maxMinutes =
+    role === "Driver" ? DRIVER_MAX_DELAY_MINUTES : STUDENT_MAX_DELAY_MINUTES;
+  const increment =
+    role === "Driver"
+      ? DRIVER_DELAY_MINUTE_INCREMENT
+      : STUDENT_DELAY_MINUTE_INCREMENT;
+  const field =
+    role === "Driver" ? "driverDelayMinutes" : "studentDelayMinutes";
   if (
+    minutes % increment !== 0 ||
     !Number.isInteger(minutes) ||
     minutes <= 0 ||
-    minutes > MAX_DELAY_MINUTES
+    minutes > maxMinutes
   ) {
     throw new ArgumentError(
-      `Delay must be a whole number from 1 to ${MAX_DELAY_MINUTES} minutes. Cancel your ride if you need longer.`,
+      `Delay must be a whole number from 1 to ${maxMinutes} minutes.${role === "Student" ? " Cancel your ride if you need longer." : ""}`,
     );
   }
   routeId = routeId.toLowerCase();
@@ -324,12 +340,14 @@ export async function delayRoute(
     const { count } = await tx.route.updateMany({
       where: {
         id: routeId,
-        studentId: studentId.toLowerCase(),
+        ...(role === "Driver"
+          ? { shift: { driverId: actorId.toLowerCase() } }
+          : { studentId: actorId.toLowerCase() }),
         status: { in: [RouteStatus.Scheduled, RouteStatus.EnRoute] },
         // Check the total atomically so concurrent requests cannot exceed the ceiling.
-        delayMinutes: { lte: MAX_DELAY_MINUTES - minutes },
+        [field]: { lte: maxMinutes - minutes },
       },
-      data: { delayMinutes: { increment: minutes } },
+      data: { [field]: { increment: minutes } },
     });
 
     if (count === 0) {
@@ -341,7 +359,7 @@ export async function delayRoute(
         throw new NotFoundError("Route not found");
       }
       throw new ConflictError(
-        `This ride cannot be delayed further. The total delay cannot exceed ${MAX_DELAY_MINUTES} minutes and the ride must be awaiting pickup. Cancel your ride if you need longer.`,
+        `This ride cannot be delayed further. The total delay cannot exceed ${maxMinutes} minutes and the ride must be awaiting pickup.${role === "Student" ? " Cancel your ride if you need longer." : ""}`,
       );
     }
 
@@ -351,18 +369,25 @@ export async function delayRoute(
         include: adminRouteInclude,
       }),
     );
+    // The increment holds the row lock. Check the combined delay before commit
+    // so simultaneous student/driver requests cannot exceed this role’s ceiling.
+    if (getTotalDelayMinutes(updated) > maxMinutes) {
+      throw new ConflictError(
+        `The combined student and driver delay cannot exceed ${maxMinutes} minutes for this action.`,
+      );
+    }
     if (!fitsTripWindow(updated)) throw new ConflictError(TRIP_WINDOW_ERROR);
 
     // The increment holds the row lock until commit. Derive the prior total
     // from its result so concurrent delay requests get accurate audit entries.
     await recordAudit(tx, {
-      actorId: studentId,
+      actorId,
       entityType: "Route",
       entityId: updated.id,
       action: "Update",
       before: routeAuditSnapshot({
         ...updated,
-        delayMinutes: updated.delayMinutes - minutes,
+        [field]: updated[field] - minutes,
       }),
       after: routeAuditSnapshot(updated),
     });
@@ -370,7 +395,7 @@ export async function delayRoute(
   });
   emitRouteUpdate(route);
 
-  void notifyRideDelayed(route);
+  void notifyRideDelayed(route, role);
 
   return route;
 }
@@ -458,7 +483,12 @@ export async function scheduleRoute(
 ) {
   const route = await db.route.findUnique({
     where: { id: routeId.toLowerCase() },
-    select: { scheduledPickupTime: true, delayMinutes: true, status: true },
+    select: {
+      scheduledPickupTime: true,
+      studentDelayMinutes: true,
+      driverDelayMinutes: true,
+      status: true,
+    },
   });
   if (!route) throw new NotFoundError("Route not found");
   if (!from.includes(route.status))
@@ -939,7 +969,8 @@ export async function editOrAcceptRoute(
           data: {
             ...proposed,
             estimatedDropoffTime: pending.estimatedDropoffTime,
-            delayMinutes: 0,
+            studentDelayMinutes: 0,
+            driverDelayMinutes: 0,
             status: RouteStatus.Requested,
           },
         });

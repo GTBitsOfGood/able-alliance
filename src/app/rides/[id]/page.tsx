@@ -1,5 +1,7 @@
 "use client";
 
+import { getTotalDelayMinutes } from "@/utils/rideDelay";
+
 import { RouteStatus } from "@db/generated/enums";
 
 import {
@@ -41,6 +43,7 @@ import type {
   RouteDetailResponse as RouteData,
   ChatMessageResponse,
 } from "@/types/api";
+import DriverDelayButton from "@/components/DelayRideModal/DriverDelayButton";
 import DelayRideModal from "@/components/DelayRideModal/DelayRideModal";
 import { withDelay } from "@/utils/dateEst";
 import { toast } from "react-toast";
@@ -902,7 +905,7 @@ export default function RideDetailPage({
   const hasDriver = !!driverName;
   const studentChatDisabledReason = studentDriverChatDisabledReason(route);
 
-  const delayMinutes = route.delayMinutes ?? 0;
+  const delayMinutes = getTotalDelayMinutes(route);
   const isDelayed = delayMinutes > 0;
   const scheduledPickup = new Date(route.scheduledPickupTime);
   const delayedPickup = withDelay(scheduledPickup, delayMinutes);
@@ -980,6 +983,31 @@ export default function RideDetailPage({
     );
 
   // ── Driver view ────────────────────────────────────────────────────────────
+  const delayModal = (
+    <DelayRideModal
+      open={showDelayModal}
+      onOpenChange={(open) => {
+        setShowDelayModal(open);
+        if (!open) {
+          setDelayActionError(null);
+        }
+      }}
+      onConfirm={async (minutes) => {
+        const ok = await handleMarkDelay(minutes);
+        if (ok) {
+          setShowDelayModal(false);
+        }
+      }}
+      currentDelayMinutes={getTotalDelayMinutes(route)}
+      onCancelRide={() => {
+        setShowDelayModal(false);
+        setShowCancelModal(true);
+      }}
+      confirming={delayActionBusy}
+      delayActionError={delayActionError ?? undefined}
+    />
+  );
+
   if (session?.user?.activeType === "Driver") {
     const studentObj = route.student;
     const studentName = studentObj
@@ -1153,6 +1181,13 @@ export default function RideDetailPage({
                 </button>
               </div>
 
+              <DriverDelayButton
+                route={route}
+                className={styles.cancelButton}
+                disabled={driverActionBusy || markingMissing}
+                onUpdated={(updated) => setRoute(updated)}
+              />
+
               <DriverRideActions
                 status={route.status}
                 busy={driverActionBusy}
@@ -1238,28 +1273,7 @@ export default function RideDetailPage({
           />
         )}
       </ConfirmActionModal>
-      <DelayRideModal
-        open={showDelayModal}
-        onOpenChange={(open) => {
-          setShowDelayModal(open);
-          if (!open) {
-            setDelayActionError(null);
-          }
-        }}
-        onConfirm={async (minutes) => {
-          const ok = await handleMarkDelay(minutes);
-          if (ok) {
-            setShowDelayModal(false);
-          }
-        }}
-        currentDelayMinutes={delayMinutes}
-        onCancelRide={() => {
-          setShowDelayModal(false);
-          setShowCancelModal(true);
-        }}
-        confirming={delayActionBusy}
-        delayActionError={delayActionError ?? undefined}
-      />
+      {delayModal}
       <main className={styles.main}>
         <header className={styles.header}>
           <Link href="/rides" className={styles.backLink}>

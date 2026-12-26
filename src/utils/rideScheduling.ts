@@ -1,3 +1,4 @@
+import { getTotalDelayMinutes } from "@/utils/rideDelay";
 import type { Point, Ride } from "@/types/autoSchedule";
 import { MINUTES_PER_DAY } from "./dateEst";
 
@@ -47,9 +48,10 @@ export function fitsTripWindow(ride: {
   estimatedDropoffTime: Date | null;
   pickup: Point | null;
   dropoff: Point | null;
-  delayMinutes?: number;
+  studentDelayMinutes?: number;
+  driverDelayMinutes?: number;
 }) {
-  const delay = (ride.delayMinutes ?? 0) * 60_000;
+  const delay = getTotalDelayMinutes(ride) * 60_000;
   const pickup = ride.scheduledPickupTime.getTime();
   const dropoff =
     ride.estimatedDropoffTime?.getTime() ??

@@ -1,10 +1,12 @@
+import { getTotalDelayMinutes } from "@/utils/rideDelay";
 import { RouteStatus } from "@db/generated/enums";
 import { withDelay } from "./dateEst";
 
 type UpcomingRide = {
   status: RouteStatus;
   scheduledPickupTime: string | Date;
-  delayMinutes?: number | null;
+  studentDelayMinutes?: number | null;
+  driverDelayMinutes?: number | null;
 };
 
 /** Shared student/driver selection, independent of the week being browsed. */
@@ -15,7 +17,7 @@ export function getNextRide<T extends UpcomingRide>(
   const pickupTime = (route: T) =>
     withDelay(
       new Date(route.scheduledPickupTime),
-      route.delayMinutes ?? 0,
+      getTotalDelayMinutes(route),
     ).getTime();
 
   return routes

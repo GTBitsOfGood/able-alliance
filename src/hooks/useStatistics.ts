@@ -1,5 +1,7 @@
 "use client";
 
+import { getTotalDelayMinutes } from "@/utils/rideDelay";
+
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -491,9 +493,9 @@ function summarizeBreakdown(
     if (section === "students") {
       if (ride.status === RouteStatus.CancelledByStudent)
         row.studentCancelled += 1;
-      if (ride.delayMinutes > 0) {
+      if (getTotalDelayMinutes(ride) > 0) {
         row.delayed += 1;
-        row.delayMinutes += ride.delayMinutes;
+        row.delayMinutes += getTotalDelayMinutes(ride);
       }
     } else if (ride.status === RouteStatus.Completed) {
       row.completedDays.add(day);
