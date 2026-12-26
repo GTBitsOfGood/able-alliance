@@ -14,6 +14,7 @@ import { XIcon } from "@phosphor-icons/react";
 
 import { RouteStatus } from "@db/generated/enums";
 import type { ScheduleRide } from "@/types/autoSchedule";
+import type { RideReviewAction } from "@/utils/reviewRideChange";
 import { formatMinutes, formatMinuteRange } from "@/utils/rideTiming";
 
 import ReviewValue from "@/components/ReviewValue/ReviewValue";
@@ -22,8 +23,7 @@ import styles from "./schedule.module.css";
 
 export const ScheduleReviewContext = createContext<{
   disabled: boolean;
-  accept: (ride: ScheduleRide) => void;
-  deny: (ride: ScheduleRide) => void;
+  requestReview: (ride: ScheduleRide, action: RideReviewAction) => void;
   undoTime: (id: string) => void;
 } | null>(null);
 
@@ -239,7 +239,7 @@ export default function ScheduleRidePreview({
                 className={styles.btnSecondary}
                 onClick={() => {
                   close();
-                  review.deny(ride);
+                  review.requestReview(ride, "decline_keep");
                 }}
               >
                 Deny
@@ -249,11 +249,29 @@ export default function ScheduleRidePreview({
                 className={styles.btnPrimary}
                 onClick={() => {
                   close();
-                  review.accept(ride);
+                  review.requestReview(ride, "accept");
                 }}
               >
                 Accept
               </button>
+              <button
+                disabled={review.disabled}
+                className={`${styles.btnSecondary} ${styles.btnDanger}`}
+                onClick={() => {
+                  close();
+                  review.requestReview(ride, "decline");
+                }}
+              >
+                Deny &amp; Cancel
+              </button>
+              <Link
+                prefetch={false}
+                className={styles.btnSecondary}
+                href={`/rides/${ride.id}/edit`}
+                onClick={close}
+              >
+                Propose Change
+              </Link>
             </div>
           ) : ride.changeRequest ? (
             <Link

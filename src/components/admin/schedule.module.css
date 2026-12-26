@@ -663,7 +663,13 @@
   gap: 1.2rem;
   margin-top: 1.6rem;
 }
-.reviewActions .btnSecondary {
+.reviewActions :is(button, a) {
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.reviewActions .btnDanger {
   color: var(--color-status-red-text);
   border-color: currentColor;
 }

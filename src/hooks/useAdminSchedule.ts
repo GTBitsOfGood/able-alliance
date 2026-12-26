@@ -10,7 +10,10 @@ import { useAdminRides } from "@/hooks/useAdminRides";
 import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 import { estDateKey } from "@/utils/dateEst";
 import { isServiceDate, nextServiceDate } from "@/utils/rideTiming";
-import { reviewRideChange } from "@/utils/reviewRideChange";
+import {
+  reviewRideChange,
+  type RideReviewAction,
+} from "@/utils/reviewRideChange";
 import { buildScheduleRides } from "@/utils/adminSchedule";
 import type {
   AutoSchedulePlan,
@@ -50,7 +53,10 @@ export function useAdminSchedule() {
   const [validating, setValidating] = useState(false);
   const [pendingAction, setPendingAction] =
     useState<PendingScheduleAction | null>(null);
-  const [denial, setDenial] = useState<ScheduleRide | null>(null);
+  const [reviewAction, setReviewAction] = useState<{
+    ride: ScheduleRide;
+    action: RideReviewAction;
+  } | null>(null);
   const [reviewing, setReviewing] = useState(false);
   const reviewPending = useRef(false);
   const editPending = useRef(false);
@@ -298,7 +304,7 @@ export function useAdminSchedule() {
   const generated = generatedAt !== null;
   const busy = loading || applying || validating || reviewing;
 
-  async function decide(ride: ScheduleRide, action: "accept" | "decline") {
+  async function decide(ride: ScheduleRide, action: RideReviewAction) {
     const changeId = ride.changeRequest?.id;
     if (
       ride.changeRequest?.status !== RouteStatus.ActionRequiredByAdmin ||
@@ -317,7 +323,9 @@ export function useAdminSchedule() {
       toast.success(
         action === "accept"
           ? "Ride changes accepted."
-          : "Changes denied and ride cancelled.",
+          : action === "decline_keep"
+            ? "Changes declined. Original ride kept."
+            : "Changes denied and ride cancelled.",
       );
       refreshRoutes();
       scheduleChanged();
@@ -328,7 +336,7 @@ export function useAdminSchedule() {
     } finally {
       reviewPending.current = false;
       setReviewing(false);
-      setDenial(null);
+      setReviewAction(null);
     }
   }
 
@@ -487,8 +495,8 @@ export function useAdminSchedule() {
       }),
     drivers,
     unassignedCount,
-    denial,
-    setDenial,
+    reviewAction,
+    setReviewAction,
     reviewing,
     decide,
     changeDate,

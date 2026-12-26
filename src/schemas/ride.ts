@@ -44,7 +44,7 @@ export type EditRouteInput = z.infer<typeof editRouteSchema>;
 
 export const rideReviewSchema = z
   .object({
-    action: z.enum(["accept", "decline"]),
+    action: z.enum(["accept", "decline", "decline_keep"]),
     changeId: idSchema,
   })
   .strict();

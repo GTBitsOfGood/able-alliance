@@ -93,14 +93,14 @@
 .footer {
   margin-top: auto;
   padding-top: 4.8rem;
-  width: 46.2rem;
   max-width: 100%;
   align-self: flex-end;
 }
 
 .buttons {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 1.6rem;
 }
 

@@ -73,8 +73,8 @@ export default function SchedulePage() {
         <ScheduleReviewContext
           value={{
             disabled: schedule.busy || schedule.stale || !schedule.isAdmin,
-            accept: (ride) => void schedule.decide(ride, "accept"),
-            deny: schedule.setDenial,
+            requestReview: (ride, action) =>
+              schedule.setReviewAction({ ride, action }),
             undoTime: schedule.undoTime,
           }}
         >
@@ -123,23 +123,55 @@ export default function SchedulePage() {
           apply={schedule.apply}
         />
       )}
-      {schedule.denial && (
+      {schedule.reviewAction && (
         <ConfirmActionModal
           open
           onOpenChange={(open) => {
-            if (!open) schedule.setDenial(null);
+            if (!open) schedule.setReviewAction(null);
           }}
           onConfirm={() => {
-            if (schedule.denial)
-              return schedule.decide(schedule.denial, "decline");
+            if (schedule.reviewAction)
+              return schedule.decide(
+                schedule.reviewAction.ride,
+                schedule.reviewAction.action,
+              );
           }}
-          title="Deny changes and cancel ride?"
-          description={`Denying these changes will cancel ${schedule.denial.studentName}’s ${formatMinutes(schedule.denial.start)} ride from ${schedule.denial.pickupName} to ${schedule.denial.dropoffName}.`}
-          confirmLabel="Deny and cancel ride"
-          confirmingLabel="Cancelling…"
+          variant={
+            schedule.reviewAction.action === "decline"
+              ? "destructive"
+              : "primary"
+          }
+          title={
+            schedule.reviewAction.action === "accept"
+              ? "Accept requested changes?"
+              : schedule.reviewAction.action === "decline_keep"
+                ? "Deny requested changes?"
+                : "Deny changes and cancel ride?"
+          }
+          description={
+            schedule.reviewAction.action === "accept"
+              ? `Accepting will update ${schedule.reviewAction.ride.studentName}’s ride to the requested details.`
+              : schedule.reviewAction.action === "decline_keep"
+                ? `Denying will keep ${schedule.reviewAction.ride.studentName}’s original ${formatMinutes(schedule.reviewAction.ride.start)} ride from ${schedule.reviewAction.ride.pickupName} to ${schedule.reviewAction.ride.dropoffName}.`
+                : `Denying these changes will cancel ${schedule.reviewAction.ride.studentName}’s ${formatMinutes(schedule.reviewAction.ride.start)} ride from ${schedule.reviewAction.ride.pickupName} to ${schedule.reviewAction.ride.dropoffName}.`
+          }
+          confirmLabel={
+            schedule.reviewAction.action === "accept"
+              ? "Accept changes"
+              : schedule.reviewAction.action === "decline_keep"
+                ? "Deny & keep original"
+                : "Deny & cancel ride"
+          }
+          confirmingLabel={
+            schedule.reviewAction.action === "accept"
+              ? "Accepting…"
+              : schedule.reviewAction.action === "decline_keep"
+                ? "Declining…"
+                : "Cancelling…"
+          }
           confirming={schedule.reviewing}
           confirmDisabled={schedule.busy || schedule.stale}
-          cancelLabel="Keep ride"
+          cancelLabel="Go back"
         />
       )}
       <ConfirmActionModal
