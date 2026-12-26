@@ -52,7 +52,7 @@ test("expected database failures use stable HTTP statuses", async ({
       vehicleId: VEHICLE.vehicleId,
       name: "Duplicate business ID",
       licensePlate: "E2E9001",
-      accessibility: "Wheelchair",
+      accessibility: "Ramp",
       seatCount: 4,
     },
   });
@@ -65,7 +65,7 @@ test("expected database failures use stable HTTP statuses", async ({
       vehicleId: "e2e-duplicate-plate",
       name: "Duplicate plate",
       licensePlate: VEHICLE.licensePlate,
-      accessibility: "Wheelchair",
+      accessibility: "Ramp",
       seatCount: 4,
     },
   });
@@ -76,7 +76,7 @@ test("expected database failures use stable HTTP statuses", async ({
       vehicleId: "e2e-temp-vehicle",
       name: "Temporary vehicle",
       licensePlate: "E2E9002",
-      accessibility: "Wheelchair",
+      accessibility: "Ramp",
       seatCount: 4,
     },
   });

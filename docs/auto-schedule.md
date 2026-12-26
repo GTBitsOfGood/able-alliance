@@ -15,8 +15,8 @@ A variable exists only if pickup is between 7:30 a.m. and 7:45 p.m. inclusive, a
 ```
 
 - $w_{\mathrm{ride}} = 1000$ is the current base reward per assigned ride.
-- $w_{\mathrm{access}} = 0.1$ is the current penalty for assigning a wheelchair-accessible vehicle to a ride that does not require one.
-- $a_{rv}=1$ if $v$ is wheelchair-accessible and $r$ does not require it, and $0$ otherwise.
+- $w_{\mathrm{access}} = 0.1$ is the current penalty for assigning a ramped vehicle to a ride that does not require one.
+- $a_{rv}=1$ if $v$ is ramped and $r$ does not require it, and $0$ otherwise.
 
 ## Subject to
 

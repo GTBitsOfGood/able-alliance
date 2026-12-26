@@ -18,7 +18,7 @@ import { useRouter } from "next/navigation";
 
 import type { AdminTableType, LngLat } from "@/types/admin";
 
-const VEHICLE_ACCESSIBILITY_OPTIONS = ["None", "Wheelchair"] as const;
+const VEHICLE_ACCESSIBILITY_OPTIONS = ["None", "Ramp"] as const;
 
 export default function AdminTableContent({
   table,

@@ -16,7 +16,7 @@ enum UserType {
 
 enum VehicleAccessibility {
   None
-  Wheelchair
+  Ramp
 }
 
 enum RouteStatus {

@@ -49,7 +49,7 @@ export function indexBusy(busy: Ride[]) {
 export function bookingProblems(
   ride: Ride,
   driver: { id: string; name: string },
-  vehicle: { id: string; label: string; wheelchair: boolean },
+  vehicle: { id: string; label: string; ramp: boolean },
   busyByDriver: Map<string, Ride[]>,
   busyByVehicle: Map<string, Ride[]>,
 ): string[] {
@@ -65,8 +65,8 @@ export function bookingProblems(
     );
   }
 
-  if (ride.needsWheelchair && !vehicle.wheelchair) {
-    problems.push(`Vehicle ${vehicle.label} is not wheelchair-accessible.`);
+  if (ride.needsWheelchair && !vehicle.ramp) {
+    problems.push(`Vehicle ${vehicle.label} does not have a ramp.`);
   }
 
   const vehicleClash = (busyByVehicle.get(vehicle.id) ?? []).find(

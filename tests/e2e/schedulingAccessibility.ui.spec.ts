@@ -40,7 +40,7 @@ test("scheduling accessibility: inaccessible shift is excluded (UI)", async ({
     adminApi,
     "accessible",
     pickup,
-    await createVehicle(adminApi, "liftvan", VehicleAccessibility.Wheelchair),
+    await createVehicle(adminApi, "liftvan", VehicleAccessibility.Ramp),
   );
   const student = await createStudent(adminApi, "uiwheelchair", ["Wheelchair"]);
   const studentClient = await studentApi(playwright, student);

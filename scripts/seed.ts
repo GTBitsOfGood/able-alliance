@@ -323,7 +323,7 @@ async function seed() {
       name: "2026 Honda HR-V",
       licensePlate: "RVG1730",
       description: "White SUV",
-      accessibility: "Wheelchair",
+      accessibility: "Ramp",
       seatCount: 4,
     },
     {
@@ -331,7 +331,7 @@ async function seed() {
       name: "2024 Toyota Sienna",
       licensePlate: "GTX2241",
       description: "Silver minivan, wheelchair lift",
-      accessibility: "Wheelchair",
+      accessibility: "Ramp",
       seatCount: 6,
     },
     {
@@ -347,7 +347,7 @@ async function seed() {
       name: "2023 Chrysler Pacifica",
       licensePlate: "APL5583",
       description: "Red minivan",
-      accessibility: "Wheelchair",
+      accessibility: "Ramp",
       seatCount: 5,
     },
     {
