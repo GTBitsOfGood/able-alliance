@@ -28,9 +28,10 @@ import {
   HttpError,
 } from "@/utils/errors";
 import { getMapboxTravelDuration } from "@/server/mapbox";
-import { estDateKey } from "@/utils/dateEst";
+import { estDateKey, formatEstTime } from "@/utils/dateEst";
 import { emitRouteUpdate } from "@/server/notifications/emitRouteUpdate";
 import {
+  RIDE_NOTIFICATIONS,
   STUDENT_MAX_DELAY_MINUTES,
   STUDENT_DELAY_MINUTE_INCREMENT,
   DRIVER_MAX_DELAY_MINUTES,
@@ -766,7 +767,10 @@ export async function editOrAcceptRoute(
   routeId: string,
   actor: { userId: string; activeType: UserType },
   input: EditRouteInput | null,
-  review?: { action: "accept" | "decline"; changeId: string },
+  review?: {
+    action: "accept" | "decline" | "decline_keep";
+    changeId: string;
+  },
 ) {
   routeId = routeId.toLowerCase();
 
@@ -787,6 +791,7 @@ export async function editOrAcceptRoute(
     throw new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden");
 
   const accepting = !input && review?.action === "accept";
+  const keeping = !input && review?.action === "decline_keep";
 
   const resources =
     initial.driverId && initial.vehicleId
@@ -924,6 +929,15 @@ export async function editOrAcceptRoute(
         status = admin
           ? RouteStatus.CancelledByAdmin
           : RouteStatus.CancelledByStudent;
+      } else if (review.action === "decline_keep") {
+        if (!admin)
+          throw new HttpError(
+            HTTP_STATUS_CODE.FORBIDDEN,
+            "Only administrators can keep the original ride when declining.",
+          );
+
+        await resolveProposedRideChange(tx, pending, "Declined", actor.userId);
+        status = before.shiftId ? RouteStatus.Scheduled : RouteStatus.Requested;
       } else {
         const proposed = {
           pickupLocation: pending.pickupLocation,
@@ -1049,6 +1063,13 @@ export async function editOrAcceptRoute(
   emitRouteUpdate(updated, initial.driverId ? [initial.driverId] : []);
 
   if (accepting) void notifyRideChangesAccepted(updated, initial.driver);
+  else if (keeping)
+    void notifyRideStatusChanged(
+      updated,
+      RIDE_NOTIFICATIONS.changesDeclinedKept(
+        formatEstTime(updated.scheduledPickupTime),
+      ),
+    );
   else void notifyRideStatusChanged(updated);
 
   return updated;

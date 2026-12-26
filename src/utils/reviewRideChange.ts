@@ -1,7 +1,9 @@
+export type RideReviewAction = "accept" | "decline" | "decline_keep";
+
 export async function reviewRideChange(
   routeId: string,
   changeId: string,
-  action: "accept" | "decline",
+  action: RideReviewAction,
 ) {
   const response = await fetch(`/api/routes/${routeId}`, {
     method: "PATCH",

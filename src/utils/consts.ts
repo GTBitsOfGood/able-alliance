@@ -39,6 +39,11 @@ export const RIDE_NOTIFICATIONS = {
       : "Changes accepted.",
   }),
 
+  changesDeclinedKept: (rideTime: string): ToastPayload => ({
+    type: "info",
+    message: `Your change request was declined. Your original ride at ${rideTime} remains unchanged.`,
+  }),
+
   driverRideUpdated: (details: string): ToastPayload => ({
     type: "warn",
     message: `Your ride has changed. ${details}`,

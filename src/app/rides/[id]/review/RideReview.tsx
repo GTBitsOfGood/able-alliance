@@ -12,7 +12,10 @@ import { useLatestRequest } from "@/hooks/useLatestRequest";
 import { formatEstDate, formatEstTime, isEstToday } from "@/utils/dateEst";
 import type { RouteResponse } from "@/types/api";
 import ReviewValue from "@/components/ReviewValue/ReviewValue";
-import { reviewRideChange } from "@/utils/reviewRideChange";
+import {
+  reviewRideChange,
+  type RideReviewAction,
+} from "@/utils/reviewRideChange";
 import styles from "./review.module.css";
 
 export default function RideReview({
@@ -30,7 +33,7 @@ export default function RideReview({
 
   const [loading, setLoading] = useState(true);
 
-  const [busy, setBusy] = useState<"accept" | "decline" | null>(null);
+  const [busy, setBusy] = useState<RideReviewAction | null>(null);
 
   const pending = useRef(false);
 
@@ -70,7 +73,7 @@ export default function RideReview({
     if (!pending.current) void refresh();
   });
 
-  async function decide(action: "accept" | "decline") {
+  async function decide(action: RideReviewAction) {
     if (!route || !change || pending.current) return;
     pending.current = true;
 
@@ -202,8 +205,36 @@ export default function RideReview({
                   disabled={!!busy}
                   onClick={() => void decide("decline")}
                 >
-                  {busy === "decline" ? "Declining…" : "Decline"}
+                  {admin
+                    ? busy === "decline"
+                      ? "Cancelling…"
+                      : "Decline & Cancel"
+                    : busy === "decline"
+                      ? "Declining…"
+                      : "Decline"}
                 </BogButton>
+                {admin && (
+                  <>
+                    <BogButton
+                      variant="secondary"
+                      size="large"
+                      disabled={!!busy}
+                      onClick={() => void decide("decline_keep")}
+                    >
+                      {busy === "decline_keep"
+                        ? "Keeping original…"
+                        : "Keep Original Time"}
+                    </BogButton>
+                    <BogButton
+                      variant="secondary"
+                      size="large"
+                      disabled={!!busy}
+                      onClick={() => router.push(`/rides/${routeId}/edit`)}
+                    >
+                      Propose New Time
+                    </BogButton>
+                  </>
+                )}
                 <BogButton
                   variant="primary"
                   size="large"
@@ -215,7 +246,9 @@ export default function RideReview({
               </div>
               <p className={styles.notice}>
                 <BogIcon name="info" size={28} weight="fill" />
-                Declining will cancel {admin ? "the student’s" : "your"} ride.
+                {admin
+                  ? "Decline & Cancel will cancel the student’s ride. Keeping the original time or proposing a new time leaves the ride active."
+                  : "Declining will cancel your ride."}
               </p>
             </footer>
           )}
