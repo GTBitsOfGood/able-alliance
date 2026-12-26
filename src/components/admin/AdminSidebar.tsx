@@ -254,18 +254,6 @@ export default function AdminSidebar() {
             aria-label="Admin navigation"
           >
             {withTooltip(
-              "Dashboard",
-              <Link
-                href="/admin/dashboard"
-                className={`${styles.navItem} ${isActive("/admin/dashboard") ? styles.active : ""}`}
-                aria-current={isActive("/admin/dashboard") ? "page" : undefined}
-                aria-label="dashboard"
-              >
-                <BogIcon name="info" size={20} weight="regular" />
-                <span>Dashboard</span>
-              </Link>,
-            )}
-            {withTooltip(
               ridesLabel,
               <Link
                 href="/admin/rides"
@@ -283,6 +271,18 @@ export default function AdminSidebar() {
                     {actionRequiredCount}
                   </span>
                 )}
+              </Link>,
+            )}
+            {withTooltip(
+              "Dashboard",
+              <Link
+                href="/admin/dashboard"
+                className={`${styles.navItem} ${isActive("/admin/dashboard") ? styles.active : ""}`}
+                aria-current={isActive("/admin/dashboard") ? "page" : undefined}
+                aria-label="dashboard"
+              >
+                <BogIcon name="info" size={20} weight="regular" />
+                <span>Dashboard</span>
               </Link>,
             )}
             {withTooltip(
