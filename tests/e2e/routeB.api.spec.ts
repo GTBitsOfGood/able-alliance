@@ -10,6 +10,7 @@
  *   driver   POST /api/routes/complete  Completed
  */
 import { test, expect } from "./fixtures";
+import { TRIP_WINDOW_MAX_MINUTES } from "@/utils/consts";
 import { PERSONAS, LOCATIONS, VEHICLE } from "./seed";
 import { servicePickupTime } from "./routeTestHelpers";
 
@@ -27,8 +28,12 @@ test("route B: driver start → pickup → dropoff", async ({ apiAs }) => {
       pickupLocation: LOCATIONS.studentCenter.id,
       dropoffLocation: LOCATIONS.techSquare.id,
       scheduledPickupTime: pickup.toISOString(),
-      tripWindowStart: new Date(pickup.getTime() - 30 * MINUTE).toISOString(),
-      tripWindowEnd: new Date(pickup.getTime() + 30 * MINUTE).toISOString(),
+      tripWindowStart: new Date(
+        pickup.getTime() - TRIP_WINDOW_MAX_MINUTES * MINUTE,
+      ).toISOString(),
+      tripWindowEnd: new Date(
+        pickup.getTime() + TRIP_WINDOW_MAX_MINUTES * MINUTE,
+      ).toISOString(),
     },
   });
   expect(create.status(), await create.text()).toBe(201);

@@ -58,8 +58,8 @@ test("route A: student creates, admin schedules (UI)", async ({
 
     const times = student.getByPlaceholder("hh:mm");
     await pickTime(times.nth(0), PICKUP_TIME);
-    await pickTime(student.locator("#trip-window-from"), "1:30 PM");
-    await pickTime(student.locator("#trip-window-to"), "2:30 PM");
+    await pickTime(student.locator("#trip-window-from"), "1:45 PM");
+    await pickTime(student.locator("#trip-window-to"), "2:15 PM");
 
     await clearLocations(student);
     await selectLocation(student, "Pickup location", PICKUP.name);
@@ -77,7 +77,7 @@ test("route A: student creates, admin schedules (UI)", async ({
     await showRideWeek(student, rideDate);
 
     const studentCard = student
-      .getByRole("region", { name: "Upcoming Rides", exact: true })
+      .getByRole("region", { name: "Student ride schedule", exact: true })
       .getByTestId("ride-card")
       .filter({ has: student.locator(`a[href="/rides/${routeId}"]`) });
     await expect(studentCard).toHaveCount(1);

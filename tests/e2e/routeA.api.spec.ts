@@ -6,6 +6,7 @@
  * in routeB.api.spec.ts.
  */
 import { test, expect } from "./fixtures";
+import { TRIP_WINDOW_MAX_MINUTES } from "@/utils/consts";
 import { PERSONAS, LOCATIONS, VEHICLE } from "./seed";
 import { estDateKey } from "@/utils/dateEst";
 import { servicePickupTime } from "./routeTestHelpers";
@@ -38,8 +39,12 @@ test("route A: student creates, admin schedules, lists stay consistent", async (
       pickupLocation: LOCATIONS.exhibitionHall.id,
       dropoffLocation: LOCATIONS.studentCenter.id,
       scheduledPickupTime: pickup.toISOString(),
-      tripWindowStart: new Date(pickup.getTime() - 30 * MINUTE).toISOString(),
-      tripWindowEnd: new Date(pickup.getTime() + 30 * MINUTE).toISOString(),
+      tripWindowStart: new Date(
+        pickup.getTime() - TRIP_WINDOW_MAX_MINUTES * MINUTE,
+      ).toISOString(),
+      tripWindowEnd: new Date(
+        pickup.getTime() + TRIP_WINDOW_MAX_MINUTES * MINUTE,
+      ).toISOString(),
     },
   });
   expect(create.status(), await create.text()).toBe(201);
