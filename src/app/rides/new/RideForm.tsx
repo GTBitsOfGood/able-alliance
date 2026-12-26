@@ -21,6 +21,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { TimeInput } from "@/components/TimeInput/TimeInput";
 import { SearchableSelect } from "@/components/SearchableSelect/SearchableSelect";
+import { RideTimingNote } from "@/components/RideTimingNote/RideTimingNote";
 import { useLocationUpdates } from "@/hooks/useLocationUpdates";
 import {
   TRIP_WINDOW_MAX_MINUTES,
@@ -1013,9 +1014,7 @@ export function RideForm({
                 <div className={styles.formGroup}>
                   <h2 className={styles.formGroupTitle}>Pickup Time</h2>
                   <p className={styles.fieldDescription}>
-                    {isMobileLayout
-                      ? "Enter the exact time that you'd like to be picked up."
-                      : "Please enter the exact time that you'd like to be picked up."}
+                    Enter the time that you would like to be picked up.
                   </p>
                   <div
                     className={styles.timeCell}
@@ -1045,7 +1044,10 @@ export function RideForm({
                     {admin ? (
                       "Pickup and drop-off must stay within the student's trip window."
                     ) : (
-                      <>Must be ±30 mins from requested pickup time.</>
+                      <>
+                        Must be ±{TRIP_WINDOW_MAX_MINUTES} mins from requested
+                        pickup time.
+                      </>
                     )}
                   </p>
                   <div className={styles.tripWindowRow}>
@@ -1106,6 +1108,7 @@ export function RideForm({
                       </div>
                     </div>
                   </div>
+                  <RideTimingNote className={styles.timingNote} />
                 </div>
 
                 {!editId && (
@@ -1145,7 +1148,10 @@ export function RideForm({
               {/* Right Column */}
               <div className={styles.rightColumn}>
                 {/* Map */}
-                <div ref={mapContainerRef} className={styles.mapImage} />
+                <div className={`${styles.formGroup} ${styles.mapGroup}`}>
+                  <h2 className={styles.formGroupTitle}>Ride Map</h2>
+                  <div ref={mapContainerRef} className={styles.mapImage} />
+                </div>
 
                 {/* Pickup Location */}
                 <div className={styles.formGroup}>

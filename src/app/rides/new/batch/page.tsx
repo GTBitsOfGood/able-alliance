@@ -13,6 +13,7 @@ import RecurrenceFields from "@/components/RecurrenceFields/RecurrenceFields";
 import BogSwitch from "@/components/BogSwitch/BogSwitch";
 import BogButton from "@/components/BogButton/BogButton";
 import { SearchableSelect } from "@/components/SearchableSelect/SearchableSelect";
+import { RideTimingNote } from "@/components/RideTimingNote/RideTimingNote";
 import {
   getEarliestPickupTime,
   getTripWindowBounds,
@@ -284,6 +285,7 @@ export default function BatchRidePage() {
           ← Back to rides
         </Link>
         <h1 className={styles.pageTitle}>Request Multiple Rides</h1>
+        <RideTimingNote inline className={styles.timingNote} />
         <form onSubmit={submit}>
           <div className={styles.cards}>
             {rides.map((ride, index) => {

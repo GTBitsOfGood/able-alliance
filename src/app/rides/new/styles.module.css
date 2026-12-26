@@ -92,11 +92,12 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4.4rem;
+  gap: 3.2rem;
   padding: 0;
 }
 
-.leftColumn > .formGroup:first-child {
+.leftColumn > .formGroup:first-child,
+.rightColumn > .formGroup:first-child {
   gap: 1.6rem;
 }
 
@@ -143,6 +144,10 @@
   line-height: 1.6rem;
   color: var(--color-grey-text-weak);
   margin: 0;
+}
+
+.timingNote {
+  margin-top: 0.8rem;
 }
 
 /* Date Picker */
@@ -614,7 +619,6 @@
   border: 0.1rem solid var(--color-grey-stroke-weak);
   border-radius: 0;
   overflow: hidden;
-  margin-bottom: 4.4rem;
 }
 
 /* Map Pin */
@@ -834,7 +838,7 @@
   }
 
   .leftColumn {
-    gap: 4rem;
+    gap: 3.2rem;
   }
 
   .rightColumn {
@@ -895,10 +899,12 @@
     display: none;
   }
 
+  .mapGroup {
+    order: 1;
+  }
+
   .mapImage {
     height: 24rem;
-    order: 1;
-    margin-bottom: 0;
     border-radius: 1.6rem;
   }
 
