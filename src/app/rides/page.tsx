@@ -1,5 +1,7 @@
 "use client";
 
+import { getTotalDelayMinutes } from "@/utils/rideDelay";
+
 import { RouteStatus } from "@db/generated/enums";
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
@@ -302,7 +304,7 @@ export default function RidesPage() {
             if (!open) setDelayTargetId(null);
           }}
           onConfirm={handleDelay}
-          currentDelayMinutes={delayTarget.delayMinutes ?? 0}
+          currentDelayMinutes={getTotalDelayMinutes(delayTarget)}
           confirming={delaying}
           delayActionError={delayError ?? undefined}
           onCancelRide={() => {
@@ -374,7 +376,7 @@ export default function RidesPage() {
           <UpNextHeading
             id="up-next-heading"
             pickupTime={upNext?.scheduledPickupTime}
-            delayMinutes={upNext?.delayMinutes}
+            delayMinutes={upNext ? getTotalDelayMinutes(upNext) : 0}
           />
           {loading ? (
             <p className={styles.rideListLoading} role="status">

@@ -2,7 +2,12 @@
 
 import React, { useState } from "react";
 import ConfirmActionModal from "@/components/ConfirmActionModal/ConfirmActionModal";
-import { DELAY_MINUTE_INCREMENT, MAX_DELAY_MINUTES } from "@/utils/consts";
+import {
+  STUDENT_MAX_DELAY_MINUTES,
+  STUDENT_DELAY_MINUTE_INCREMENT,
+  DRIVER_MAX_DELAY_MINUTES,
+  DRIVER_DELAY_MINUTE_INCREMENT,
+} from "@/utils/consts";
 
 type DelayRideModalProps = {
   open: boolean;
@@ -13,12 +18,14 @@ type DelayRideModalProps = {
   confirming?: boolean;
   /** Error message to display if the delay request fails. */
   delayActionError?: string;
+  /** Combined student and driver delay already applied to the ride. */
   currentDelayMinutes: number;
-  onCancelRide: () => void;
+  onCancelRide?: () => void;
+  role?: "Student" | "Driver";
 };
 
 /**
- * Lets a student report a delay in one-minute increments up to the limit.
+ * Lets a participant report a delay within their role’s increment and limit.
  */
 export default function DelayRideModal({
   open,
@@ -28,22 +35,33 @@ export default function DelayRideModal({
   delayActionError,
   currentDelayMinutes,
   onCancelRide,
+  role = "Student",
 }: DelayRideModalProps) {
-  const [delayInput, setDelayInput] = useState(String(DELAY_MINUTE_INCREMENT));
+  const increment =
+    role === "Driver"
+      ? DRIVER_DELAY_MINUTE_INCREMENT
+      : STUDENT_DELAY_MINUTE_INCREMENT;
+  const maxMinutes =
+    role === "Driver" ? DRIVER_MAX_DELAY_MINUTES : STUDENT_MAX_DELAY_MINUTES;
+  const [delayInput, setDelayInput] = useState(String(increment));
   const [prevOpen, setPrevOpen] = useState(open);
 
   if (open !== prevOpen) {
     setPrevOpen(open);
     if (open) {
-      setDelayInput(String(DELAY_MINUTE_INCREMENT));
+      setDelayInput(String(increment));
     }
   }
 
-  const remainingMinutes = Math.max(0, MAX_DELAY_MINUTES - currentDelayMinutes);
+  const remainingMinutes = Math.max(
+    0,
+    Math.floor((maxMinutes - currentDelayMinutes) / increment) * increment,
+  );
   const enteredMinutes = Number(delayInput);
   const minutes =
     Number.isInteger(enteredMinutes) &&
-    enteredMinutes >= DELAY_MINUTE_INCREMENT &&
+    enteredMinutes >= increment &&
+    enteredMinutes % increment === 0 &&
     enteredMinutes <= remainingMinutes
       ? enteredMinutes
       : null;
@@ -52,14 +70,9 @@ export default function DelayRideModal({
     "h-[4.8rem] w-[4.8rem] shrink-0 rounded-[0.4rem] border border-grey-stroke-weak bg-grey-fill-weak text-paragraph-1 text-grey-text-strong transition-colors enabled:cursor-pointer enabled:hover:border-brand-stroke-strong enabled:hover:bg-brand-fill enabled:hover:text-brand-text disabled:cursor-not-allowed disabled:opacity-45";
 
   const adjustMinutes = (direction: number) => {
-    const nextMinutes = (minutes ?? 0) + direction * DELAY_MINUTE_INCREMENT;
+    const nextMinutes = (minutes ?? 0) + direction * increment;
     setDelayInput(
-      String(
-        Math.min(
-          remainingMinutes,
-          Math.max(DELAY_MINUTE_INCREMENT, nextMinutes),
-        ),
-      ),
+      String(Math.min(remainingMinutes, Math.max(increment, nextMinutes))),
     );
   };
 
@@ -76,20 +89,24 @@ export default function DelayRideModal({
       description={
         <>
           {remainingMinutes === 0
-            ? `You've reached the ${MAX_DELAY_MINUTES}-minute delay limit.`
+            ? `The combined delay leaves no room for another ${increment}-minute delay within your ${maxMinutes}-minute limit.`
             : currentDelayMinutes > 0
-              ? `You can add up to ${remainingMinutes} more ${remainingMinutes === 1 ? "minute" : "minutes"} to your delay.`
-              : `Delay your ride by up to ${MAX_DELAY_MINUTES} minutes.`}{" "}
-          If you need longer,{" "}
-          <button
-            type="button"
-            className="text-brand-text underline underline-offset-2 transition-colors enabled:cursor-pointer enabled:hover:text-status-red-text enabled:hover:decoration-2 disabled:cursor-not-allowed disabled:opacity-45"
-            disabled={confirming}
-            onClick={onCancelRide}
-          >
-            cancel your ride
-          </button>
-          .
+              ? `You can add up to ${remainingMinutes} more ${remainingMinutes === 1 ? "minute" : "minutes"} to the combined delay.`
+              : `Delay your ride by up to ${maxMinutes} minutes.`}{" "}
+          {role === "Student" && (
+            <>
+              If you need longer,{" "}
+              <button
+                type="button"
+                className="text-brand-text underline underline-offset-2 transition-colors enabled:cursor-pointer enabled:hover:text-status-red-text enabled:hover:decoration-2 disabled:cursor-not-allowed disabled:opacity-45"
+                disabled={confirming}
+                onClick={onCancelRide}
+              >
+                cancel your ride
+              </button>
+              .
+            </>
+          )}
         </>
       }
       confirmLabel="Confirm Delay"
@@ -105,11 +122,8 @@ export default function DelayRideModal({
       >
         <button
           type="button"
-          aria-label="Decrease delay by one minute"
-          disabled={
-            inputDisabled ||
-            (minutes !== null && minutes <= DELAY_MINUTE_INCREMENT)
-          }
+          aria-label={`Decrease delay by ${increment} ${increment === 1 ? "minute" : "minutes"}`}
+          disabled={inputDisabled || (minutes !== null && minutes <= increment)}
           className={stepButtonClass}
           onClick={() => adjustMinutes(-1)}
         >
@@ -118,9 +132,9 @@ export default function DelayRideModal({
         <input
           type="number"
           inputMode="numeric"
-          min={DELAY_MINUTE_INCREMENT}
-          max={remainingMinutes || DELAY_MINUTE_INCREMENT}
-          step={DELAY_MINUTE_INCREMENT}
+          min={increment}
+          max={remainingMinutes || increment}
+          step={increment}
           aria-label="Delay in minutes"
           aria-invalid={
             delayInput !== "" && minutes === null && remainingMinutes > 0
@@ -133,7 +147,7 @@ export default function DelayRideModal({
         />
         <button
           type="button"
-          aria-label="Increase delay by one minute"
+          aria-label={`Increase delay by ${increment} ${increment === 1 ? "minute" : "minutes"}`}
           disabled={
             inputDisabled || (minutes !== null && minutes >= remainingMinutes)
           }
@@ -147,7 +161,7 @@ export default function DelayRideModal({
       <div className="text-paragraph-1 text-status-red-text">
         <p id="delay-ride-minutes-hint">
           {delayInput !== "" && minutes === null && remainingMinutes > 0
-            ? `Enter a whole number from 1 to ${remainingMinutes}.`
+            ? `Enter ${increment}-minute increments up to ${remainingMinutes}.`
             : null}
         </p>
         {delayActionError && (

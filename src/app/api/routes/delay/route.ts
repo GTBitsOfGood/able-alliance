@@ -5,7 +5,12 @@ import { HTTP_STATUS_CODE } from "@/utils/consts";
 import { getRouteById, delayRoute } from "@/server/actions/RouteAction";
 import { routeResponseForRole } from "@/server/queries";
 import { ArgumentError, errorResponse } from "@/utils/errors";
-import { MAX_DELAY_MINUTES } from "@/utils/consts";
+import {
+  STUDENT_MAX_DELAY_MINUTES,
+  STUDENT_DELAY_MINUTE_INCREMENT,
+  DRIVER_MAX_DELAY_MINUTES,
+  DRIVER_DELAY_MINUTE_INCREMENT,
+} from "@/utils/consts";
 
 export async function POST(request: NextRequest) {
   let user;
@@ -18,7 +23,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (user.activeType !== "Student") {
+  if (user.activeType !== "Student" && user.activeType !== "Driver") {
     return NextResponse.json(
       { error: "Forbidden" },
       { status: HTTP_STATUS_CODE.FORBIDDEN },
@@ -46,15 +51,24 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const maxMinutes =
+      user.activeType === "Driver"
+        ? DRIVER_MAX_DELAY_MINUTES
+        : STUDENT_MAX_DELAY_MINUTES;
+    const increment =
+      user.activeType === "Driver"
+        ? DRIVER_DELAY_MINUTE_INCREMENT
+        : STUDENT_DELAY_MINUTE_INCREMENT;
     if (
       typeof delayMinutes !== "number" ||
       !Number.isInteger(delayMinutes) ||
       delayMinutes <= 0 ||
-      delayMinutes > MAX_DELAY_MINUTES
+      delayMinutes > maxMinutes ||
+      delayMinutes % increment !== 0
     ) {
       return NextResponse.json(
         {
-          error: `Delay must be a whole number from 1 to ${MAX_DELAY_MINUTES} minutes. Cancel your ride if you need longer.`,
+          error: `Delay must be in ${increment}-minute increments, up to ${maxMinutes} minutes.`,
         },
         { status: HTTP_STATUS_CODE.BAD_REQUEST },
       );
@@ -63,14 +77,22 @@ export async function POST(request: NextRequest) {
     const route = await getRouteById(routeId, user.activeType);
 
     // Only the student who owns the ride can report a delay.
-    if (route.student.id !== user.userId) {
+    if (
+      (user.activeType === "Driver" ? route.driverId : route.student.id) !==
+      user.userId
+    ) {
       return NextResponse.json(
         { error: "Forbidden" },
         { status: HTTP_STATUS_CODE.FORBIDDEN },
       );
     }
 
-    const updated = await delayRoute(routeId, delayMinutes, user.userId);
+    const updated = await delayRoute(
+      routeId,
+      delayMinutes,
+      user.userId,
+      user.activeType,
+    );
     return NextResponse.json(routeResponseForRole(updated, user.activeType), {
       status: HTTP_STATUS_CODE.OK,
     });

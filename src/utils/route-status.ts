@@ -1,3 +1,4 @@
+import { getTotalDelayMinutes } from "@/utils/rideDelay";
 import { STUDENT_EDIT_MIN_NOTICE_HOURS } from "./consts";
 import { RouteStatus } from "@db/generated/enums";
 
@@ -23,7 +24,11 @@ const DELAYABLE_STATUSES: ReadonlySet<RouteStatus> = new Set<RouteStatus>([
   RouteStatus.EnRoute,
 ]);
 
-type StatusRoute = { status: RouteStatus; delayMinutes?: number | null };
+type StatusRoute = {
+  status: RouteStatus;
+  studentDelayMinutes?: number | null;
+  driverDelayMinutes?: number | null;
+};
 
 const CLOSED_CHAT_STATUSES: ReadonlySet<RouteStatus> = new Set([
   RouteStatus.Completed,
@@ -109,7 +114,9 @@ export function getDriverRideAction(status: RouteStatus) {
 
 /** A ride shows as delayed only before pickup; afterwards the real status shows. */
 export function isRouteDelayed(route: StatusRoute): boolean {
-  return (route.delayMinutes ?? 0) > 0 && DELAYABLE_STATUSES.has(route.status);
+  return (
+    getTotalDelayMinutes(route) > 0 && DELAYABLE_STATUSES.has(route.status)
+  );
 }
 
 export function routeDisplayLabel(route: StatusRoute): string {

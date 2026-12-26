@@ -1,3 +1,4 @@
+import { getTotalDelayMinutes } from "@/utils/rideDelay";
 import { fromZonedTime } from "date-fns-tz";
 import { Status, UserType, VehicleAccessibility } from "@db/generated/enums";
 
@@ -110,7 +111,7 @@ export async function loadDay(
     }
 
     return {
-      ...itinerary(r, r.delayMinutes),
+      ...itinerary(r, getTotalDelayMinutes(r)),
       changeRequest:
         r.status === RouteStatus.ActionRequiredByAdmin ||
         r.status === RouteStatus.ActionRequiredByStudent

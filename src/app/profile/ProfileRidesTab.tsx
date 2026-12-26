@@ -1,5 +1,7 @@
 "use client";
 
+import { getTotalDelayMinutes } from "@/utils/rideDelay";
+
 import { RouteStatus } from "@db/generated/enums";
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
@@ -273,9 +275,9 @@ export function ProfileRidesTab({
                         ? `${route.driver.firstName} ${route.driver.lastName}`.trim()
                         : "—"
                       : (route.vehicle?.vehicleId ?? "—");
-                  const pickup = `${fmtTime(route.scheduledPickupTime, route.delayMinutes)} @ ${route.pickup.name}`;
+                  const pickup = `${fmtTime(route.scheduledPickupTime, getTotalDelayMinutes(route))} @ ${route.pickup.name}`;
                   const dropoff = route.estimatedDropoffTime
-                    ? `${fmtTime(route.estimatedDropoffTime, route.delayMinutes)} @ ${route.dropoff.name}`
+                    ? `${fmtTime(route.estimatedDropoffTime, getTotalDelayMinutes(route))} @ ${route.dropoff.name}`
                     : `— @ ${route.dropoff.name}`;
                   return (
                     <tr key={route.id} className={styles.row}>

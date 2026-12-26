@@ -494,7 +494,8 @@ async function seed() {
               tripWindowStart: windowStart,
               tripWindowEnd: windowEnd,
               estimatedDropoffTime: dropoff,
-              delayMinutes: 0,
+              studentDelayMinutes: 0,
+              driverDelayMinutes: 0,
               status: requested
                 ? RouteStatus.Requested
                 : dropoff <= now

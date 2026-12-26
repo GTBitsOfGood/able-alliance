@@ -1,5 +1,8 @@
 "use client";
 
+import { getTotalDelayMinutes } from "@/utils/rideDelay";
+
+import DriverDelayButton from "@/components/DelayRideModal/DriverDelayButton";
 import DriverRideActions from "./DriverRideActions";
 
 import { RouteStatus } from "@db/generated/enums";
@@ -20,7 +23,10 @@ import Link from "next/link";
 import BogIcon from "@/components/BogIcon/BogIcon";
 import styles from "./styles.module.css";
 
-import type { RouteResponse as RideCardRoute } from "@/types/api";
+import type {
+  DriverRouteResponse,
+  RouteResponse as RideCardRoute,
+} from "@/types/api";
 
 const CANCELLABLE_STATUSES = new Set<RouteStatus>([
   RouteStatus.Requested,
@@ -41,6 +47,7 @@ type RideCardProps = {
   onDelay?: (routeId: string) => void;
   delaying?: boolean;
   onDriverAction?: (action: DriverRideAction) => void;
+  onDriverDelayUpdated?: (route: DriverRouteResponse) => void;
   noShowBusy?: boolean;
   driverActionBusy?: boolean;
 };
@@ -154,13 +161,14 @@ export function RideCard({
   onDelay,
   delaying = false,
   onDriverAction,
+  onDriverDelayUpdated,
   driverActionBusy = false,
   noShowBusy = false,
 }: RideCardProps) {
   const { width: windowWidth } = useWindowSize();
   const isMobileLayout = windowWidth <= 768;
 
-  const delayMinutes = route.delayMinutes ?? 0;
+  const delayMinutes = getTotalDelayMinutes(route);
   const pickupName = route.pickup.name;
   const dropoffName = route.dropoff.name;
 
@@ -246,6 +254,12 @@ export function RideCard({
               View chat
             </button>
           )}
+          <DriverDelayButton
+            route={route}
+            className={`${styles.rideCardActionBtn} ${styles.rideCardActionBtnCancel}`}
+            disabled={driverActionBusy || noShowBusy}
+            onUpdated={onDriverDelayUpdated}
+          />
           <DriverRideActions
             status={route.status}
             onAction={onDriverAction}
