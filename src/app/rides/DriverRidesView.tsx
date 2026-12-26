@@ -235,6 +235,15 @@ export default function DriverRidesView({ userId }: { userId: string }) {
     setWeekOffset(offset);
   }
 
+  const handleRouteUpdated = useCallback((updated: DriverRoute) => {
+    setRoutes((prev) =>
+      prev.map((ride) => (ride.id === updated.id ? updated : ride)),
+    );
+    setUpNextRoutes((prev) =>
+      prev.map((ride) => (ride.id === updated.id ? updated : ride)),
+    );
+  }, []);
+
   const handleDriverAction = useCallback(
     async (route: DriverRoute, action: DriverRideAction) => {
       const routeId = route.id;
@@ -254,12 +263,7 @@ export default function DriverRidesView({ userId }: { userId: string }) {
           return;
         }
         const updated: DriverRoute = await res.json();
-        setRoutes((prev) =>
-          prev.map((ride) => (ride.id === updated.id ? updated : ride)),
-        );
-        setUpNextRoutes((prev) =>
-          prev.map((ride) => (ride.id === updated.id ? updated : ride)),
-        );
+        handleRouteUpdated(updated);
         setConfirmRoute(null);
         // The action may have started on a different week. Use the current
         // fetcher so any stale load is replaced, including its loading cleanup.
@@ -276,7 +280,7 @@ export default function DriverRidesView({ userId }: { userId: string }) {
         });
       }
     },
-    [],
+    [handleRouteUpdated],
   );
 
   function renderRideCard(route: DriverRoute) {
@@ -292,6 +296,7 @@ export default function DriverRidesView({ userId }: { userId: string }) {
             void handleDriverAction(route, action);
           else setConfirmRoute({ route, action });
         }}
+        onDriverDelayUpdated={handleRouteUpdated}
         driverActionBusy={
           busyRoutes.has(route.id) && busyRoutes.get(route.id) !== "missing"
         }

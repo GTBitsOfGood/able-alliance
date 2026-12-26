@@ -23,7 +23,10 @@ import Link from "next/link";
 import BogIcon from "@/components/BogIcon/BogIcon";
 import styles from "./styles.module.css";
 
-import type { RouteResponse as RideCardRoute } from "@/types/api";
+import type {
+  DriverRouteResponse,
+  RouteResponse as RideCardRoute,
+} from "@/types/api";
 
 const CANCELLABLE_STATUSES = new Set<RouteStatus>([
   RouteStatus.Requested,
@@ -44,6 +47,7 @@ type RideCardProps = {
   onDelay?: (routeId: string) => void;
   delaying?: boolean;
   onDriverAction?: (action: DriverRideAction) => void;
+  onDriverDelayUpdated?: (route: DriverRouteResponse) => void;
   noShowBusy?: boolean;
   driverActionBusy?: boolean;
 };
@@ -157,6 +161,7 @@ export function RideCard({
   onDelay,
   delaying = false,
   onDriverAction,
+  onDriverDelayUpdated,
   driverActionBusy = false,
   noShowBusy = false,
 }: RideCardProps) {
@@ -253,6 +258,7 @@ export function RideCard({
             route={route}
             className={`${styles.rideCardActionBtn} ${styles.rideCardActionBtnCancel}`}
             disabled={driverActionBusy || noShowBusy}
+            onUpdated={onDriverDelayUpdated}
           />
           <DriverRideActions
             status={route.status}
