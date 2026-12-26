@@ -100,7 +100,7 @@ export const VEHICLE = {
   name: "2026 Honda HR-V",
   licensePlate: "RVG1730",
   description: "White SUV",
-  accessibility: "Wheelchair",
+  accessibility: "Ramp",
   seatCount: 4,
 } as const;
 

@@ -159,7 +159,7 @@ export async function loadDay(
     vehicles: vehicles.map((v) => ({
       id: v.id,
       label: v.vehicleId || v.name,
-      wheelchair: v.accessibility === VehicleAccessibility.Wheelchair,
+      ramp: v.accessibility === VehicleAccessibility.Ramp,
     })),
     requested,
     busy,

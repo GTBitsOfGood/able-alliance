@@ -1,6 +1,6 @@
 /**
- * Scheduling accessibility, UI-agnostic. A wheelchair rider cannot be
- * assigned a vehicle without wheelchair accessibility.
+ * Scheduling accessibility, UI-agnostic. A rider with the Wheelchair accommodation
+ * cannot be assigned a vehicle without a ramp.
  */
 import { test, expect } from "./fixtures";
 import {
@@ -32,7 +32,7 @@ test("scheduling accessibility: rejects an inaccessible vehicle", async ({
     const response = await schedule(admin, routeId, driver.id, vehicle.id);
     const body = (await response.json()) as { details?: string[] };
     expect(response.status()).toBe(409);
-    expect(body.details?.join(" ")).toMatch(/not wheelchair-accessible/i);
+    expect(body.details?.join(" ")).toMatch(/does not have a ramp/i);
     expect(await routeState(admin, routeId)).toMatchObject({
       status: "Requested",
       driver: null,

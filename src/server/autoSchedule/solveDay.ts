@@ -65,7 +65,7 @@ export async function solveDay(data: DayData, fixed?: Assignment[]) {
     );
     const suitableVehicles = vehicles
       .map((vehicle, vehicleIndex) => ({ vehicle, vehicleIndex }))
-      .filter(({ vehicle }) => !ride.needsWheelchair || vehicle.wheelchair);
+      .filter(({ vehicle }) => !ride.needsWheelchair || vehicle.ramp);
     const freeVehicles = suitableVehicles.filter(({ vehicle }) =>
       (busyByVehicle.get(vehicle.id) ?? []).every((b) =>
         areRidesCompatible(b, ride),
@@ -91,7 +91,7 @@ export async function solveDay(data: DayData, fixed?: Assignment[]) {
     } else if (!freeDrivers.length) {
       reasons.set(ride.id, "Every on-shift driver already has a ride then");
     } else if (!suitableVehicles.length) {
-      reasons.set(ride.id, "Needs a wheelchair vehicle, and none exist");
+      reasons.set(ride.id, "Needs a ramped vehicle, and none exist");
     } else if (!freeVehicles.length) {
       reasons.set(ride.id, "Every suitable vehicle is already in use then");
     } else {
@@ -156,7 +156,7 @@ export async function solveDay(data: DayData, fixed?: Assignment[]) {
   for (const candidate of candidates) {
     const ride = requested[candidate.ride];
     const misuse =
-      vehicles[candidate.vehicle].wheelchair && !ride.needsWheelchair
+      vehicles[candidate.vehicle].ramp && !ride.needsWheelchair
         ? ACCESSIBLE_VEHICLE_MISUSE_COST
         : 0;
     objective.push(`+ ${RIDE_WEIGHT - misuse} ${candidate.name}`);
