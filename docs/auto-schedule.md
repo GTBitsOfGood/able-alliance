@@ -1,6 +1,6 @@
-# Auto-Scheduling
+# Auto Scheduling
 
-Auto-scheduling solves a binary integer linear program (ILP) for one weekday's ride requests. Pickups are fixed at the scheduled time plus any delay.
+Auto-scheduling solves a binary integer linear program (ILP) for one weekday's ride requests.
 
 ## Variables
 
@@ -11,14 +11,12 @@ A variable exists only if pickup is between 7:30 a.m. and 7:45 p.m. inclusive, a
 ## Objective
 
 ```math
-\max \quad \sum_{r,d,v}(w_{\mathrm{ride}} - w_{\mathrm{access}}a_{rv})x_{rdv}
+\max \quad \sum_{r,d,v}x_{rdv}
 ```
 
-- $w_{\mathrm{ride}} = 1000$ is the current base reward per assigned ride.
-- $w_{\mathrm{access}} = 0.1$ is the current penalty for assigning a ramped vehicle to a ride that does not require one.
-- $a_{rv}=1$ if $v$ is ramped and $r$ does not require it, and $0$ otherwise.
+Maximize the number of fulfilled rides.
 
-## Subject to
+## Subject To
 
 Ineligible triples contribute zero to the sums. The constraints apply to each ride and each incompatible pair of rides for every driver and vehicle.
 
@@ -28,7 +26,17 @@ Ineligible triples contribute zero to the sums. The constraints apply to each ri
 | $\sum_v(x_{rdv}+x_{sdv})\le 1$ | Incompatible rides cannot share a driver.  |
 | $\sum_d(x_{rdv}+x_{sdv})\le 1$ | Incompatible rides cannot share a vehicle. |
 
-Two rides are compatible if either order leaves room for 5 minutes of turnaround plus estimated travel from drop-off to the next pickup. A ride ends at its delayed drop-off estimate, or at pickup plus estimated travel if no drop-off estimate exists. The end is floored at pickup before adding 10 minutes for wheelchair accommodations, 5 for other accommodations, or 0 otherwise.
+## Compatible Rides
+
+Two rides can share a driver or vehicle if either order leaves room for 5 minutes of turnaround plus estimated travel from drop-off to the next pickup.
+
+A ride ends at its delayed drop-off estimate, or at pickup plus estimated travel if no drop-off estimate exists. The end is floored at pickup before adding boarding time:
+
+- 10 minutes for ramp accommodations.
+- 5 minutes for other accommodations.
+- 0 minutes otherwise.
+
+The scheduler uses this compatibility rule to check existing bookings and prevent conflicting assignments among requested rides.
 
 ## Solving
 

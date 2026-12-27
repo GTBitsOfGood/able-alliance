@@ -25,10 +25,6 @@ type AssignmentCandidate = {
   vehicle: number;
 };
 
-// Prefer standard vehicles for non-wheelchair rides when assignment counts tie.
-const RIDE_WEIGHT = 1000;
-const ACCESSIBLE_VEHICLE_MISUSE_COST = 0.1;
-
 let highsPromise: ReturnType<typeof loadHighs> | null = null;
 
 function getHighs() {
@@ -154,12 +150,7 @@ export async function solveDay(data: DayData, fixed?: Assignment[]) {
   };
 
   for (const candidate of candidates) {
-    const ride = requested[candidate.ride];
-    const misuse =
-      vehicles[candidate.vehicle].ramp && !ride.needsWheelchair
-        ? ACCESSIBLE_VEHICLE_MISUSE_COST
-        : 0;
-    objective.push(`+ ${RIDE_WEIGHT - misuse} ${candidate.name}`);
+    objective.push(`+ ${candidate.name}`);
     appendVariableName(
       byRideDriver,
       `${candidate.ride}|${candidate.driver}`,
