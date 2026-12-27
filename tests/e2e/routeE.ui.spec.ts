@@ -1,6 +1,6 @@
 /**
  * Route E through the pages. The driver can mark no-show only after arriving
- * at pickup, and the Missing state is reflected to the student.
+ * at pickup, and the No-show label is reflected to the student.
  */
 import { test, expect } from "./fixtures";
 import { LOCATIONS } from "./seed";
@@ -68,7 +68,7 @@ test("route E: driver marks student as no-show (UI)", async ({
   await noShowDialog.getByRole("button", { name: "Confirm No-Show" }).click();
   const missingRes = await missing;
   expect(missingRes.status(), await missingRes.text()).toBe(200);
-  await expect(chip).toHaveText("Missing");
+  await expect(chip).toHaveText("No-show");
   await expect(
     driver.getByRole("button", { name: "Student picked up" }),
   ).toBeHidden();
@@ -82,7 +82,7 @@ test("route E: driver marks student as no-show (UI)", async ({
     student
       .getByRole("heading", { name: "Ride Details" })
       .locator("xpath=following-sibling::span[1]"),
-  ).toHaveText("Missing");
+  ).toHaveText("No-show");
 
   await expectRouteStatus(adminApi, routeId, "Missing", "admin");
   await expectRouteStatus(driverApi, routeId, "Missing", "driver");
