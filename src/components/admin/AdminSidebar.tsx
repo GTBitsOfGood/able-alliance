@@ -3,14 +3,10 @@
 import { ICON_SIZES } from "@/utils/iconSizes";
 
 import {
-  AddressBookIcon,
-  CalendarBlankIcon,
   CalendarDotsIcon,
-  CarIcon,
   CaretDoubleLeftIcon,
   CaretDoubleRightIcon,
   ChatsCircleIcon,
-  ClockCounterClockwiseIcon,
   ClockIcon,
   GearIcon,
   InfoIcon,
