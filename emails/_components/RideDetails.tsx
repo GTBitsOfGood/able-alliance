@@ -25,20 +25,18 @@ export default function RideDetails({
     <Section className="mb-4 border border-solid border-[#DEDADB] p-4">
       <Row className="m-0">
         <Column align="left">
-          <Text className="m-0 text-mobile-paragraph-2 leading-5 font-bold">
-            {date}
-          </Text>
+          <Text className="m-0 text-[14px] leading-5 font-bold">{date}</Text>
         </Column>
       </Row>
 
       <Row className="m-0 mt-3">
         <Column className="w-1/2" align="left">
-          <Text className="m-0 text-desktop-small leading-[18px] text-grey-stroke-strong">
+          <Text className="m-0 text-[12px] leading-[18px] text-[#22070b80]">
             Pickup
           </Text>
         </Column>
         <Column className="w-1/2" align="right">
-          <Text className="m-0 text-desktop-small leading-[18px] text-grey-stroke-strong">
+          <Text className="m-0 text-[12px] leading-[18px] text-[#22070b80]">
             Dropoff
           </Text>
         </Column>
@@ -59,12 +57,12 @@ export default function RideDetails({
       {(oldPickupTime || oldDropoffTime) && (
         <Row className="m-0 mt-1">
           <Column className="w-1/2" align="left">
-            <Text className="m-0 text-mobile-paragraph-2 leading-6 text-grey-text-weak [text-decoration:line-through]">
+            <Text className="m-0 text-[14px] leading-6 text-[#22070bb2] [text-decoration:line-through]">
               {oldPickupTime}
             </Text>
           </Column>
           <Column className="w-1/2" align="right">
-            <Text className="m-0 text-mobile-paragraph-2 leading-6 text-grey-text-weak [text-decoration:line-through]">
+            <Text className="m-0 text-[14px] leading-6 text-[#22070bb2] [text-decoration:line-through]">
               {oldDropoffTime}
             </Text>
           </Column>
@@ -73,12 +71,12 @@ export default function RideDetails({
 
       <Row className="m-0 mt-1">
         <Column className="w-1/2" align="left">
-          <Text className="m-0 text-mobile-paragraph-2 leading-5 text-grey-text-strong">
+          <Text className="m-0 text-[14px] leading-5 text-[#22070b]">
             {pickupLocation}
           </Text>
         </Column>
         <Column className="w-1/2" align="right">
-          <Text className="m-0 text-mobile-paragraph-2 leading-5 text-grey-text-strong">
+          <Text className="m-0 text-[14px] leading-5 text-[#22070b]">
             {destination}
           </Text>
         </Column>

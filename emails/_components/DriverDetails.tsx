@@ -16,7 +16,7 @@ export default function DriverDetails({
     <Section className="mb-4 rounded-[8px] border border-solid border-grey-off-state p-4">
       <Row className="m-0">
         <Column align="left">
-          <Text className="m-0 text-desktop-paragraph-2 leading-6 font-bold">
+          <Text className="m-0 text-[16px] leading-6 font-bold">
             Driver Information
           </Text>
         </Column>
@@ -24,7 +24,7 @@ export default function DriverDetails({
           <table cellPadding={0} cellSpacing={0} role="presentation">
             <tr>
               <td className="rounded-full bg-[#E4E4E4] px-3 py-1">
-                <Text className="m-0 text-desktop-small leading-4 text-grey-text-strong">
+                <Text className="m-0 text-[12px] leading-4 text-[#22070b]">
                   {driverDetails ? "Confirmed" : "Pending"}
                 </Text>
               </td>
@@ -41,12 +41,12 @@ export default function DriverDetails({
       ].map((row) => (
         <Row key={row.label} className="m-0 mt-4">
           <Column align="left">
-            <Text className="m-0 text-mobile-paragraph-2 leading-5 text-grey-text-weak">
+            <Text className="m-0 text-[14px] leading-5 text-[#22070bb2]">
               {row.label}
             </Text>
           </Column>
           <Column align="right">
-            <Text className="m-0 text-mobile-paragraph-2 leading-5">
+            <Text className="m-0 text-[14px] leading-5">
               {row.value ?? "--"}
             </Text>
           </Column>

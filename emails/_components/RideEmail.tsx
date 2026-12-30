@@ -45,7 +45,7 @@ export default function RideEmail({
         />
       </Head>
       <Tailwind>
-        <Heading as="h3" className="text-desktop-heading-4 leading-7">
+        <Heading as="h3" className="text-[20px] leading-7">
           {heading}
         </Heading>
         {children}
@@ -54,7 +54,7 @@ export default function RideEmail({
         <Row>
           <Column align="center" className={chatUrl ? "w-1/2 pr-4" : ""}>
             <Button
-              className="box-border w-full rounded-[4px] bg-brand-text px-5 py-3 text-center text-desktop-small leading-[19.6px] font-semibold text-white"
+              className="box-border w-full rounded-[4px] bg-[#183777] px-5 py-3 text-center text-[12px] leading-[19.6px] font-semibold text-white"
 
               href={rideUrl}
             >
@@ -64,7 +64,7 @@ export default function RideEmail({
           {chatUrl && (
             <Column align="center" className="w-1/2">
               <Button
-                className="box-border w-full rounded-[4px] border border-solid border-[#416EBC] bg-white px-5 py-3 text-center text-desktop-small leading-[19.6px] font-semibold text-brand-text"
+                className="box-border w-full rounded-[4px] border border-solid border-[#416EBC] bg-white px-5 py-3 text-center text-[12px] leading-[19.6px] font-semibold text-[#183777]"
 
                 href={chatUrl}
               >

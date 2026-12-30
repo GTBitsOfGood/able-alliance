@@ -33,25 +33,23 @@ export default function RideSeriesCancelledEmail({
         />
       </Head>
       <Tailwind>
-        <Heading as="h3" className="text-desktop-heading-4 leading-7">
+        <Heading as="h3" className="text-[20px] leading-7">
           {scheduleStopped
             ? `${name}, your recurring rides have been cancelled`
             : `${name}, ${count} assigned to you ${rides.length === 1 ? "has" : "have"} been cancelled`}
         </Heading>
-        <Text className="text-mobile-paragraph-2 leading-5">
+        <Text className="text-[14px] leading-5">
           {scheduleStopped
             ? `The recurring schedule has been stopped and the following ${count} ${rides.length === 1 ? "was" : "were"} cancelled.`
             : "A recurring ride series was cancelled. The following rides are no longer on your schedule."}
         </Text>
         {reason && (
-          <Text className="text-mobile-paragraph-2 leading-5">
-            Reason: {reason}
-          </Text>
+          <Text className="text-[14px] leading-5">Reason: {reason}</Text>
         )}
         {rides.map((ride, index) => (
           <RideDetails key={index} {...ride} />
         ))}
-        <Text className="text-mobile-paragraph-2 leading-5">
+        <Text className="text-[14px] leading-5">
           If you have any questions, please contact support.
         </Text>
         <EmailButton href={ridesUrl}>View your rides</EmailButton>

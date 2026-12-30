@@ -10,7 +10,7 @@ export default function RideCompletedEmail(props: RideEmailProps) {
       showDriver={false}
       chatUrl={undefined}
     >
-      <Text className="text-mobile-paragraph-2 leading-5">
+      <Text className="text-[14px] leading-5">
         Your ride is complete. We hope to see you again soon!
       </Text>
     </RideEmail>

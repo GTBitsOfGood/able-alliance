@@ -10,7 +10,7 @@ export default function RideAssignedEmail(props: RideEmailProps) {
       showDriver={false}
       chatUrl={undefined}
     >
-      <Text className="text-mobile-paragraph-2 leading-5">
+      <Text className="text-[14px] leading-5">
         Review the pickup and dropoff details for your assigned ride.
       </Text>
     </RideEmail>

@@ -13,11 +13,9 @@ export default function RideCancelledEmail({ reason, ...props }: Props) {
       chatUrl={undefined}
     >
       {reason && (
-        <Text className="text-mobile-paragraph-2 leading-5">
-          Reason: {reason}
-        </Text>
+        <Text className="text-[14px] leading-5">Reason: {reason}</Text>
       )}
-      <Text className="text-mobile-paragraph-2 leading-5">
+      <Text className="text-[14px] leading-5">
         If you have any questions, please contact support.
       </Text>
     </RideEmail>

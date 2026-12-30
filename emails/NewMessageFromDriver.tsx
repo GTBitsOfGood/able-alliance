@@ -45,13 +45,11 @@ export default function NewMessageFromDriverEmail({
         />
       </Head>
       <Tailwind>
-        <Heading as="h3" className="text-desktop-heading-4 leading-7">
+        <Heading as="h3" className="text-[20px] leading-7">
           There&apos;s a new message about your scheduled ride on {date} at{" "}
           {pickupTime}
         </Heading>
-        <Text className="m-0 text-mobile-paragraph-2 leading-7">
-          Chat History
-        </Text>
+        <Text className="m-0 text-[14px] leading-7">Chat History</Text>
         <Section className="mb-4 [border:1px_solid_#DEDADB]">
           <Row>
             <Column className="p-4">
@@ -67,7 +65,7 @@ export default function NewMessageFromDriverEmail({
                       <tr>
                         <td
                           align="center"
-                          className="p-1 text-desktop-small leading-4 [border:1px_solid_#DEDADB]"
+                          className="p-1 text-[12px] leading-4 [border:1px_solid_#DEDADB]"
                         >
                           D
                         </td>
@@ -95,8 +93,8 @@ export default function NewMessageFromDriverEmail({
                             >
                               <tbody>
                                 <tr>
-                                  <td className="bg-status-grey p-3">
-                                    <Text className="m-0 text-mobile-paragraph-2 leading-5">
+                                  <td className="bg-[#efeded] p-3">
+                                    <Text className="m-0 text-[14px] leading-5">
                                       {message}
                                     </Text>
                                   </td>
@@ -114,9 +112,7 @@ export default function NewMessageFromDriverEmail({
           </Row>
         </Section>
 
-        <Text className="m-0 text-mobile-paragraph-2 leading-7">
-          Ride Details
-        </Text>
+        <Text className="m-0 text-[14px] leading-7">Ride Details</Text>
         <RideDetails
           {...{ date, pickupTime, dropoffTime, pickupLocation, destination }}
         />

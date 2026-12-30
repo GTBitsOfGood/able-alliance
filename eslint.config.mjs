@@ -26,6 +26,14 @@ const eslintConfig = defineConfig([
       },
     },
   },
+  {
+    files: ["emails/**/*.tsx"],
+    rules: {
+      // Email Tailwind wrappers do not load the application's CSS theme.
+      "tailwindcss/enforces-canonical-classname": "off",
+      "tailwindcss/no-unnecessary-arbitrary-value": "off",
+    },
+  },
   globalIgnores([
     ".next/**",
     "out/**",
