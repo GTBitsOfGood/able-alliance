@@ -1,8 +1,11 @@
 "use client";
 
+import { ICON_SIZES } from "@/utils/iconSizes";
+
+import { CaretDownIcon, CheckIcon } from "@phosphor-icons/react";
+
 import { useState } from "react";
 import { DropdownMenu } from "radix-ui";
-import BogIcon from "@/components/BogIcon/BogIcon";
 
 export default function RideFilter({
   label,
@@ -43,7 +46,7 @@ export default function RideFilter({
             </span>
           )}
           {label}
-          <BogIcon name="chevron-down" size={20} />
+          <CaretDownIcon size={ICON_SIZES.control} aria-hidden="true" />
         </button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
@@ -86,7 +89,7 @@ export default function RideFilter({
             >
               <span className="flex size-[1.6rem] shrink-0 items-center justify-center rounded-[0.2rem] border border-grey-stroke-strong">
                 <DropdownMenu.ItemIndicator>
-                  <BogIcon name="check" size={14} />
+                  <CheckIcon size={ICON_SIZES.inline} aria-hidden="true" />
                 </DropdownMenu.ItemIndicator>
               </span>
               {option.label}

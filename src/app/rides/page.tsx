@@ -1,5 +1,9 @@
 "use client";
 
+import { ICON_SIZES } from "@/utils/iconSizes";
+
+import { CaretDownIcon, PlusIcon } from "@phosphor-icons/react";
+
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
 
 import { RouteStatus } from "@db/generated/enums";
@@ -11,7 +15,6 @@ import DatePicker from "@/components/DatePicker/DatePicker";
 import UpNextHeading from "./UpNextHeading";
 import Link from "next/link";
 import BogButton from "@/components/BogButton/BogButton";
-import BogIcon from "@/components/BogIcon/BogIcon";
 
 import { RideCard } from "./RideCard";
 import DriverRidesView from "./DriverRidesView";
@@ -277,7 +280,11 @@ export default function RidesPage() {
           hover:bg-[#0f2452] focus-visible:[outline:2px_solid_var(--color-brand-text)] focus-visible:outline-offset-[3px]
           [&_svg]:shrink-0"
       >
-        <BogIcon name="plus" size={20} color="currentColor" />
+        <PlusIcon
+          size={ICON_SIZES.control}
+          color="currentColor"
+          aria-hidden="true"
+        />
         Request new ride
       </Link>
       <DropdownMenu.Root>
@@ -287,7 +294,11 @@ export default function RidesPage() {
                         bg-brand-text! text-[2.4rem]! leading-none! text-white [border-left:0.1rem_solid_rgba(255,255,255,0.65)]"
             aria-label="More ride request options"
           >
-            <BogIcon name="chevron-down" size={20} color="currentColor" />
+            <CaretDownIcon
+              size={ICON_SIZES.control}
+              color="currentColor"
+              aria-hidden="true"
+            />
           </BogButton>
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>

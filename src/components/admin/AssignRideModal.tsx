@@ -1,5 +1,9 @@
 "use client";
 
+import { ICON_SIZES } from "@/utils/iconSizes";
+
+import { XIcon } from "@phosphor-icons/react";
+
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
 
 import { RouteStatus } from "@db/generated/enums";
@@ -9,7 +13,6 @@ import React, { useEffect, useMemo, useState } from "react";
 import BogModal from "@/components/BogModal/BogModal";
 import BogButton from "@/components/BogButton/BogButton";
 import BogDropdown from "@/components/BogDropdown/BogDropdown";
-import BogIcon from "@/components/BogIcon/BogIcon";
 import { formatEstDate, formatEstTime } from "@/utils/dateEst";
 
 import type { RouteEntry, DriverEntry, VehicleEntry } from "@/types/admin";
@@ -147,7 +150,7 @@ export default function AssignRideModal({
       contentProps={{
         className: "w-208! py-16! px-[2.88rem]! rounded-[0.8rem]! gap-8!",
       }}
-      closeButton={<BogIcon name="x" size={36} />}
+      closeButton={<XIcon size={ICON_SIZES.control} aria-hidden="true" />}
       title={
         <h3 className="text-[3.2rem] leading-16 text-grey-text-strong">
           {route.status === RouteStatus.Requested

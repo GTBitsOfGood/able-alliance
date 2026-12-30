@@ -1,5 +1,9 @@
 "use client";
 
+import { ICON_SIZES } from "@/utils/iconSizes";
+
+import { SignOutIcon } from "@phosphor-icons/react";
+
 import { hasUserType, userTypeLabel } from "@/utils/userTypes";
 import React, { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
@@ -697,22 +701,7 @@ export function ProfileView({
               bg-transparent px-[1.6rem] py-[0.8rem] font-paragraph text-[1.4rem] font-semibold text-status-red-text
               no-underline [transition:background_0.15s] hover:bg-status-red-fill"
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-              <polyline points="16 17 21 12 16 7" />
-              <line x1="21" y1="12" x2="9" y2="12" />
-            </svg>
+            <SignOutIcon size={ICON_SIZES.control} aria-hidden="true" />
             Log out
           </a>
         )}

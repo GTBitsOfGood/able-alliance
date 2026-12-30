@@ -1,6 +1,7 @@
+import { ICON_SIZES } from "@/utils/iconSizes";
+import { CheckIcon, XIcon } from "@phosphor-icons/react";
 import React from "react";
 import * as Checkbox from "@radix-ui/react-checkbox";
-import { Cross2Icon, CheckIcon } from "@radix-ui/react-icons";
 
 interface BogCheckboxProps extends React.ComponentProps<typeof Checkbox.Root> {
   /** The label text that appears to the right of the checkbox. */
@@ -59,9 +60,17 @@ const BogCheckbox = ({
       >
         <Checkbox.Indicator className="flex items-center justify-center text-white">
           {checked === "indeterminate" ? (
-            <Cross2Icon className="size-[18px]" />
+            <XIcon
+              size={ICON_SIZES.control}
+              className="shrink-0"
+              aria-hidden="true"
+            />
           ) : (
-            <CheckIcon className="size-[18px]" />
+            <CheckIcon
+              size={ICON_SIZES.inline}
+              className="shrink-0"
+              aria-hidden="true"
+            />
           )}
         </Checkbox.Indicator>
       </Checkbox.Root>

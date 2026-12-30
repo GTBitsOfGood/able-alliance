@@ -1,3 +1,4 @@
+import { ICON_SIZES } from "@/utils/iconSizes";
 import { InfoIcon, type Icon } from "@phosphor-icons/react";
 
 const tooltipTrigger =
@@ -48,7 +49,7 @@ export default function DashboardMetrics({
             }`}
           >
             <Icon
-              size={20}
+              size={ICON_SIZES.control}
               className="box-content block rounded-[0.6rem] bg-brand-fill p-[0.6rem] text-brand-text"
               aria-hidden="true"
             />
@@ -61,7 +62,7 @@ export default function DashboardMetrics({
                     tabIndex={0}
                     aria-label={info}
                   >
-                    <InfoIcon size={16} aria-hidden="true" />
+                    <InfoIcon size={ICON_SIZES.inline} aria-hidden="true" />
                     <span className={tooltip} role="tooltip">
                       {info}
                     </span>

@@ -1,8 +1,9 @@
+import { ICON_SIZES } from "@/utils/iconSizes";
+import { CheckIcon, InfoIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
 import * as React from "react";
 import { Badge, type BadgeProps } from "@radix-ui/themes";
 
 import { useResponsive } from "@/utils/design-system/hooks/useResponsive";
-import BogIcon from "@/components/BogIcon/BogIcon";
 import { getNumericalSizeFromBreakpoint } from "@/utils/design-system/breakpoints/breakpoints";
 
 export type BogChipState = "complete" | "failure" | "in-progress" | "in-review";
@@ -22,12 +23,6 @@ export interface BogChipProps extends Omit<
   children?: React.ReactNode;
   variant?: "solid" | "soft" | "surface" | "outline";
 }
-
-const iconPxBySize: Record<"1" | "2" | "3", number> = {
-  "1": 12,
-  "2": 16,
-  "3": 18,
-};
 
 const styles = {
   "radius-none": "",
@@ -112,25 +107,25 @@ export default function BogChip({
   const defaultStateChildren: Record<BogChipState, React.ReactNode> = {
     complete: (
       <div className={styles.contentContainer}>
-        <BogIcon name="check" size={iconPxBySize[responsiveSize]} />
+        <CheckIcon size={ICON_SIZES.inline} aria-hidden="true" />
         <span>Complete</span>
       </div>
     ),
     failure: (
       <div className={styles.contentContainer}>
-        <BogIcon name="x" size={iconPxBySize[responsiveSize]} />
+        <XIcon size={ICON_SIZES.inline} aria-hidden="true" />
         <span>Failure</span>
       </div>
     ),
     "in-progress": (
       <div className={styles.contentContainer}>
-        <BogIcon name="warning" size={iconPxBySize[responsiveSize]} />
+        <WarningIcon size={ICON_SIZES.inline} aria-hidden="true" />
         <span>In Progress</span>
       </div>
     ),
     "in-review": (
       <div className={styles.contentContainer}>
-        <BogIcon name="info" size={iconPxBySize[responsiveSize]} />
+        <InfoIcon size={ICON_SIZES.inline} aria-hidden="true" />
         <span>In Review</span>
       </div>
     ),

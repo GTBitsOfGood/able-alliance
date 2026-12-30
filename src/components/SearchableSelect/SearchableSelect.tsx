@@ -1,8 +1,10 @@
 "use client";
 
-import React, { useState, useRef, useEffect, useCallback } from "react";
+import { ICON_SIZES } from "@/utils/iconSizes";
 
-import BogIcon from "@/components/BogIcon/BogIcon";
+import { XIcon } from "@phosphor-icons/react";
+
+import React, { useState, useRef, useEffect, useCallback } from "react";
 
 export type SearchableSelectOption = { value: string; label: string };
 
@@ -148,7 +150,7 @@ export function SearchableSelect({
           onMouseDown={(e) => e.preventDefault()}
           onClick={handleClear}
         >
-          <BogIcon name="x" size={14} />
+          <XIcon size={ICON_SIZES.control} aria-hidden="true" />
         </button>
       )}
       {open && filtered.length > 0 && (

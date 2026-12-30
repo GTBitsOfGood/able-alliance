@@ -1,5 +1,16 @@
 "use client";
 
+import { ICON_SIZES } from "@/utils/iconSizes";
+
+import {
+  ArrowLeftIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
+  MapPinIcon,
+  WarningCircleIcon,
+  WarningIcon,
+} from "@phosphor-icons/react";
+
 import RecurrenceFields from "@/components/RecurrenceFields/RecurrenceFields";
 import BogSwitch from "@/components/BogSwitch/BogSwitch";
 import type {
@@ -40,25 +51,6 @@ import {
 import "mapbox-gl/dist/mapbox-gl.css";
 
 import type { Location } from "@db/generated/browser";
-
-function TripWindowErrorIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 20 20"
-      fill="none"
-      className={className}
-    >
-      <path
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="M8.257 3.099C9.022 1.739 10.979 1.739 11.743 3.099L17.323 13.019C18.073 14.353 17.11 15.999 15.581 15.999H4.42C2.89 15.999 1.927 14.353 2.677 13.019L8.257 3.099ZM11 13C11 13.2652 10.8946 13.5196 10.7071 13.7071C10.5196 13.8946 10.2652 14 10 14C9.73478 14 9.48043 13.8946 9.29289 13.7071C9.10536 13.5196 9 13.2652 9 13C9 12.7348 9.10536 12.4804 9.29289 12.2929C9.48043 12.1054 9.73478 12 10 12C10.2652 12 10.5196 12.1054 10.7071 12.2929C10.8946 12.4804 11 12.7348 11 13ZM10 5C9.73478 5 9.48043 5.10536 9.29289 5.29289C9.10536 5.48043 9 5.73478 9 6V9C9 9.26522 9.10536 9.51957 9.29289 9.70711C9.48043 9.89464 9.73478 10 10 10C10.2652 10 10.5196 9.89464 10.7071 9.70711C10.8946 9.51957 11 9.26522 11 9V6C11 5.73478 10.8946 5.48043 10.7071 5.29289C10.5196 5.10536 10.2652 5 10 5Z"
-        fill="currentColor"
-      />
-    </svg>
-  );
-}
 
 function isServiceDay(date: Date): boolean {
   const day = date.getDay();
@@ -890,27 +882,11 @@ export function RideForm({
             compact-form:text-[#bb2020]"
           role="alert"
         >
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 20 20"
-            fill="none"
+          <WarningCircleIcon
+            size={ICON_SIZES.control}
             className="shrink-0"
-          >
-            <circle
-              cx="10"
-              cy="10"
-              r="9"
-              stroke="currentColor"
-              strokeWidth="2"
-            />
-            <path
-              d="M10 6v5M10 13.5h.01"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-          </svg>
+            aria-hidden="true"
+          />
           Error: {error}
         </div>
       )}
@@ -919,7 +895,8 @@ export function RideForm({
           href={admin ? "/admin/rides" : "/rides"}
           className="inline-flex items-center gap-[0.4rem] self-start p-0 font-paragraph text-[1.4rem] leading-8 font-normal text-grey-text-strong no-underline hover:text-brand-text"
         >
-          ← Back to rides
+          <ArrowLeftIcon size={ICON_SIZES.control} aria-hidden="true" /> Back to
+          rides
         </Link>
 
         <h1 className="m-[0.2rem_0_1rem] font-heading text-[3.2rem] leading-16 text-grey-text-strong tablet-down:text-[3.2rem] tablet-down:leading-16">
@@ -962,18 +939,11 @@ export function RideForm({
                         disabled={!!editId || isCurrentMonthOrEarlier}
                         className={styles.calendarNav}
                       >
-                        <svg
-                          width="24"
-                          height="24"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                        >
-                          <path
-                            d="M15 18L9 12L15 6"
-                            stroke="#5B9BD5"
-                            strokeWidth="2"
-                          />
-                        </svg>
+                        <CaretLeftIcon
+                          size={ICON_SIZES.control}
+                          color="#5B9BD5"
+                          aria-hidden="true"
+                        />
                       </button>
                       <div className="flex flex-row items-center gap-[0.4rem]">
                         <span className="font-paragraph text-[1.4rem] leading-8 font-bold text-grey-text-strong compact-form:text-[1.8rem] compact-form:leading-[2.4rem]">
@@ -990,18 +960,11 @@ export function RideForm({
                         onClick={nextMonth}
                         className={styles.calendarNav}
                       >
-                        <svg
-                          width="24"
-                          height="24"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                        >
-                          <path
-                            d="M9 18L15 12L9 6"
-                            stroke="#5B9BD5"
-                            strokeWidth="2"
-                          />
-                        </svg>
+                        <CaretRightIcon
+                          size={ICON_SIZES.control}
+                          color="#5B9BD5"
+                          aria-hidden="true"
+                        />
                       </button>
                     </div>
                     <div className="flex w-full flex-col gap-[0.4rem]">
@@ -1095,7 +1058,10 @@ export function RideForm({
                           className="static! w-full"
                         />
                         {tripWindowErrorField === "from" && (
-                          <TripWindowErrorIcon
+                          <WarningIcon
+                            size={ICON_SIZES.control}
+                            weight="fill"
+                            aria-hidden="true"
                             className={styles.tripWindowErrorIcon}
                           />
                         )}
@@ -1123,7 +1089,10 @@ export function RideForm({
                           className="static! w-full"
                         />
                         {tripWindowErrorField === "to" && (
-                          <TripWindowErrorIcon
+                          <WarningIcon
+                            size={ICON_SIZES.control}
+                            weight="fill"
+                            aria-hidden="true"
                             className={styles.tripWindowErrorIcon}
                           />
                         )}
@@ -1192,24 +1161,12 @@ export function RideForm({
                     be picked up at.
                   </p>
                   <div className={styles.locationCell}>
-                    <svg
-                      width="16"
-                      height="20"
-                      viewBox="0 0 16 20"
-                      fill="none"
-                      className="h-8 w-[1.6rem] shrink-0 text-status-red-text"
-                    >
-                      <path
-                        d="M8 0C3.58 0 0 3.58 0 8c0 5.25 8 12 8 12s8-6.75 8-12c0-4.42-3.58-8-8-8Z"
-                        className="fill-[currentColor]"
-                      />
-                      <circle
-                        cx="8"
-                        cy="8"
-                        r="3"
-                        className="fill-solid-bg-base"
-                      />
-                    </svg>
+                    <MapPinIcon
+                      size={ICON_SIZES.control}
+                      weight="fill"
+                      className="shrink-0 text-status-red-text"
+                      aria-hidden="true"
+                    />
                     <SearchableSelect
                       id="pickup-location"
                       aria-label="Pickup location"
@@ -1236,24 +1193,12 @@ export function RideForm({
                     be dropped off at.
                   </p>
                   <div className={styles.locationCell}>
-                    <svg
-                      width="16"
-                      height="20"
-                      viewBox="0 0 16 20"
-                      fill="none"
-                      className="h-8 w-[1.6rem] shrink-0 text-status-green-text"
-                    >
-                      <path
-                        d="M8 0C3.58 0 0 3.58 0 8c0 5.25 8 12 8 12s8-6.75 8-12c0-4.42-3.58-8-8-8Z"
-                        className="fill-[currentColor]"
-                      />
-                      <circle
-                        cx="8"
-                        cy="8"
-                        r="3"
-                        className="fill-solid-bg-base"
-                      />
-                    </svg>
+                    <MapPinIcon
+                      size={ICON_SIZES.control}
+                      weight="fill"
+                      className="shrink-0 text-status-green-text"
+                      aria-hidden="true"
+                    />
                     <SearchableSelect
                       id="dropoff-location"
                       aria-label="Dropoff location"

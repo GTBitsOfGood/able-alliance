@@ -1,10 +1,13 @@
 "use client";
 
+import { ICON_SIZES } from "@/utils/iconSizes";
+
+import { ListIcon, XIcon } from "@phosphor-icons/react";
+
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
-import Image from "next/image";
 
 export default function AppNavbar() {
   const pathname = usePathname();
@@ -143,9 +146,9 @@ export default function AppNavbar() {
               onClick={() => setMenuOpen((open) => !open)}
             >
               {menuOpen ? (
-                <Image src="/icons/x.svg" alt="" width={22} height={22} />
+                <XIcon size={ICON_SIZES.control} aria-hidden="true" />
               ) : (
-                <Image src="/icons/menu.svg" alt="" width={24} height={20} />
+                <ListIcon size={ICON_SIZES.control} aria-hidden="true" />
               )}
             </button>
           </div>

@@ -1,8 +1,9 @@
+import { ICON_SIZES } from "@/utils/iconSizes";
+import { XIcon } from "@phosphor-icons/react";
 import React, { ReactElement, Dispatch, SetStateAction, useState } from "react";
 
 import { Dialog } from "radix-ui";
 import BogButton from "@/components/BogButton/BogButton";
-import BogIcon from "@/components/BogIcon/BogIcon";
 import { useResponsive } from "@/utils/design-system/hooks/useResponsive";
 import { getSizeFromBreakpoint } from "@/utils/design-system/breakpoints/breakpoints";
 
@@ -47,7 +48,9 @@ interface BogModalProps extends React.ComponentProps<typeof Dialog.Root> {
   children?: React.ReactNode;
 }
 
-const defaultCloseButton = <BogIcon name="x" size="auto" />;
+const defaultCloseButton = (
+  <XIcon size={ICON_SIZES.control} aria-hidden="true" />
+);
 
 const defaultTrigger = <BogButton>Click me!</BogButton>;
 

@@ -1,9 +1,12 @@
 "use client";
 
+import { ICON_SIZES } from "@/utils/iconSizes";
+
+import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
+
 import { addDays, format, startOfWeek } from "date-fns";
 
 import DatePicker from "@/components/DatePicker/DatePicker";
-import BogIcon from "@/components/BogIcon/BogIcon";
 import { estDateKey, parseCalendarDate } from "@/utils/dateEst";
 import type { RouteEntry } from "@/types/admin";
 
@@ -58,7 +61,7 @@ export default function ScheduleDateNavigation({
             )
           }
         >
-          <BogIcon name="chevron-left" size={20} />
+          <CaretLeftIcon size={ICON_SIZES.control} aria-hidden="true" />
         </button>
         <div className="flex min-w-0 flex-1 overflow-x-auto">
           {week.map((day) => {
@@ -102,7 +105,7 @@ export default function ScheduleDateNavigation({
             )
           }
         >
-          <BogIcon name="chevron-right" size={20} />
+          <CaretRightIcon size={ICON_SIZES.control} aria-hidden="true" />
         </button>
       </nav>
     </>

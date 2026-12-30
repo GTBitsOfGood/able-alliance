@@ -1,5 +1,7 @@
 "use client";
 
+import { ICON_SIZES } from "@/utils/iconSizes";
+
 import { CalendarBlankIcon, WarningCircleIcon } from "@phosphor-icons/react";
 
 import PickupDemandHeatmap from "@/components/admin/PickupDemandHeatmap";
@@ -134,7 +136,7 @@ export default function DashboardPage() {
       ) : (
         <section className="grid justify-items-center gap-[0.8rem] rounded-[0.6rem] border border-grey-stroke-weak bg-solid-bg-base px-[1.6rem] py-16 text-center max-tablet:py-[1.6rem]">
           <CalendarBlankIcon
-            size={28}
+            size={ICON_SIZES.illustration}
             className="text-brand-text"
             aria-hidden="true"
           />

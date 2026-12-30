@@ -1,5 +1,9 @@
 "use client";
 
+import { ICON_SIZES } from "@/utils/iconSizes";
+
+import { CaretRightIcon, ChatsCircleIcon } from "@phosphor-icons/react";
+
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
 
 import DriverDelayButton from "@/components/DelayRideModal/DriverDelayButton";
@@ -20,7 +24,6 @@ import React from "react";
 import { withDelay } from "@/utils/dateEst";
 import { useWindowSize } from "react-use";
 import Link from "next/link";
-import BogIcon from "@/components/BogIcon/BogIcon";
 
 import type {
   DriverRouteResponse,
@@ -237,7 +240,7 @@ export function RideCard({
                 className="flex flex-row gap-2 font-paragraph text-mobile-paragraph-1 font-normal tracking-normal whitespace-nowrap text-brand-text tablet:text-desktop-paragraph-1"
               >
                 View details
-                <BogIcon name="chevron-right" size={20} />
+                <CaretRightIcon size={ICON_SIZES.control} aria-hidden="true" />
               </Link>
             ) : null}
           </div>
@@ -259,7 +262,7 @@ export function RideCard({
               href={`${href}?chat=1`}
               className="box-border flex min-h-20 w-full min-w-0 items-center justify-center gap-[0.8rem] rounded-[0.4rem] border-none bg-brand-text p-[1.2rem] text-center text-[1.8rem] leading-[2.4rem] font-semibold whitespace-normal text-white no-underline not-disabled:hover:bg-brand-accent focus-visible:[outline:2px_solid_var(--color-brand-accent)] focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-45 tablet-down:h-[4.4rem] tablet-down:text-[1.6rem] tablet-down:leading-8"
             >
-              <BogIcon name="chats" size={18} />
+              <ChatsCircleIcon size={ICON_SIZES.control} aria-hidden="true" />
               View chat
             </Link>
           ) : (
@@ -268,7 +271,7 @@ export function RideCard({
               disabled
               className="box-border flex min-h-20 w-full min-w-0 items-center justify-center gap-[0.8rem] rounded-[0.4rem] border-none bg-brand-text p-[1.2rem] text-center text-[1.8rem] leading-[2.4rem] font-semibold whitespace-normal text-white no-underline not-disabled:hover:bg-brand-accent focus-visible:[outline:2px_solid_var(--color-brand-accent)] focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-45"
             >
-              <BogIcon name="chats" size={18} />
+              <ChatsCircleIcon size={ICON_SIZES.control} aria-hidden="true" />
               View chat
             </button>
           )}
@@ -394,7 +397,11 @@ export function RideCard({
                 tablet-down:leading-8"
             >
               View details
-              <BogIcon name="chevron-right" size={20} className="inline-flex" />
+              <CaretRightIcon
+                size={ICON_SIZES.control}
+                className="inline-flex"
+                aria-hidden="true"
+              />
             </Link>
           ) : null}
         </div>
@@ -420,7 +427,7 @@ export function RideCard({
             href={`${href}?chat=1`}
             className={`${studentAction} gap-[0.8rem] bg-brand-text font-semibold text-white no-underline not-disabled:hover:bg-brand-accent disabled:cursor-not-allowed disabled:opacity-45`}
           >
-            <BogIcon name="chats" size={18} />
+            <ChatsCircleIcon size={ICON_SIZES.control} aria-hidden="true" />
             View chat
           </Link>
         ) : (
@@ -430,7 +437,7 @@ export function RideCard({
             disabled
             title={chatDisabledReason}
           >
-            <BogIcon name="chats" size={18} />
+            <ChatsCircleIcon size={ICON_SIZES.control} aria-hidden="true" />
             View chat
           </button>
         )}

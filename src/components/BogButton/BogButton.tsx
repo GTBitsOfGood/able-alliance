@@ -3,7 +3,6 @@ import type { IconProps } from "@/utils/design-system/types/types";
 
 import { useResponsive } from "@/utils/design-system/hooks/useResponsive";
 import { getSizeFromBreakpoint } from "@/utils/design-system/breakpoints/breakpoints";
-import BogIcon from "@/components/BogIcon/BogIcon";
 
 interface BogButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** The type of the button. Values are "primary", "secondary", or "tertiary" */
@@ -54,13 +53,9 @@ export default function BogButton({
       {...props}
     >
       <div className="flex h-fit items-center justify-center gap-[0.4rem]">
-        {iconProps && iconProps.position === "left" && (
-          <BogIcon {...iconProps.iconProps} />
-        )}
+        {iconProps && iconProps.position === "left" && iconProps.icon}
         {children}
-        {iconProps && iconProps.position === "right" && (
-          <BogIcon {...iconProps.iconProps} />
-        )}
+        {iconProps && iconProps.position === "right" && iconProps.icon}
       </div>
     </button>
   );

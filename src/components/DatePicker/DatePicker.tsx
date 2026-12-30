@@ -1,5 +1,13 @@
 "use client";
 
+import { ICON_SIZES } from "@/utils/iconSizes";
+
+import {
+  CalendarDotsIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
+} from "@phosphor-icons/react";
+
 import { useState } from "react";
 import { Popover } from "radix-ui";
 import {
@@ -13,7 +21,6 @@ import {
   format,
 } from "date-fns";
 
-import BogIcon from "@/components/BogIcon/BogIcon";
 import DatePickerModal, {
   type DatePickerMode,
 } from "@/components/DatePickerModal/DatePickerModal";
@@ -168,10 +175,10 @@ export default function DatePicker({
           }
           onClick={() => changePeriod(-1)}
         >
-          <BogIcon
-            name="chevron-left"
-            size={32}
+          <CaretLeftIcon
+            size={ICON_SIZES.control}
             className="group-disabled:opacity-15"
+            aria-hidden="true"
           />
         </button>
       )}
@@ -199,7 +206,11 @@ export default function DatePicker({
             {appearance === "date" ? (
               <>
                 <span>{format(selectedDay, "MM/dd/yy")}</span>
-                <BogIcon name="calendar" size={18} weight="regular" />
+                <CalendarDotsIcon
+                  size={ICON_SIZES.control}
+                  weight="regular"
+                  aria-hidden="true"
+                />
               </>
             ) : (
               <>
@@ -255,10 +266,10 @@ export default function DatePicker({
           }
           onClick={() => changePeriod(1)}
         >
-          <BogIcon
-            name="chevron-right"
-            size={32}
+          <CaretRightIcon
+            size={ICON_SIZES.control}
             className="group-disabled:opacity-15"
+            aria-hidden="true"
           />
         </button>
       )}

@@ -1,5 +1,15 @@
 "use client";
 
+import { ICON_SIZES } from "@/utils/iconSizes";
+
+import {
+  ArrowClockwiseIcon,
+  CaretDownIcon,
+  CopyIcon,
+  PlusIcon,
+  WarningIcon,
+} from "@phosphor-icons/react";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { UserType } from "@db/generated/enums";
 import { useRouter } from "next/navigation";
@@ -11,14 +21,9 @@ import { TimeInput } from "@/components/TimeInput/TimeInput";
 import BogButton from "@/components/BogButton/BogButton";
 import BogDropdown from "@/components/BogDropdown/BogDropdown";
 import DatePicker from "@/components/DatePicker/DatePicker";
-import BogIcon from "@/components/BogIcon/BogIcon";
 import ConfirmActionModal from "@/components/ConfirmActionModal/ConfirmActionModal";
 import WeekCalendar from "@/components/admin/WeekCalendar";
-import {
-  ArrowClockwiseIcon,
-  WarningIcon,
-  CopyIcon,
-} from "@phosphor-icons/react";
+
 import { estDateKey, parseCalendarDate } from "@/utils/dateEst";
 import {
   copyShift,
@@ -377,13 +382,14 @@ export default function ShiftsPage() {
                     kind === "partial" ? "text-status-amber-icon" : undefined
                   }
                   weight="fill"
-                  size={18}
+                  size={ICON_SIZES.control}
                   aria-hidden="true"
                 />
                 {label}
-                <BogIcon
-                  name={expanded === kind ? "chevron-up" : "chevron-down"}
-                  size={14}
+                <CaretDownIcon
+                  size={ICON_SIZES.control}
+                  className={expanded === kind ? "rotate-180" : undefined}
+                  aria-hidden="true"
                 />
               </button>
             ))}
@@ -447,7 +453,7 @@ export default function ShiftsPage() {
             setCopyOpen(true);
           }}
         >
-          <CopyIcon size={18} />
+          <CopyIcon size={ICON_SIZES.control} aria-hidden="true" />
           <span className="[@container(max-width:98rem)]:hidden">
             Copy previous week
           </span>
@@ -459,7 +465,7 @@ export default function ShiftsPage() {
           }
           onClick={() => edit()}
         >
-          <BogIcon name="plus" size={18} /> Add shift
+          <PlusIcon size={ICON_SIZES.control} aria-hidden="true" /> Add shift
         </button>
         <button
           className="inline-flex min-h-[4.4rem] min-w-[3.6rem] shrink-0 cursor-pointer items-center justify-center rounded-[0.4rem] border-none bg-transparent p-[0.6rem] text-desktop-heading-4 enabled:hover:bg-grey-fill-weak [@container(max-width:98rem)]:px-[0.8rem]"
@@ -470,7 +476,7 @@ export default function ShiftsPage() {
             void load();
           }}
         >
-          <ArrowClockwiseIcon size={20} />
+          <ArrowClockwiseIcon size={ICON_SIZES.control} aria-hidden="true" />
         </button>
       </div>
 

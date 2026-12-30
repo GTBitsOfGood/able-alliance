@@ -1,5 +1,9 @@
 "use client";
 
+import { ICON_SIZES } from "@/utils/iconSizes";
+
+import { ArrowLeftIcon, ChatsCircleIcon } from "@phosphor-icons/react";
+
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
 
 import { RouteStatus } from "@db/generated/enums";
@@ -26,7 +30,6 @@ import {
   type LineStringGeometry,
 } from "@/utils/mapbox";
 import "mapbox-gl/dist/mapbox-gl.css";
-import BogIcon from "@/components/BogIcon/BogIcon";
 import BogButton from "@/components/BogButton/BogButton";
 import ConfirmActionModal from "@/components/ConfirmActionModal/ConfirmActionModal";
 import CancelScopeOptions, {
@@ -1075,7 +1078,7 @@ export default function RideDetailPage({
               href="/rides"
               className="flex items-center gap-2 px-0 py-2 font-medium text-grey-text-strong no-underline hover:opacity-80 tablet-down:gap-[0.4rem] tablet-down:text-[1.6rem] tablet-down:leading-8 tablet-down:font-normal"
             >
-              <BogIcon name="arrow-left" size={20} />
+              <ArrowLeftIcon size={ICON_SIZES.control} aria-hidden="true" />
               <span>Back to rides</span>
             </Link>
           </header>
@@ -1173,7 +1176,10 @@ export default function RideDetailPage({
                   className="box-border flex h-20 w-full cursor-pointer items-center justify-center gap-[0.8rem] rounded-[0.4rem] border-none bg-brand-text p-[1.2rem] font-paragraph text-[1.8rem] font-semibold text-white [transition:background_0.15s] focus:outline-none enabled:hover:bg-brand-accent disabled:cursor-not-allowed disabled:opacity-45 tablet-down:text-[1.6rem] tablet-down:leading-8"
                   onClick={() => setShowChatModal(true)}
                 >
-                  <BogIcon name="chats" size={18} />
+                  <ChatsCircleIcon
+                    size={ICON_SIZES.control}
+                    aria-hidden="true"
+                  />
                   <span>View chat</span>
                 </button>
               </div>
@@ -1266,7 +1272,7 @@ export default function RideDetailPage({
             href="/rides"
             className="flex items-center gap-2 px-0 py-2 font-medium text-grey-text-strong no-underline hover:opacity-80 tablet-down:gap-[0.4rem] tablet-down:text-[1.6rem] tablet-down:leading-8 tablet-down:font-normal"
           >
-            <BogIcon name="arrow-left" size={20} />
+            <ArrowLeftIcon size={ICON_SIZES.control} aria-hidden="true" />
             <span>Back to rides</span>
           </Link>
         </header>
@@ -1437,7 +1443,7 @@ export default function RideDetailPage({
               title={studentChatDisabledReason}
               onClick={() => setShowChatModal(true)}
             >
-              <BogIcon name="chats" size={18} />
+              <ChatsCircleIcon size={ICON_SIZES.control} aria-hidden="true" />
               <span>View chat</span>
             </button>
 

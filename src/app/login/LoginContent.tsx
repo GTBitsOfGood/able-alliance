@@ -1,5 +1,9 @@
 "use client";
 
+import { ICON_SIZES } from "@/utils/iconSizes";
+
+import { WarningCircleIcon } from "@phosphor-icons/react";
+
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import Link from "next/link";
@@ -34,23 +38,11 @@ function LoginForm() {
             font-semibold text-[#bb2020]"
           role="alert"
         >
-          <svg
-            className="size-8 shrink-0 text-[#bb2020]"
-            xmlns="http://www.w3.org/2000/svg"
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+          <WarningCircleIcon
+            size={ICON_SIZES.control}
+            className="shrink-0 text-[#bb2020]"
             aria-hidden="true"
-          >
-            <circle cx="12" cy="12" r="10" />
-            <line x1="12" y1="8" x2="12" y2="12" />
-            <line x1="12" y1="16" x2="12.01" y2="16" />
-          </svg>
+          />
           <span>
             <strong>Error:</strong>{" "}
             {ERROR_MESSAGES[error] ?? "An error occurred during login."}

@@ -1,5 +1,7 @@
 "use client";
 
+import { ICON_SIZES } from "@/utils/iconSizes";
+
 import { useState, type CSSProperties } from "react";
 import {
   CarIcon,
@@ -299,7 +301,11 @@ export default function DashboardBreakdown({
         </div>
       ) : (
         <section className="grid justify-items-center gap-[0.8rem] rounded-[0.6rem] border border-grey-stroke-weak bg-solid-bg-base px-[1.6rem] py-16 text-center max-tablet:py-[1.6rem]">
-          <Icon size={28} className="text-brand-text" aria-hidden="true" />
+          <Icon
+            size={ICON_SIZES.illustration}
+            className="text-brand-text"
+            aria-hidden="true"
+          />
           <h2 className="font-heading text-mobile-heading-3 desktop:text-desktop-heading-3">
             No {plural} to show
           </h2>

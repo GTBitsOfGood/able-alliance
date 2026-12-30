@@ -1,7 +1,13 @@
+import { ICON_SIZES } from "@/utils/iconSizes";
+import {
+  CaretDownIcon,
+  CaretUpIcon,
+  MagnifyingGlassIcon,
+  XIcon,
+} from "@phosphor-icons/react";
 import React, { useState, useRef } from "react";
 import { DropdownMenu } from "radix-ui";
 
-import BogIcon from "@/components/BogIcon/BogIcon";
 import BogCheckbox from "@/components/BogCheckbox/BogCheckbox";
 import BogRadioItem from "@/components/BogRadioItem/BogRadioItem";
 import BogRadioGroup from "@/components/BogRadioGroup/BogRadioGroup";
@@ -250,10 +256,14 @@ export default function BogDropdown({
               <div className="flex shrink-0 flex-row gap-2">
                 {hasValues() && (
                   <span onClick={handleClear} role="button">
-                    <BogIcon name="x" size={14} />
+                    <XIcon size={ICON_SIZES.control} aria-hidden="true" />
                   </span>
                 )}
-                <BogIcon name="search" size={16} className={styles.icon} />
+                <MagnifyingGlassIcon
+                  size={ICON_SIZES.inline}
+                  className={styles.icon}
+                  aria-hidden="true"
+                />
               </div>
             </>
           ) : (
@@ -274,20 +284,20 @@ export default function BogDropdown({
                     role="button"
                     aria-label="Clear selection"
                   >
-                    <BogIcon name="x" size={14} />
+                    <XIcon size={ICON_SIZES.control} aria-hidden="true" />
                   </span>
                 )}
                 {isOpen ? (
-                  <BogIcon
-                    name="chevron-up"
-                    size={16}
+                  <CaretUpIcon
+                    size={ICON_SIZES.control}
                     className={styles.icon}
+                    aria-hidden="true"
                   />
                 ) : (
-                  <BogIcon
-                    name="chevron-down"
-                    size={16}
+                  <CaretDownIcon
+                    size={ICON_SIZES.control}
                     className={styles.icon}
+                    aria-hidden="true"
                   />
                 )}
               </div>

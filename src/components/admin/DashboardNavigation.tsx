@@ -1,5 +1,7 @@
 "use client";
 
+import { ICON_SIZES } from "@/utils/iconSizes";
+
 import Link from "next/link";
 import { useRouter, useSelectedLayoutSegment } from "next/navigation";
 import { format } from "date-fns";
@@ -107,7 +109,7 @@ export default function DashboardNavigation() {
               scroll={false}
             >
               <span className="inline-flex shrink-0">
-                <Icon size={20} aria-hidden="true" />
+                <Icon size={ICON_SIZES.control} aria-hidden="true" />
               </span>
               {dashboardSections[key]}
             </Link>

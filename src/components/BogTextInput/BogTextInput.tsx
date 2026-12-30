@@ -1,6 +1,5 @@
 import React, { useId } from "react";
 import type { IconProps } from "@/utils/design-system/types/types";
-import BogIcon from "@/components/BogIcon/BogIcon";
 
 interface BogTextInputProps {
   id?: string;
@@ -100,7 +99,7 @@ export default function BogTextInput({
             }`}
             onClick={iconProps.onClick}
           >
-            <BogIcon {...iconProps.iconProps} />
+            {iconProps.icon}
           </div>
         )}
       </div>

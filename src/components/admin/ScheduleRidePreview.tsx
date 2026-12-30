@@ -1,5 +1,7 @@
 "use client";
 
+import { ICON_SIZES } from "@/utils/iconSizes";
+
 import Link from "next/link";
 import {
   createContext,
@@ -128,7 +130,7 @@ export default function ScheduleRidePreview({
               className="cursor-pointer p-[0.4rem] text-grey-text-weak"
               aria-label="Close ride preview"
             >
-              <XIcon size={18} />
+              <XIcon size={ICON_SIZES.control} aria-hidden="true" />
             </Popover.Close>
           </div>
           {ride.changeRequest ? (

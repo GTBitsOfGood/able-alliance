@@ -1,3 +1,5 @@
+import { ICON_SIZES } from "@/utils/iconSizes";
+import { TrashIcon } from "@phosphor-icons/react";
 import React, {
   Dispatch,
   ReactElement,
@@ -7,7 +9,6 @@ import React, {
   useState,
 } from "react";
 import { Popover } from "radix-ui";
-import BogIcon from "@/components/BogIcon/BogIcon";
 
 interface OpenState {
   /** Whether the popover is open or not */
@@ -96,7 +97,7 @@ export default function BogPopover({
   };
 
   const closeButton = closeProps?.closebutton || (
-    <BogIcon name="trash" size="24" />
+    <TrashIcon size={ICON_SIZES.control} aria-hidden="true" />
   );
 
   const finalContentProps = contentProps || { side: "top" };

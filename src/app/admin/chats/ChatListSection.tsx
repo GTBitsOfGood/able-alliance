@@ -1,5 +1,9 @@
 "use client";
 
+import { ICON_SIZES } from "@/utils/iconSizes";
+
+import { MagnifyingGlassIcon } from "@phosphor-icons/react";
+
 import BogTextInput from "@/components/BogTextInput/BogTextInput";
 import type { AdminChatSummaryResponse } from "@/types/api";
 
@@ -80,7 +84,12 @@ export default function ChatListSection({
             [&_input:focus-visible]:[outline:0.2rem_solid_var(--color-brand-text)] [&_input:focus-visible]:outline-offset-2"
           iconProps={{
             position: "right",
-            iconProps: { name: "search", size: 16 },
+            icon: (
+              <MagnifyingGlassIcon
+                size={ICON_SIZES.inline}
+                aria-hidden="true"
+              />
+            ),
           }}
         />
       </label>

@@ -1,8 +1,11 @@
 "use client";
 
+import { ICON_SIZES } from "@/utils/iconSizes";
+
+import { ArrowLeftIcon } from "@phosphor-icons/react";
+
 import React, { useEffect, useState } from "react";
 import BogButton from "@/components/BogButton/BogButton";
-import BogIcon from "@/components/BogIcon/BogIcon";
 import BogTextInput from "@/components/BogTextInput/BogTextInput";
 import BogDropdown from "@/components/BogDropdown/BogDropdown";
 import { ProfileRidesTab } from "@/app/profile/ProfileRidesTab";
@@ -142,7 +145,7 @@ export default function VehicleDetailsPanel({
             className="flex items-center gap-2 hover:cursor-pointer"
             onClick={onBack}
           >
-            <BogIcon name="arrow-left" size={20} />
+            <ArrowLeftIcon size={ICON_SIZES.control} aria-hidden="true" />
           </button>
           <h1>Vehicle Details</h1>
         </div>

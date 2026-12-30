@@ -1,9 +1,12 @@
 "use client";
 
+import { ICON_SIZES } from "@/utils/iconSizes";
+
+import { XIcon } from "@phosphor-icons/react";
+
 import React from "react";
 import BogModal from "@/components/BogModal/BogModal";
 import BogButton from "@/components/BogButton/BogButton";
-import BogIcon from "@/components/BogIcon/BogIcon";
 
 type ConfirmActionModalProps = {
   open: boolean;
@@ -75,7 +78,7 @@ export default function ConfirmActionModal({
         className:
           "w-240! py-[4.8rem]! px-[2.88rem]! rounded-[0.8rem]! gap-8! shadow-[0_0.72rem_3.012rem_-0.24rem_rgba(0,0,0,0.16)]!",
       }}
-      closeButton={<BogIcon name="x" size={36} />}
+      closeButton={<XIcon size={ICON_SIZES.control} aria-hidden="true" />}
       title={
         <h3 className="text-[3.2rem] leading-16 text-grey-text-strong">
           {title}

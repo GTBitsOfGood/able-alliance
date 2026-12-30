@@ -1,10 +1,12 @@
 "use client";
 
+import { ICON_SIZES } from "@/utils/iconSizes";
+
+import { CheckIcon, UserSwitchIcon } from "@phosphor-icons/react";
+
 import { useRef, useState } from "react";
-import Image from "next/image";
 import { useSession } from "next-auth/react";
 import { DropdownMenu } from "radix-ui";
-import { CheckIcon } from "@radix-ui/react-icons";
 import { userTypeHome, userTypeLabel } from "@/utils/userTypes";
 import type { UserType } from "@db/generated/enums";
 
@@ -47,7 +49,7 @@ export default function RoleSwitcher() {
     >
       <DropdownMenu.Root>
         <DropdownMenu.Trigger
-          className="group relative block size-[6.4rem] cursor-pointer rounded-full border-none bg-transparent p-0
+          className="group relative block size-[6.4rem] cursor-pointer rounded-full border border-grey-stroke-weak bg-solid-bg-base p-0 shadow-md
             after:pointer-events-none after:absolute after:inset-0 after:rounded-full after:[content:'']
             focus-visible:[outline:2px_solid_var(--color-brand-text)] focus-visible:outline-offset-4 disabled:cursor-wait
             disabled:opacity-60 [&:focus-visible::after]:bg-grey-fill-weak [&:hover::after]:bg-grey-fill-weak"
@@ -55,12 +57,10 @@ export default function RoleSwitcher() {
           aria-label={`Switch role, currently ${userTypeLabel(activeType)}`}
           aria-busy={switching}
         >
-          <Image
-            className="pointer-events-none absolute top-[-2px] left-[-6px] max-w-none"
-            src="/icons/role-switcher.svg"
-            alt=""
-            width={76}
-            height={76}
+          <UserSwitchIcon
+            size={ICON_SIZES.illustration}
+            className="pointer-events-none mx-auto text-brand-text"
+            aria-hidden="true"
           />
           <span
             className="pointer-events-none invisible absolute bottom-[calc(100%+1.1rem)] left-1/2 transform-[translateX(-50%)] rounded-[0.4rem]
@@ -98,7 +98,7 @@ export default function RoleSwitcher() {
                 >
                   <span className="flex w-[2.4rem] shrink-0 items-center justify-center">
                     <DropdownMenu.ItemIndicator asChild>
-                      <CheckIcon aria-hidden="true" width={24} height={24} />
+                      <CheckIcon size={ICON_SIZES.inline} aria-hidden="true" />
                     </DropdownMenu.ItemIndicator>
                   </span>
                   <span>{userTypeLabel(role)}</span>

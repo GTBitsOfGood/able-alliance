@@ -1,5 +1,9 @@
 "use client";
 
+import { ICON_SIZES } from "@/utils/iconSizes";
+
+import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
+
 import { useEffect, useRef, useState } from "react";
 import {
   addDays,
@@ -15,8 +19,6 @@ import {
   startOfWeek,
 } from "date-fns";
 import { Popover } from "radix-ui";
-
-import BogIcon from "@/components/BogIcon/BogIcon";
 
 export type DatePickerMode = "week" | "date" | "month" | "year";
 
@@ -164,7 +166,7 @@ export default function DatePickerModal({
                 setVisibleDate(addMonths(startOfMonth(visibleDate), -1))
               }
             >
-              <BogIcon name="chevron-left" size={24} />
+              <CaretLeftIcon size={ICON_SIZES.control} aria-hidden="true" />
             </button>
             <strong
               className="text-desktop-paragraph-1 font-bold"
@@ -183,7 +185,7 @@ export default function DatePickerModal({
                 setVisibleDate(addMonths(startOfMonth(visibleDate), 1))
               }
             >
-              <BogIcon name="chevron-right" size={24} />
+              <CaretRightIcon size={ICON_SIZES.control} aria-hidden="true" />
             </button>
           </div>
           <table
@@ -278,7 +280,7 @@ export default function DatePickerModal({
               className={periodArrow}
               onClick={() => setVisibleDate(addYears(visibleDate, -1))}
             >
-              <BogIcon name="chevron-left" size={20} />
+              <CaretLeftIcon size={ICON_SIZES.control} aria-hidden="true" />
             </button>
             <strong className="text-desktop-heading-4" aria-live="polite">
               {year}
@@ -290,7 +292,7 @@ export default function DatePickerModal({
               disabled={maxDate !== undefined && year >= maxDate.getFullYear()}
               onClick={() => setVisibleDate(addYears(visibleDate, 1))}
             >
-              <BogIcon name="chevron-right" size={20} />
+              <CaretRightIcon size={ICON_SIZES.control} aria-hidden="true" />
             </button>
           </div>
           <div className={periodGrid} aria-label={`${year} months`}>
@@ -330,7 +332,7 @@ export default function DatePickerModal({
               className={periodArrow}
               onClick={() => setVisibleDate(addYears(visibleDate, -10))}
             >
-              <BogIcon name="chevron-left" size={20} />
+              <CaretLeftIcon size={ICON_SIZES.control} aria-hidden="true" />
             </button>
             <strong className="text-desktop-heading-4" aria-live="polite">
               {decadeStart}–{decadeStart + 9}
@@ -345,7 +347,7 @@ export default function DatePickerModal({
               }
               onClick={() => setVisibleDate(addYears(visibleDate, 10))}
             >
-              <BogIcon name="chevron-right" size={20} />
+              <CaretRightIcon size={ICON_SIZES.control} aria-hidden="true" />
             </button>
           </div>
           <div

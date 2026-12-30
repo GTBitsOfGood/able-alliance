@@ -1,5 +1,9 @@
 "use client";
 
+import { ICON_SIZES } from "@/utils/iconSizes";
+
+import { ArrowLeftIcon } from "@phosphor-icons/react";
+
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { fromZonedTime } from "date-fns-tz";
@@ -283,9 +287,10 @@ export default function BatchRidePage() {
       <main className={styles.main}>
         <Link
           href="/rides"
-          className="text-[1.6rem] leading-[2.4rem] text-[#201014] no-underline"
+          className="inline-flex items-center gap-[0.4rem] text-[1.6rem] leading-[2.4rem] text-[#201014] no-underline"
         >
-          ← Back to rides
+          <ArrowLeftIcon size={ICON_SIZES.control} aria-hidden="true" /> Back to
+          rides
         </Link>
         <h1 className="m-[1.6rem_0_0.8rem] font-heading text-[3.8rem] leading-[4.8rem] text-[#210d13]">
           Request Multiple Rides

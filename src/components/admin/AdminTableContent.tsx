@@ -1,5 +1,9 @@
 "use client";
 
+import { ICON_SIZES } from "@/utils/iconSizes";
+
+import { ArrowLeftIcon, PlusIcon } from "@phosphor-icons/react";
+
 import type { VehicleInput } from "@/schemas/vehicle";
 
 import EnhancedTable from "@/components/Table/EnhancedTable";
@@ -13,7 +17,6 @@ import LocationsMap from "./LocationsMap";
 import ConfirmActionModal from "@/components/ConfirmActionModal/ConfirmActionModal";
 
 import { useAdminTableData } from "@/hooks/useAdminTableData";
-import BogIcon from "@/components/BogIcon/BogIcon";
 import { useRouter } from "next/navigation";
 
 import type { AdminTableType, LngLat } from "@/types/admin";
@@ -301,7 +304,7 @@ export default function AdminTableContent({
                   setNewLocationPoint(null);
                 }}
               >
-                <BogIcon name="arrow-left" size={20} />
+                <ArrowLeftIcon size={ICON_SIZES.control} aria-hidden="true" />
               </button>
               Back to {table.toLowerCase()}
             </div>
@@ -401,7 +404,12 @@ export default function AdminTableContent({
                       }}
                       iconProps={{
                         position: "left",
-                        iconProps: { name: "plus", size: 16 },
+                        icon: (
+                          <PlusIcon
+                            size={ICON_SIZES.control}
+                            aria-hidden="true"
+                          />
+                        ),
                       }}
                       className="rounded-lg! [--color-brand-hover:#2a52a0] [--color-brand-text:#183777]"
                     >

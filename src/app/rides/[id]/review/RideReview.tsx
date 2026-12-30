@@ -1,12 +1,15 @@
 "use client";
 
+import { ICON_SIZES } from "@/utils/iconSizes";
+
+import { ArrowLeftIcon, InfoIcon } from "@phosphor-icons/react";
+
 import { RouteStatus } from "@db/generated/enums";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import BogButton from "@/components/BogButton/BogButton";
-import BogIcon from "@/components/BogIcon/BogIcon";
 import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 import { useLatestRequest } from "@/hooks/useLatestRequest";
 import { formatEstDate, formatEstTime, isEstToday } from "@/utils/dateEst";
@@ -119,7 +122,7 @@ export default function RideReview({
         href={back}
         className="inline-flex items-center gap-[0.4rem] self-start no-underline"
       >
-        <BogIcon name="arrow-left" size={20} />
+        <ArrowLeftIcon size={ICON_SIZES.control} aria-hidden="true" />
         Back to rides
       </Link>
       <h1 className="m-[0.8rem_0_3.1rem] [font:700_4rem/4.8rem_var(--font-heading)] tablet-down:text-[3.2rem] tablet-down:leading-16">
@@ -259,7 +262,11 @@ export default function RideReview({
                 </BogButton>
               </div>
               <p className="m-[1.6rem_0_0] flex items-center gap-[0.8rem] text-[1.6rem] leading-8 text-grey-text-weak [&_svg]:shrink-0">
-                <BogIcon name="info" size={28} weight="fill" />
+                <InfoIcon
+                  size={ICON_SIZES.control}
+                  weight="fill"
+                  aria-hidden="true"
+                />
                 {admin
                   ? "Decline & Cancel will cancel the student’s ride. Keeping the original time or proposing a new time leaves the ride active."
                   : "Declining will cancel your ride."}

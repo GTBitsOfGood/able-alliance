@@ -1,3 +1,4 @@
+import { ICON_SIZES } from "@/utils/iconSizes";
 import { useRef, useState, useEffect, useMemo, type PointerEvent } from "react";
 import { WarningIcon } from "@phosphor-icons/react";
 import { format } from "date-fns";
@@ -453,7 +454,7 @@ export default function WeekCalendar({
                   {(!count || gaps.length > 0) && (
                     <WarningIcon
                       weight="fill"
-                      size={16}
+                      size={ICON_SIZES.inline}
                       className={
                         !count
                           ? "text-status-red-text"

@@ -1,11 +1,19 @@
 "use client";
 
-import Image from "next/image";
+import { ICON_SIZES } from "@/utils/iconSizes";
+
+import {
+  CaretDownIcon,
+  CaretUpIcon,
+  CheckIcon,
+  DotsThreeVerticalIcon,
+  MagnifyingGlassIcon,
+} from "@phosphor-icons/react";
+
 import { ContextMenu, DropdownMenu } from "radix-ui";
 import { useState, type ReactNode } from "react";
 
 import BogTextInput from "@/components/BogTextInput/BogTextInput";
-import BogIcon from "@/components/BogIcon/BogIcon";
 import BogCheckbox from "@/components/BogCheckbox/BogCheckbox";
 import { useResponsive } from "@/utils/design-system/hooks/useResponsive";
 import { getSizeFromBreakpoint } from "@/utils/design-system/breakpoints/breakpoints";
@@ -131,10 +139,10 @@ function EnhancedTable({
                 [&_input]:text-(length:--text-mobile-paragraph-2)! [&_input:focus]:border-[#6b7280]!
                 [&_input:focus]:outline-none! [&_input:hover:not(:disabled)]:border-[#9ca3af]!`}
           />
-          <BogIcon
-            name="search"
-            size={16}
+          <MagnifyingGlassIcon
+            size={ICON_SIZES.inline}
             className="pointer-events-none absolute top-1/2 right-[1.2rem] transform-[translateY(-50%)] text-grey-stroke-strong"
+            aria-hidden="true"
           />
         </div>
         {toolbarActions && (
@@ -155,7 +163,11 @@ function EnhancedTable({
                       type="button"
                       className="inline-flex min-h-[3.8rem] cursor-pointer items-center justify-center gap-[0.8rem] rounded-[0.4rem] border border-grey-text-strong bg-solid-bg-base px-[1.2rem] py-[0.8rem] font-paragraph text-desktop-paragraph-2 font-semibold text-grey-text-strong focus-visible:[outline:0.2rem_solid_var(--color-brand-stroke-strong)] focus-visible:outline-offset-2"
                     >
-                      Columns <BogIcon name="chevron-down" size={20} />
+                      Columns{" "}
+                      <CaretDownIcon
+                        size={ICON_SIZES.control}
+                        aria-hidden="true"
+                      />
                     </button>
                   </DropdownMenu.Trigger>
                   <DropdownMenu.Portal>
@@ -194,7 +206,10 @@ function EnhancedTable({
                           >
                             <span className="flex size-[1.6rem] shrink-0 items-center justify-center rounded-[0.2rem] border border-grey-stroke-strong">
                               <DropdownMenu.ItemIndicator>
-                                <BogIcon name="check" size={14} />
+                                <CheckIcon
+                                  size={ICON_SIZES.inline}
+                                  aria-hidden="true"
+                                />
                               </DropdownMenu.ItemIndicator>
                             </span>
                             {header.content}
@@ -325,23 +340,23 @@ function EnhancedTable({
                           className={`inline-flex shrink-0 flex-col ${compact ? "absolute top-1/2 right-[1.2rem] -translate-y-1/2 [&_svg+svg]:-mt-2" : "[&_svg+svg]:mt-[-0.4rem]"}`}
                           aria-hidden="true"
                         >
-                          <BogIcon
-                            name="caret-up"
-                            size={compact ? 14 : 12}
+                          <CaretUpIcon
+                            size={ICON_SIZES.inline}
                             className={
                               direction === "asc"
                                 ? "text-grey-text-strong"
                                 : "text-grey-off-state"
                             }
+                            aria-hidden="true"
                           />
-                          <BogIcon
-                            name="caret-down"
-                            size={compact ? 14 : 12}
+                          <CaretDownIcon
+                            size={ICON_SIZES.inline}
                             className={
                               direction === "desc"
                                 ? "text-grey-text-strong"
                                 : "text-grey-off-state"
                             }
+                            aria-hidden="true"
                           />
                         </span>
                       )}
@@ -504,11 +519,9 @@ function EnhancedTable({
                                       data-[state='open']:opacity-100 [@media(hover:none)]:opacity-100"
                                   aria-label={`Actions for ${row.label ?? row.key ?? `row ${row.sourceIndex + 1}`}`}
                                 >
-                                  <Image
-                                    src="/icons/row-actions.svg"
-                                    alt=""
-                                    width={20}
-                                    height={20}
+                                  <DotsThreeVerticalIcon
+                                    size={ICON_SIZES.control}
+                                    aria-hidden="true"
                                   />
                                 </button>
                               </DropdownMenu.Trigger>

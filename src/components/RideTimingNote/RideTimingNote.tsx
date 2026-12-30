@@ -1,25 +1,5 @@
-function TimingInfoIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 20 20"
-      fill="none"
-      aria-hidden="true"
-      className={className}
-    >
-      <circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="1.75" />
-      <path
-        d="M10 9V14"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-      />
-      <circle cx="10" cy="6.25" r="1" fill="currentColor" />
-    </svg>
-  );
-}
-
+import { ICON_SIZES } from "@/utils/iconSizes";
+import { InfoIcon } from "@phosphor-icons/react";
 export function RideTimingNote({
   className,
   inline = false,
@@ -37,7 +17,11 @@ export function RideTimingNote({
 
   return (
     <div className={classes}>
-      <TimingInfoIcon className="mt-px shrink-0 text-brand-text compact-form:mt-[0.2rem] compact-form:size-[1.8rem]" />
+      <InfoIcon
+        size={ICON_SIZES.inline}
+        aria-hidden="true"
+        className="mt-px shrink-0 text-brand-text compact-form:mt-[0.2rem]"
+      />
       <div
         className={`flex ${inline ? "flex-row flex-wrap gap-x-[0.4rem] gap-y-[0.3rem]" : "flex-col gap-[0.3rem]"}`}
       >

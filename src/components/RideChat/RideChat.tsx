@@ -1,7 +1,14 @@
 "use client";
 
+import { ICON_SIZES } from "@/utils/iconSizes";
+
+import {
+  PaperPlaneRightIcon,
+  UserCircleIcon,
+  XIcon,
+} from "@phosphor-icons/react";
+
 import { useEffect, useRef, type ReactNode } from "react";
-import BogIcon from "@/components/BogIcon/BogIcon";
 import ChatSystemMessage from "@/components/ChatSystemMessage/ChatSystemMessage";
 import type { ChatMessageResponse } from "@/types/api";
 import { getChatSenderType, isOwnChatMessage } from "@/utils/chat";
@@ -92,7 +99,7 @@ export default function RideChat({
           onClick={onClose}
           aria-label="Close chat"
         >
-          <BogIcon name="x" size={20} />
+          <XIcon size={ICON_SIZES.control} aria-hidden="true" />
         </button>
       </div>
       {error && (
@@ -150,7 +157,10 @@ export default function RideChat({
                   <div className="w-[3.6rem] shrink-0" />
                 ) : (
                   <div className="mt-[2.4rem] flex size-[3.6rem] shrink-0 items-center justify-center rounded-full bg-grey-text-strong text-solid-bg-base">
-                    <BogIcon name="user" size={18} />
+                    <UserCircleIcon
+                      size={ICON_SIZES.control}
+                      aria-hidden="true"
+                    />
                   </div>
                 ))}
               <div
@@ -221,7 +231,11 @@ export default function RideChat({
             disabled={!connected || !input.trim()}
             aria-label="Send message"
           >
-            <BogIcon name="paper-plane-right" size={24} weight="regular" />
+            <PaperPlaneRightIcon
+              size={ICON_SIZES.control}
+              weight="regular"
+              aria-hidden="true"
+            />
           </button>
         </form>
       )}

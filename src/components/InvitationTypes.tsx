@@ -1,7 +1,10 @@
 "use client";
 
+import { ICON_SIZES } from "@/utils/iconSizes";
+
+import { CaretDownIcon, CheckIcon } from "@phosphor-icons/react";
+
 import { DropdownMenu } from "radix-ui";
-import { CheckIcon, ChevronDownIcon } from "@radix-ui/react-icons";
 import type { UserType } from "@db/generated/enums";
 import { USER_TYPES, userTypeLabel, isAdmin } from "@/utils/userTypes";
 
@@ -48,7 +51,7 @@ export default function InvitationTypes({
               ? value.map(userTypeLabel).join(", ")
               : "Select account types"}
           </span>
-          <ChevronDownIcon aria-hidden="true" />
+          <CaretDownIcon size={ICON_SIZES.control} aria-hidden="true" />
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
           <DropdownMenu.Content
@@ -85,7 +88,7 @@ export default function InvitationTypes({
                 >
                   <span className="grid size-[1.6rem] shrink-0 place-items-center rounded-[0.4rem] border border-grey-stroke-strong group-data-[state=checked]:border-brand-text group-data-[state=checked]:bg-brand-text group-data-[state=checked]:text-white">
                     <DropdownMenu.ItemIndicator>
-                      <CheckIcon />
+                      <CheckIcon size={ICON_SIZES.inline} aria-hidden="true" />
                     </DropdownMenu.ItemIndicator>
                   </span>
                   <span>

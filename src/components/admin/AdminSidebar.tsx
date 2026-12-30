@@ -1,21 +1,38 @@
 "use client";
 
+import { ICON_SIZES } from "@/utils/iconSizes";
+
+import {
+  AddressBookIcon,
+  CalendarBlankIcon,
+  CalendarDotsIcon,
+  CarIcon,
+  CaretDoubleLeftIcon,
+  CaretDoubleRightIcon,
+  ChatsCircleIcon,
+  ClockCounterClockwiseIcon,
+  ClockIcon,
+  GearIcon,
+  InfoIcon,
+  ListIcon,
+  ListMagnifyingGlassIcon,
+  NotebookIcon,
+  VanIcon,
+  WarningIcon,
+  XIcon,
+  type Icon,
+} from "@phosphor-icons/react";
+
 import { useEffect, useState, type ReactElement } from "react";
 import { UserType } from "@db/generated/enums";
 import { DropdownMenu, Tooltip } from "radix-ui";
-import {
-  CaretDoubleLeftIcon,
-  CaretDoubleRightIcon,
-  WarningIcon,
-} from "@phosphor-icons/react";
+
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 
 import { useAdminRides } from "@/hooks/useAdminRides";
 import useShiftPlanning from "@/hooks/useShiftPlanning";
-import BogIcon from "@/components/BogIcon/BogIcon";
 
 const preferenceKey = "admin-sidebar-collapsed";
 
@@ -45,14 +62,14 @@ function SidebarTooltip({
 function SidebarGroup({
   label,
   href,
-  icon,
+  icon: Icon,
   items,
   collapsed,
   pathname,
 }: {
   label: string;
   href: string;
-  icon: string;
+  icon: Icon;
   items: string[];
   collapsed: boolean;
   pathname: string;
@@ -83,7 +100,9 @@ function SidebarGroup({
     );
   });
 
-  const image = <Image src={icon} alt="" width={20} height={20} />;
+  const icon = (
+    <Icon size={ICON_SIZES.control} className="shrink-0" aria-hidden="true" />
+  );
   if (collapsed)
     return (
       <DropdownMenu.Root>
@@ -92,7 +111,7 @@ function SidebarGroup({
             aria-label={label}
             className={`${styles.navGroup} justify-center ${active ? "bg-admin-bg text-grey-text-strong!" : ""}`}
           >
-            {image}
+            {icon}
           </DropdownMenu.Trigger>
         </SidebarTooltip>{" "}
         <DropdownMenu.Portal>
@@ -123,7 +142,7 @@ function SidebarGroup({
         onClick={() => setOpen(!open)}
         aria-expanded={open}
       >
-        {image}
+        {icon}
         <span>{label}</span>
         <span
           className={`ml-auto inline-block size-[1.4rem] shrink-0 bg-grey-text-weak [clip-path:polygon(20%_35%,50%_65%,80%_35%,90%_45%,50%_80%,10%_45%)] [transition:transform_0.4s] ${open ? "transform-[rotate(180deg)]" : "transform-[rotate(0deg)]"}`}
@@ -242,9 +261,9 @@ export default function AdminSidebar() {
             aria-controls="admin-navigation"
           >
             {menuOpen ? (
-              <Image src="/icons/x.svg" alt="" width={22} height={22} />
+              <XIcon size={ICON_SIZES.control} aria-hidden="true" />
             ) : (
-              <Image src="/icons/menu.svg" alt="" width={24} height={20} />
+              <ListIcon size={ICON_SIZES.control} aria-hidden="true" />
             )}
           </button>
         </div>
@@ -270,9 +289,15 @@ export default function AdminSidebar() {
               aria-controls="admin-navigation"
             >
               {collapsed ? (
-                <CaretDoubleRightIcon size={20} />
+                <CaretDoubleRightIcon
+                  size={ICON_SIZES.control}
+                  aria-hidden="true"
+                />
               ) : (
-                <CaretDoubleLeftIcon size={20} />
+                <CaretDoubleLeftIcon
+                  size={ICON_SIZES.control}
+                  aria-hidden="true"
+                />
               )}
             </button>
           </div>
@@ -290,11 +315,10 @@ export default function AdminSidebar() {
                 aria-label={ridesLabel}
                 aria-current={isActive("/admin/rides") ? "page" : undefined}
               >
-                <Image
-                  src="/icons/admin-sidebar/rides.svg"
-                  alt=""
-                  width={20}
-                  height={16}
+                <VanIcon
+                  size={ICON_SIZES.control}
+                  className="shrink-0"
+                  aria-hidden="true"
                 />
                 {!collapsed && <span>Rides</span>}
                 {!loading && actionRequiredCount > 0 && (
@@ -319,7 +343,12 @@ export default function AdminSidebar() {
                 aria-current={isActive("/admin/dashboard") ? "page" : undefined}
                 aria-label="dashboard"
               >
-                <BogIcon name="info" size={20} weight="regular" />
+                <InfoIcon
+                  size={ICON_SIZES.control}
+                  weight="regular"
+                  className="shrink-0"
+                  aria-hidden="true"
+                />
                 {!collapsed && <span>Dashboard</span>}
               </Link>,
             )}
@@ -331,11 +360,10 @@ export default function AdminSidebar() {
                 aria-current={isActive("/admin/schedule") ? "page" : undefined}
                 aria-label="Schedule"
               >
-                <Image
-                  src="/icons/admin-sidebar/schedule.svg"
-                  alt=""
-                  width={20}
-                  height={20}
+                <CalendarDotsIcon
+                  size={ICON_SIZES.control}
+                  className="shrink-0"
+                  aria-hidden="true"
                 />
                 {!collapsed && <span>Schedule</span>}
               </Link>,
@@ -348,7 +376,12 @@ export default function AdminSidebar() {
                 aria-current={isActive("/admin/chats") ? "page" : undefined}
                 aria-label="Chats"
               >
-                <BogIcon name="chats" size={20} weight="regular" />
+                <ChatsCircleIcon
+                  size={ICON_SIZES.control}
+                  weight="regular"
+                  className="shrink-0"
+                  aria-hidden="true"
+                />
                 {!collapsed && <span>Chats</span>}
               </Link>,
             )}
@@ -360,11 +393,10 @@ export default function AdminSidebar() {
                 aria-current={isActive("/admin/shifts") ? "page" : undefined}
                 aria-label={shiftsLabel}
               >
-                <Image
-                  src="/icons/admin-sidebar/shifts.svg"
-                  alt=""
-                  width={20}
-                  height={20}
+                <ClockIcon
+                  size={ICON_SIZES.control}
+                  className="shrink-0"
+                  aria-hidden="true"
                 />
                 {!collapsed && <span>Shifts</span>}
                 {shiftNotices.length > 0 && (
@@ -391,7 +423,11 @@ export default function AdminSidebar() {
                           key={kind}
                           title={`${label} in the next 2 weeks`}
                         >
-                          <WarningIcon weight="fill" size={16} />
+                          <WarningIcon
+                            weight="fill"
+                            size={ICON_SIZES.inline}
+                            aria-hidden="true"
+                          />
                           {dates.length}
                         </span>
                       ))}
@@ -403,7 +439,7 @@ export default function AdminSidebar() {
             <SidebarGroup
               label="Directory"
               href="/admin/directory"
-              icon="/icons/admin-sidebar/directory.svg"
+              icon={NotebookIcon}
               items={[
                 "Students",
                 "Drivers",
@@ -416,7 +452,7 @@ export default function AdminSidebar() {
             <SidebarGroup
               label="Configurations"
               href="/admin/configurations"
-              icon="/icons/admin-sidebar/configurations.svg"
+              icon={GearIcon}
               items={["Locations", "Accommodations"]}
               collapsed={collapsed}
               pathname={pathname}
@@ -429,11 +465,10 @@ export default function AdminSidebar() {
                 aria-current={isActive("/admin/audit-log") ? "page" : undefined}
                 aria-label="Audit Log"
               >
-                <Image
-                  src="/icons/admin-sidebar/audit-log.svg"
-                  alt=""
-                  width={20}
-                  height={20}
+                <ListMagnifyingGlassIcon
+                  size={ICON_SIZES.control}
+                  className="shrink-0"
+                  aria-hidden="true"
                 />
                 {!collapsed && <span>Audit Log</span>}
               </Link>,
