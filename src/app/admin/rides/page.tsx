@@ -12,18 +12,18 @@ import React, { useMemo, useState } from "react";
 import EnhancedTable, {
   type TableColumn,
   type TableDataRow,
-} from "@/components/Table/EnhancedTable";
-import RideFilter from "@/components/admin/RideFilter";
-import ConfirmActionModal from "@/components/ConfirmActionModal/ConfirmActionModal";
+} from "@/components/ui/EnhancedTable";
+import RideFilter from "@/components/admin/rides/RideFilter";
+import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
 import CancelScopeOptions, {
   type CancelScope,
-} from "@/components/CancelScopeOptions/CancelScopeOptions";
+} from "@/components/CancelScopeOptions";
 import { routeStatusLabels } from "@/utils/route-status";
 import { formatEstDate, formatEstTime, withDelay } from "@/utils/dateEst";
 
 import AdminChatView from "@/components/admin/AdminChatView";
-import AssignRideModal from "@/components/admin/AssignRideModal";
-import RideStatusChip from "@/components/admin/RideStatusChip";
+import AssignRideModal from "@/components/admin/rides/AssignRideModal";
+import RideStatusChip from "@/components/admin/rides/RideStatusChip";
 import { useAdminRides } from "@/hooks/useAdminRides";
 import type { RouteEntry } from "@/types/admin";
 

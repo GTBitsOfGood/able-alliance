@@ -11,7 +11,7 @@ import React, {
 } from "react";
 import { addDays } from "date-fns";
 import { fromZonedTime, toZonedTime } from "date-fns-tz";
-import DatePicker from "@/components/DatePicker/DatePicker";
+import DatePicker from "@/components/ui/DatePicker";
 import UpNextHeading from "./UpNextHeading";
 
 import { RideCard } from "./RideCard";
@@ -28,7 +28,7 @@ import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 import { useLatestRequest } from "@/hooks/useLatestRequest";
 import { getNextRide } from "@/utils/nextRide";
 import type { DriverRideAction } from "@/utils/route-status";
-import ConfirmActionModal from "@/components/ConfirmActionModal/ConfirmActionModal";
+import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
 
 import type { DriverRouteResponse as DriverRoute } from "@/types/api";
 

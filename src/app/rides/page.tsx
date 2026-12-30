@@ -11,19 +11,19 @@ import { RouteStatus } from "@db/generated/enums";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useSession } from "next-auth/react";
 import { DropdownMenu } from "radix-ui";
-import DatePicker from "@/components/DatePicker/DatePicker";
+import DatePicker from "@/components/ui/DatePicker";
 import UpNextHeading from "./UpNextHeading";
 import Link from "next/link";
-import BogButton from "@/components/BogButton/BogButton";
+import Button from "@/components/ui/Button";
 
 import { RideCard } from "./RideCard";
 import DriverRidesView from "./DriverRidesView";
 
-import ConfirmActionModal from "@/components/ConfirmActionModal/ConfirmActionModal";
+import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
 import CancelScopeOptions, {
   type CancelScope,
-} from "@/components/CancelScopeOptions/CancelScopeOptions";
-import DelayRideModal from "@/components/DelayRideModal/DelayRideModal";
+} from "@/components/CancelScopeOptions";
+import DelayRideModal from "@/components/DelayRideModal";
 import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 import { useLatestRequest } from "@/hooks/useLatestRequest";
 import {
@@ -289,7 +289,7 @@ export default function RidesPage() {
       </Link>
       <DropdownMenu.Root>
         <DropdownMenu.Trigger asChild>
-          <BogButton
+          <Button
             className="flex! h-[4.8rem]! w-[5.2rem] cursor-pointer items-center justify-center rounded-[0_0.4rem_0.4rem_0]!
                         bg-brand-text! text-[2.4rem]! leading-none! text-white [border-left:0.1rem_solid_rgba(255,255,255,0.65)]"
             aria-label="More ride request options"
@@ -299,7 +299,7 @@ export default function RidesPage() {
               color="currentColor"
               aria-hidden="true"
             />
-          </BogButton>
+          </Button>
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
           <DropdownMenu.Content

@@ -30,13 +30,13 @@ import {
   type LineStringGeometry,
 } from "@/utils/mapbox";
 import "mapbox-gl/dist/mapbox-gl.css";
-import BogButton from "@/components/BogButton/BogButton";
-import ConfirmActionModal from "@/components/ConfirmActionModal/ConfirmActionModal";
+import Button from "@/components/ui/Button";
+import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
 import CancelScopeOptions, {
   type CancelScope,
-} from "@/components/CancelScopeOptions/CancelScopeOptions";
+} from "@/components/CancelScopeOptions";
 import StopTime from "./StopTime";
-import RideChat from "@/components/RideChat/RideChat";
+import RideChat from "@/components/RideChat";
 import { mergeChatMessages } from "@/utils/chat";
 import DriverRideActions from "../DriverRideActions";
 import { getStudentStatusChipClass } from "@/app/rides/RideCard";
@@ -47,8 +47,8 @@ import type {
   RouteDetailResponse as RouteData,
   ChatMessageResponse,
 } from "@/types/api";
-import DriverDelayButton from "@/components/DelayRideModal/DriverDelayButton";
-import DelayRideModal from "@/components/DelayRideModal/DelayRideModal";
+import DriverDelayButton from "@/components/DriverDelayButton";
+import DelayRideModal from "@/components/DelayRideModal";
 import { withDelay } from "@/utils/dateEst";
 import { toast } from "react-toast";
 
@@ -865,9 +865,9 @@ export default function RideDetailPage({
               {error || "Failed to load ride details"}
             </p>
             <Link href="/rides">
-              <BogButton variant="primary" size="medium">
+              <Button variant="primary" size="medium">
                 Back to Rides
-              </BogButton>
+              </Button>
             </Link>
           </div>
         </main>

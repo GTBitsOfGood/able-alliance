@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import DashboardNavigation from "@/components/admin/DashboardNavigation";
+import DashboardNavigation from "@/components/admin/dashboard/DashboardNavigation";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   return (

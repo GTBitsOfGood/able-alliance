@@ -4,11 +4,11 @@ import { ICON_SIZES } from "@/utils/iconSizes";
 
 import { CalendarBlankIcon, WarningCircleIcon } from "@phosphor-icons/react";
 
-import PickupDemandHeatmap from "@/components/admin/PickupDemandHeatmap";
+import PickupDemandHeatmap from "@/components/admin/dashboard/PickupDemandHeatmap";
 
-import DashboardChart from "@/components/admin/DashboardChart";
-import DashboardMetrics from "@/components/admin/DashboardMetrics";
-import DashboardReportState from "@/components/admin/DashboardReportState";
+import DashboardChart from "@/components/admin/dashboard/DashboardChart";
+import DashboardMetrics from "@/components/admin/dashboard/DashboardMetrics";
+import DashboardReportState from "@/components/admin/dashboard/DashboardReportState";
 import { useStatistics } from "@/hooks/useStatistics";
 
 const outcomeColors = {

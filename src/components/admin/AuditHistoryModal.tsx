@@ -4,8 +4,8 @@ import type { AuditEntry, AuditResponse } from "@/types/audit";
 
 import { useEffect, useState } from "react";
 import { Dialog } from "radix-ui";
-import BogModal from "@/components/BogModal/BogModal";
-import BogButton from "@/components/BogButton/BogButton";
+import Modal from "@/components/ui/Modal";
+import Button from "@/components/ui/Button";
 import { actorName, entryTime, fieldLabel, summaryValue } from "./auditLog";
 
 type AuditHistoryModalProps = {
@@ -56,7 +56,7 @@ export default function AuditHistoryModal({
   }, [entry.entityId, entry.entityType, page, attempt]);
 
   return (
-    <BogModal
+    <Modal
       size="large"
       openState={{ open: true, setOpen: onClose }}
       trigger={<button hidden tabIndex={-1} />}
@@ -130,7 +130,7 @@ export default function AuditHistoryModal({
         {error && (
           <div role="alert">
             <p className="text-mobile-paragraph-2">Unable to load history.</p>
-            <BogButton
+            <Button
               size="small"
               variant="secondary"
               onClick={() => {
@@ -140,14 +140,14 @@ export default function AuditHistoryModal({
               }}
             >
               Try again
-            </BogButton>
+            </Button>
           </div>
         )}
         {!loading && !error && entries.length === 0 && (
           <p className="text-mobile-paragraph-2">No changes recorded.</p>
         )}
         {!loading && !error && entries.length < total && (
-          <BogButton
+          <Button
             size="small"
             variant="secondary"
             onClick={() => {
@@ -156,10 +156,10 @@ export default function AuditHistoryModal({
             }}
           >
             Load older changes
-          </BogButton>
+          </Button>
         )}
       </div>
-    </BogModal>
+    </Modal>
   );
 }
 

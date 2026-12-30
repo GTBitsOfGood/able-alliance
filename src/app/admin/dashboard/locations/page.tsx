@@ -1,4 +1,4 @@
-import DashboardBreakdown from "@/components/admin/DashboardBreakdown";
+import DashboardBreakdown from "@/components/admin/dashboard/DashboardBreakdown";
 
 export default function DashboardLocationsPage() {
   return <DashboardBreakdown section="locations" />;

@@ -4,7 +4,7 @@ import { ICON_SIZES } from "@/utils/iconSizes";
 
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 
-import BogTextInput from "@/components/BogTextInput/BogTextInput";
+import TextInput from "@/components/ui/TextInput";
 import type { AdminChatSummaryResponse } from "@/types/api";
 
 type ChatUser = AdminChatSummaryResponse["student"];
@@ -73,7 +73,7 @@ export default function ChatListSection({
         <span className="absolute size-px overflow-hidden border-0 p-0 whitespace-nowrap [clip-path:inset(50%)]">
           Search {title.toLowerCase()}
         </span>
-        <BogTextInput
+        <TextInput
           type="search"
           name={headingId + "-search"}
           placeholder="Search for a chat..."

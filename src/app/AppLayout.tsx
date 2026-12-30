@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import AppNavbar from "@/components/AppNavbar";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import RoleSwitcher from "@/components/RoleSwitcher";
-import AdminRidesProvider from "@/components/admin/AdminRidesProvider";
+import AdminRidesProvider from "@/components/admin/rides/AdminRidesProvider";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { data: session, status } = useSession();

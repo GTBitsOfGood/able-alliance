@@ -4,9 +4,9 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import BogTextInput from "@/components/BogTextInput/BogTextInput";
-import BogButton from "@/components/BogButton/BogButton";
-import BogDropdown from "@/components/BogDropdown/BogDropdown";
+import TextInput from "@/components/ui/TextInput";
+import Button from "@/components/ui/Button";
+import Dropdown from "@/components/ui/Dropdown";
 import InvitationTypes from "@/components/InvitationTypes";
 import { baseUserSchema, studentSchema } from "@/schemas/user";
 import type { UserType } from "@db/generated/enums";
@@ -110,13 +110,13 @@ export default function InviteUserPage() {
           className="m-0 flex min-w-0 flex-col gap-[2.4rem] border-0 p-0"
         >
           <div className={styles.row}>
-            <BogTextInput
+            <TextInput
               name="firstName"
               label="First name"
               placeholder="George"
               required
             />
-            <BogTextInput
+            <TextInput
               name="lastName"
               label="Last name"
               placeholder="Burdell"
@@ -124,19 +124,19 @@ export default function InviteUserPage() {
             />
           </div>
           <div className={styles.row}>
-            <BogTextInput
+            <TextInput
               name="preferredName"
               label="Preferred name"
               placeholder="What should we call them?"
             />
-            <BogTextInput
+            <TextInput
               name="username"
               label="GT username"
               placeholder="gburdell3"
               required
             />
           </div>
-          <BogTextInput
+          <TextInput
             name="email"
             type="email"
             label="GT email"
@@ -155,7 +155,7 @@ export default function InviteUserPage() {
               aria-labelledby="student-details-title"
             >
               <h2 id="student-details-title">Student details</h2>
-              <BogDropdown
+              <Dropdown
                 name="accessibilityNeeds"
                 type="checkbox"
                 label="Accessibility needs"
@@ -169,7 +169,7 @@ export default function InviteUserPage() {
                 }
               />
               {accommodationError && <p role="status">{accommodationError}</p>}
-              <BogTextInput
+              <TextInput
                 name="notes"
                 label="Rider notes"
                 placeholder="Add any instructions for drivers."
@@ -184,9 +184,9 @@ export default function InviteUserPage() {
           </p>
         )}
         <div className="mt-[2.4rem] flex items-center gap-[2.4rem]">
-          <BogButton type="submit" disabled={submitting || types.length === 0}>
+          <Button type="submit" disabled={submitting || types.length === 0}>
             {submitting ? "Inviting…" : "Invite user"}
-          </BogButton>
+          </Button>
           <Link href="/admin/directory/students">Cancel</Link>
         </div>
       </form>

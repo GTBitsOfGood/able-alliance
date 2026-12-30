@@ -16,12 +16,12 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { format } from "date-fns";
 import { toast } from "react-toast";
-import { TimeInput } from "@/components/TimeInput/TimeInput";
+import { TimeInput } from "@/components/ui/TimeInput";
 
-import BogButton from "@/components/BogButton/BogButton";
-import BogDropdown from "@/components/BogDropdown/BogDropdown";
-import DatePicker from "@/components/DatePicker/DatePicker";
-import ConfirmActionModal from "@/components/ConfirmActionModal/ConfirmActionModal";
+import Button from "@/components/ui/Button";
+import Dropdown from "@/components/ui/Dropdown";
+import DatePicker from "@/components/ui/DatePicker";
+import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
 import WeekCalendar from "@/components/admin/WeekCalendar";
 
 import { estDateKey, parseCalendarDate } from "@/utils/dateEst";
@@ -430,7 +430,7 @@ export default function ShiftsPage() {
           allowPastWeeks
           disabled={saving}
         />
-        <BogDropdown
+        <Dropdown
           name="driverFilter"
           className="mr-auto h-[4.4rem] w-[clamp(16rem,19cqi,23rem)] min-w-0! [&>button]:rounded-[0.4rem] [&>button]:px-[1.2rem] [&>button]:text-grey-text-strong [@container(max-width:49rem)]:w-full"
           aria-label="Filter by driver"
@@ -543,7 +543,7 @@ export default function ShiftsPage() {
           editor?.original &&
           !itineraryLocked &&
           !deleting && (
-            <BogButton
+            <Button
               type="button"
               variant="secondary"
               size="large"
@@ -552,7 +552,7 @@ export default function ShiftsPage() {
               onClick={() => setDeleting(true)}
             >
               Delete shift
-            </BogButton>
+            </Button>
           )
         }
         confirmLabel={deleting ? "Delete shift" : "Save shift"}
@@ -594,7 +594,7 @@ export default function ShiftsPage() {
                 disabled={saving || locked}
                 className="m-0 flex min-w-0 flex-col gap-[1.6rem] border-0 p-0"
               >
-                <BogDropdown
+                <Dropdown
                   name="driver"
                   label="Driver"
                   aria-label="Driver"
@@ -608,7 +608,7 @@ export default function ShiftsPage() {
                       setEditor({ ...editor, driverId: value });
                   }}
                 />
-                <BogDropdown
+                <Dropdown
                   name="vehicle"
                   label="Vehicle"
                   aria-label="Vehicle"

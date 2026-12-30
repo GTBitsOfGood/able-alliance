@@ -11,13 +11,13 @@ import { estDateKey, estNowWallClock } from "@/utils/dateEst";
 import { useRouter } from "next/navigation";
 import type { Location } from "@db/generated/browser";
 import { SERVICE_END_TIME } from "@/utils/consts";
-import { TimeInput } from "@/components/TimeInput/TimeInput";
+import { TimeInput } from "@/components/ui/TimeInput";
 
-import RecurrenceFields from "@/components/RecurrenceFields/RecurrenceFields";
-import BogSwitch from "@/components/BogSwitch/BogSwitch";
-import BogButton from "@/components/BogButton/BogButton";
-import { SearchableSelect } from "@/components/SearchableSelect/SearchableSelect";
-import { RideTimingNote } from "@/components/RideTimingNote/RideTimingNote";
+import RecurrenceFields from "@/components/RecurrenceFields";
+import Switch from "@/components/ui/Switch";
+import Button from "@/components/ui/Button";
+import { SearchableSelect } from "@/components/ui/SearchableSelect";
+import { RideTimingNote } from "@/components/RideTimingNote";
 import {
   getEarliestPickupTime,
   getTripWindowBounds,
@@ -314,7 +314,7 @@ export default function BatchRidePage() {
                       Ride #{index + 1}
                     </h2>
                     {rides.length > 1 && (
-                      <BogButton
+                      <Button
                         type="button"
                         className="cursor-pointer border-0 bg-transparent text-[#d82c32] [font:1.6rem_var(--font-paragraph)]"
                         onClick={() =>
@@ -326,7 +326,7 @@ export default function BatchRidePage() {
                         }
                       >
                         Remove
-                      </BogButton>
+                      </Button>
                     )}
                   </div>
                   <div className="grid grid-cols-[10.6rem_10.7rem_24.4rem_19.1rem_19.1rem_7.5rem] items-end gap-[3.2rem] pt-[1.2rem] compact-form:grid-cols-2">
@@ -416,7 +416,7 @@ export default function BatchRidePage() {
                     </label>
                     <label className={`${fieldLabel} items-start`}>
                       Recurring
-                      <BogSwitch
+                      <Switch
                         checked={ride.recurring}
                         onCheckedChange={(checked) =>
                           updateRide(index, { recurring: checked })
@@ -443,19 +443,19 @@ export default function BatchRidePage() {
               );
             })}
           </div>
-          <BogButton
+          <Button
             type="button"
             className="mt-[2.4rem] rounded-[0.4rem]! border! border-[#1f438b]! bg-transparent! px-[1.6rem]! py-4! text-[1.6rem]! leading-[normal]! font-semibold text-[#1f438b]!"
             disabled={rides.length >= 25 || submitting}
             onClick={() => setRides((current) => [...current, newRide()])}
           >
             Add ride request
-          </BogButton>
+          </Button>
           <div className="mt-[11.2rem] flex items-center justify-end gap-[3.2rem] text-[1.6rem] text-[#796c6e] compact-form:flex-col compact-form:items-stretch compact-form:gap-[1.2rem]">
             <span>
               You are requesting <b>{rides.length}</b> ride(s).
             </span>
-            <BogButton
+            <Button
               type="submit"
               variant="primary"
               size="large"
@@ -465,7 +465,7 @@ export default function BatchRidePage() {
               disabled={submitting}
             >
               {submitting ? "Submitting..." : "Submit"}
-            </BogButton>
+            </Button>
           </div>
         </form>
       </main>

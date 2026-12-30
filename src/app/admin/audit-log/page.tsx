@@ -6,8 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import EnhancedTable, {
   type TableColumn,
   type TableDataRow,
-} from "@/components/Table/EnhancedTable";
-import RideFilter from "@/components/admin/RideFilter";
+} from "@/components/ui/EnhancedTable";
+import RideFilter from "@/components/admin/rides/RideFilter";
 import AuditHistoryModal from "@/components/admin/AuditHistoryModal";
 import {
   actorName,

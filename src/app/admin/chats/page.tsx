@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import AdminChatView from "@/components/admin/AdminChatView";
-import BogButton from "@/components/BogButton/BogButton";
+import Button from "@/components/ui/Button";
 import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 import { isRideChatOpen } from "@/utils/route-status";
 import type { AdminChatSummaryResponse } from "@/types/api";
@@ -97,7 +97,7 @@ export default function AdminChatsPage() {
             role="alert"
           >
             <p>{error}</p>
-            <BogButton
+            <Button
               variant="secondary"
               size="small"
               onClick={() => {
@@ -105,7 +105,7 @@ export default function AdminChatsPage() {
               }}
             >
               Retry
-            </BogButton>
+            </Button>
           </div>
         )}
         <ChatListSection

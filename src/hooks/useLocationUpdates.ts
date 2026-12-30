@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useRealtimeSocket } from "@/components/NotificationProvider/NotificationProvider";
+import { useRealtimeSocket } from "@/components/NotificationProvider";
 
 const DEBOUNCE_MS = 300;
 

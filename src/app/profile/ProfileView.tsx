@@ -7,13 +7,13 @@ import { SignOutIcon } from "@phosphor-icons/react";
 import { hasUserType, userTypeLabel } from "@/utils/userTypes";
 import React, { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import BogButton from "@/components/BogButton/BogButton";
+import Button from "@/components/ui/Button";
 import { Shifts } from "./Shifts";
-import ConfirmActionModal from "@/components/ConfirmActionModal/ConfirmActionModal";
+import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
 import { ProfileRidesTab } from "./ProfileRidesTab";
 
 import type { UserType } from "@/utils/authUser";
-import BogSwitch from "@/components/BogSwitch/BogSwitch";
+import Switch from "@/components/ui/Switch";
 import type { DriverProfileResponse } from "@/server/actions/UserAction";
 
 type ProfileTab = "profile" | "rides" | "shifts" | "settings";
@@ -316,32 +316,32 @@ export function ProfileView({
               </h2>
               {editing ? (
                 <div className="flex items-center gap-4">
-                  <BogButton
+                  <Button
                     variant="secondary"
                     size="medium"
                     onClick={handleCancel}
                     disabled={saving}
                   >
                     Cancel
-                  </BogButton>
-                  <BogButton
+                  </Button>
+                  <Button
                     variant="primary"
                     size="medium"
                     onClick={handleSave}
                     disabled={saving}
                   >
                     {saving ? "Saving…" : "Save changes"}
-                  </BogButton>
+                  </Button>
                 </div>
               ) : (
                 canEdit && (
-                  <BogButton
+                  <Button
                     variant="secondary"
                     size="medium"
                     onClick={handleEdit}
                   >
                     Edit information
-                  </BogButton>
+                  </Button>
                 )
               )}
             </div>
@@ -566,31 +566,31 @@ export function ProfileView({
               </h2>
               {editingNotifications ? (
                 <div className="flex items-center gap-4">
-                  <BogButton
+                  <Button
                     variant="secondary"
                     size="medium"
                     onClick={handleCancelNotifications}
                     disabled={savingNotifications}
                   >
                     Cancel
-                  </BogButton>
-                  <BogButton
+                  </Button>
+                  <Button
                     variant="primary"
                     size="medium"
                     onClick={() => void handleSaveNotifications()}
                     disabled={savingNotifications}
                   >
                     {savingNotifications ? "Saving…" : "Save changes"}
-                  </BogButton>
+                  </Button>
                 </div>
               ) : (
-                <BogButton
+                <Button
                   variant="secondary"
                   size="medium"
                   onClick={handleEditNotifications}
                 >
                   Edit notifications
-                </BogButton>
+                </Button>
               )}
             </div>
 
@@ -606,7 +606,7 @@ export function ProfileView({
             <div className="grid gap-[1.2rem]">
               {hasUserType(displayUser, "Student") && (
                 <>
-                  <BogSwitch
+                  <Switch
                     checked={draftNotifications.driverAssigned}
                     onCheckedChange={(value) =>
                       handleNotificationToggle("driverAssigned", value)
@@ -614,7 +614,7 @@ export function ProfileView({
                     disabled={!editingNotifications}
                     label="Ride Confirmed / Driver Assigned"
                   />
-                  <BogSwitch
+                  <Switch
                     checked={draftNotifications.driverEnRoute}
                     onCheckedChange={(value) =>
                       handleNotificationToggle("driverEnRoute", value)
@@ -622,7 +622,7 @@ export function ProfileView({
                     disabled={!editingNotifications}
                     label="Driver is En Route"
                   />
-                  <BogSwitch
+                  <Switch
                     checked={draftNotifications.rideCancelled}
                     onCheckedChange={(value) =>
                       handleNotificationToggle("rideCancelled", value)
@@ -630,7 +630,7 @@ export function ProfileView({
                     disabled={!editingNotifications}
                     label="Ride Cancelled"
                   />
-                  <BogSwitch
+                  <Switch
                     checked={draftNotifications.rideCompleted}
                     onCheckedChange={(value) =>
                       handleNotificationToggle("rideCompleted", value)
@@ -638,7 +638,7 @@ export function ProfileView({
                     disabled={!editingNotifications}
                     label="Ride Completed"
                   />
-                  <BogSwitch
+                  <Switch
                     checked={draftNotifications.newMessageFromDriver}
                     onCheckedChange={(value) =>
                       handleNotificationToggle("newMessageFromDriver", value)
@@ -651,7 +651,7 @@ export function ProfileView({
 
               {hasUserType(displayUser, "Driver") && (
                 <>
-                  <BogSwitch
+                  <Switch
                     checked={draftNotifications.rideAssigned}
                     onCheckedChange={(value) =>
                       handleNotificationToggle("rideAssigned", value)
@@ -659,7 +659,7 @@ export function ProfileView({
                     disabled={!editingNotifications}
                     label="Ride Assigned"
                   />
-                  <BogSwitch
+                  <Switch
                     checked={draftNotifications.rideCancelled}
                     onCheckedChange={(value) =>
                       handleNotificationToggle("rideCancelled", value)
@@ -671,7 +671,7 @@ export function ProfileView({
               )}
               {(hasUserType(displayUser, "Student") ||
                 hasUserType(displayUser, "Driver")) && (
-                <BogSwitch
+                <Switch
                   checked={draftNotifications.rideDelayed}
                   onCheckedChange={(value) =>
                     handleNotificationToggle("rideDelayed", value)

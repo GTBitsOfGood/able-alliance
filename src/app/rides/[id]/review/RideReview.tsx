@@ -9,12 +9,12 @@ import { RouteStatus } from "@db/generated/enums";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import BogButton from "@/components/BogButton/BogButton";
+import Button from "@/components/ui/Button";
 import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 import { useLatestRequest } from "@/hooks/useLatestRequest";
 import { formatEstDate, formatEstTime, isEstToday } from "@/utils/dateEst";
 import type { RouteResponse } from "@/types/api";
-import ReviewValue from "@/components/ReviewValue/ReviewValue";
+import ReviewValue from "@/components/ReviewValue";
 import {
   reviewRideChange,
   type RideReviewAction,
@@ -215,7 +215,7 @@ export default function RideReview({
           {awaitingReview && (
             <footer className="mt-auto max-w-full self-end pt-[4.8rem] tablet-down:w-full">
               <div className="flex flex-wrap justify-end gap-[1.6rem] [&_button]:font-bold">
-                <BogButton
+                <Button
                   variant="secondary"
                   size="large"
                   className="border-status-red-text! text-status-red-text!"
@@ -229,10 +229,10 @@ export default function RideReview({
                     : busy === "decline"
                       ? "Declining…"
                       : "Decline"}
-                </BogButton>
+                </Button>
                 {admin && (
                   <>
-                    <BogButton
+                    <Button
                       variant="secondary"
                       size="large"
                       disabled={!!busy}
@@ -241,25 +241,25 @@ export default function RideReview({
                       {busy === "decline_keep"
                         ? "Keeping original…"
                         : "Keep Original Time"}
-                    </BogButton>
-                    <BogButton
+                    </Button>
+                    <Button
                       variant="secondary"
                       size="large"
                       disabled={!!busy}
                       onClick={() => router.push(`/rides/${routeId}/edit`)}
                     >
                       Propose New Time
-                    </BogButton>
+                    </Button>
                   </>
                 )}
-                <BogButton
+                <Button
                   variant="primary"
                   size="large"
                   disabled={!!busy}
                   onClick={() => void decide("accept")}
                 >
                   {busy === "accept" ? "Accepting…" : "Accept"}
-                </BogButton>
+                </Button>
               </div>
               <p className="m-[1.6rem_0_0] flex items-center gap-[0.8rem] text-[1.6rem] leading-8 text-grey-text-weak [&_svg]:shrink-0">
                 <InfoIcon

@@ -9,7 +9,7 @@ import { useLocationUpdates } from "@/hooks/useLocationUpdates";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { hasUserType, isAdmin } from "@/utils/userTypes";
-import type { TableColumn, TableDataRow } from "@/components/Table/types";
+import type { TableColumn, TableDataRow } from "@/types/table";
 import {
   STUDENT_COLUMNS,
   DRIVER_COLUMNS,
@@ -17,7 +17,7 @@ import {
   ADMIN_COLUMNS,
   LOCATION_COLUMNS,
   ADMIN_TYPE_LABELS,
-} from "@/components/admin/admin-table-data";
+} from "@/components/admin/directory/admin-table-data";
 
 import type {
   AdminTableType,

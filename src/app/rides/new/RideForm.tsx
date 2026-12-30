@@ -11,8 +11,8 @@ import {
   WarningIcon,
 } from "@phosphor-icons/react";
 
-import RecurrenceFields from "@/components/RecurrenceFields/RecurrenceFields";
-import BogSwitch from "@/components/BogSwitch/BogSwitch";
+import RecurrenceFields from "@/components/RecurrenceFields";
+import Switch from "@/components/ui/Switch";
 import type {
   RecurrenceFrequency,
   RecurrenceRequest,
@@ -30,9 +30,9 @@ import { fromZonedTime } from "date-fns-tz";
 import { estTimeStr, estNowWallClock } from "@/utils/dateEst";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { TimeInput } from "@/components/TimeInput/TimeInput";
-import { SearchableSelect } from "@/components/SearchableSelect/SearchableSelect";
-import { RideTimingNote } from "@/components/RideTimingNote/RideTimingNote";
+import { TimeInput } from "@/components/ui/TimeInput";
+import { SearchableSelect } from "@/components/ui/SearchableSelect";
+import { RideTimingNote } from "@/components/RideTimingNote";
 import { useLocationUpdates } from "@/hooks/useLocationUpdates";
 import {
   TRIP_WINDOW_MAX_MINUTES,
@@ -1106,7 +1106,7 @@ export function RideForm({
                   <div className={styles.formGroup}>
                     <label className="flex items-center justify-between gap-[1.6rem] [font:1.8rem/2.4rem_var(--font-paragraph)]">
                       <span>Recurring</span>
-                      <BogSwitch
+                      <Switch
                         checked={isRecurring}
                         onCheckedChange={(checked) => {
                           setIsRecurring(checked);

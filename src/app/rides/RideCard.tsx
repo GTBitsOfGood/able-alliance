@@ -6,7 +6,7 @@ import { CaretRightIcon, ChatsCircleIcon } from "@phosphor-icons/react";
 
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
 
-import DriverDelayButton from "@/components/DelayRideModal/DriverDelayButton";
+import DriverDelayButton from "@/components/DriverDelayButton";
 import DriverRideActions from "./DriverRideActions";
 
 import { RouteStatus } from "@db/generated/enums";
