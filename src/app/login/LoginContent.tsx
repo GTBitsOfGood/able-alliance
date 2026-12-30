@@ -24,7 +24,7 @@ function LoginForm() {
   return (
     <div
       className="relative box-border flex min-h-screen w-screen flex-col items-center justify-center overflow-hidden
-        bg-[#e8e8e8] p-8 before:absolute before:inset-y-0 before:left-0 before:z-0 before:w-[105.26%] before:bg-[url('/gt-campus-street.jpeg')]
+        bg-[#e8e8e8] p-8 before:absolute before:inset-y-0 before:left-0 before:z-0 before:w-[105.26%] before:bg-[url('/images/gt-campus-street.jpeg')]
         before:bg-cover before:bg-position-[left_center] before:opacity-50 before:[content:'']"
     >
       {error && (
@@ -64,7 +64,7 @@ function LoginForm() {
       >
         <div className="flex w-full max-w-206 flex-col items-center gap-[4.2rem] compact-login:gap-12">
           <div className="flex w-full flex-row flex-wrap items-center justify-center gap-[1.2rem] compact-login:flex-col compact-login:items-center compact-login:gap-4">
-            <div className="h-[7.8rem] w-[20.4rem] shrink-0 bg-[url(/logo.png)] bg-contain bg-center bg-no-repeat compact-login:h-24 compact-login:w-3xs"></div>
+            <div className="h-[7.8rem] w-[20.4rem] shrink-0 bg-[url(/images/logo.png)] bg-contain bg-center bg-no-repeat compact-login:h-24 compact-login:w-3xs"></div>
             <div
               className="h-[5.6rem] w-0 shrink-0 border-l border-l-grey-stroke-strong compact-login:h-0
                 compact-login:w-40 compact-login:border-t

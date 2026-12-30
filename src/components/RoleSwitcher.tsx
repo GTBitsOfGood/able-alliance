@@ -57,7 +57,7 @@ export default function RoleSwitcher() {
         >
           <Image
             className="pointer-events-none absolute top-[-2px] left-[-6px] max-w-none"
-            src="/role-switcher/button.svg"
+            src="/icons/role-switcher.svg"
             alt=""
             width={76}
             height={76}

@@ -16,7 +16,6 @@ import { useSession } from "next-auth/react";
 import { useAdminRides } from "@/hooks/useAdminRides";
 import useShiftPlanning from "@/hooks/useShiftPlanning";
 import BogIcon from "@/components/BogIcon/BogIcon";
-import { MenuCloseIcon, MenuHamburgerIcon } from "@/components/AppNavbar.icons";
 
 const preferenceKey = "admin-sidebar-collapsed";
 
@@ -243,9 +242,9 @@ export default function AdminSidebar() {
             aria-controls="admin-navigation"
           >
             {menuOpen ? (
-              <MenuCloseIcon className="max-desktop:block" />
+              <Image src="/icons/x.svg" alt="" width={22} height={22} />
             ) : (
-              <MenuHamburgerIcon className="max-desktop:block" />
+              <Image src="/icons/menu.svg" alt="" width={24} height={20} />
             )}
           </button>
         </div>
@@ -291,7 +290,12 @@ export default function AdminSidebar() {
                 aria-label={ridesLabel}
                 aria-current={isActive("/admin/rides") ? "page" : undefined}
               >
-                <Image src="/car.svg" alt="" width={20} height={16} />
+                <Image
+                  src="/icons/admin-sidebar/rides.svg"
+                  alt=""
+                  width={20}
+                  height={16}
+                />
                 {!collapsed && <span>Rides</span>}
                 {!loading && actionRequiredCount > 0 && (
                   <span
@@ -327,7 +331,12 @@ export default function AdminSidebar() {
                 aria-current={isActive("/admin/schedule") ? "page" : undefined}
                 aria-label="Schedule"
               >
-                <Image src="/calendar.svg" alt="" width={20} height={20} />
+                <Image
+                  src="/icons/admin-sidebar/schedule.svg"
+                  alt=""
+                  width={20}
+                  height={20}
+                />
                 {!collapsed && <span>Schedule</span>}
               </Link>,
             )}
@@ -351,7 +360,12 @@ export default function AdminSidebar() {
                 aria-current={isActive("/admin/shifts") ? "page" : undefined}
                 aria-label={shiftsLabel}
               >
-                <Image src="/clock.svg" alt="" width={20} height={20} />
+                <Image
+                  src="/icons/admin-sidebar/shifts.svg"
+                  alt=""
+                  width={20}
+                  height={20}
+                />
                 {!collapsed && <span>Shifts</span>}
                 {shiftNotices.length > 0 && (
                   <span
@@ -389,7 +403,7 @@ export default function AdminSidebar() {
             <SidebarGroup
               label="Directory"
               href="/admin/directory"
-              icon="/folder.svg"
+              icon="/icons/admin-sidebar/directory.svg"
               items={[
                 "Students",
                 "Drivers",
@@ -402,7 +416,7 @@ export default function AdminSidebar() {
             <SidebarGroup
               label="Configurations"
               href="/admin/configurations"
-              icon="/settings.svg"
+              icon="/icons/admin-sidebar/configurations.svg"
               items={["Locations", "Accommodations"]}
               collapsed={collapsed}
               pathname={pathname}
@@ -415,7 +429,12 @@ export default function AdminSidebar() {
                 aria-current={isActive("/admin/audit-log") ? "page" : undefined}
                 aria-label="Audit Log"
               >
-                <Image src="/archive.svg" alt="" width={20} height={20} />
+                <Image
+                  src="/icons/admin-sidebar/audit-log.svg"
+                  alt=""
+                  width={20}
+                  height={20}
+                />
                 {!collapsed && <span>Audit Log</span>}
               </Link>,
             )}

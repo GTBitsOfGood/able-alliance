@@ -505,7 +505,7 @@ function EnhancedTable({
                                   aria-label={`Actions for ${row.label ?? row.key ?? `row ${row.sourceIndex + 1}`}`}
                                 >
                                   <Image
-                                    src="/ride-actions-menu.svg"
+                                    src="/icons/row-actions.svg"
                                     alt=""
                                     width={20}
                                     height={20}

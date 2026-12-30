@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { MenuHamburgerIcon, MenuCloseIcon } from "./AppNavbar.icons";
+import Image from "next/image";
 
 export default function AppNavbar() {
   const pathname = usePathname();
@@ -143,9 +143,9 @@ export default function AppNavbar() {
               onClick={() => setMenuOpen((open) => !open)}
             >
               {menuOpen ? (
-                <MenuCloseIcon className="block" />
+                <Image src="/icons/x.svg" alt="" width={22} height={22} />
               ) : (
-                <MenuHamburgerIcon className="block" />
+                <Image src="/icons/menu.svg" alt="" width={24} height={20} />
               )}
             </button>
           </div>
