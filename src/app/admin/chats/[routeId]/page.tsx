@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import BogButton from "@/components/BogButton/BogButton";
+import Button from "@/components/ui/Button";
 import AdminChatView from "@/components/admin/AdminChatView";
 import { routeStatusLabels } from "@/utils/route-status";
 import type { RouteStatus } from "@db/generated/enums";
@@ -65,9 +65,9 @@ export default function AdminChatPage() {
         <p className="mb-4 text-sm text-red-700" role="alert">
           {error}
         </p>
-        <BogButton variant="secondary" onClick={() => router.back()}>
+        <Button variant="secondary" onClick={() => router.back()}>
           Back to chats
-        </BogButton>
+        </Button>
       </main>
     );
   }
@@ -78,9 +78,9 @@ export default function AdminChatPage() {
 
   return (
     <main className="mx-auto max-w-3xl p-6">
-      <BogButton variant="secondary" size="small" onClick={() => router.back()}>
+      <Button variant="secondary" size="small" onClick={() => router.back()}>
         Back to chats
-      </BogButton>
+      </Button>
       <AdminChatView
         routeId={params.routeId}
         rideLabel={`${route.student.firstName} ${route.student.lastName} · ${routeStatusLabels[route.status]}`}

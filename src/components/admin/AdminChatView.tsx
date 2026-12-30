@@ -8,10 +8,10 @@ import { useSession } from "next-auth/react";
 import { toast } from "react-toast";
 
 import type { ChatMessageResponse as ChatMessage } from "@/types/api";
-import RideChat from "@/components/RideChat/RideChat";
+import RideChat from "@/components/RideChat";
 import { isOwnChatMessage, mergeChatMessages } from "@/utils/chat";
 import { useRouteUpdates } from "@/hooks/useRouteUpdates";
-import RideStatusChip from "@/components/admin/RideStatusChip";
+import RideStatusChip from "@/components/admin/rides/RideStatusChip";
 
 type Chatlog = {
   status: "active" | "archived";

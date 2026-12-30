@@ -1,0 +1,347 @@
+"use client";
+
+import { ICON_SIZES } from "@/utils/iconSizes";
+
+import { ArrowLeftIcon } from "@phosphor-icons/react";
+
+import React, { useEffect, useState } from "react";
+import Button from "@/components/ui/Button";
+import TextInput from "@/components/ui/TextInput";
+import Dropdown from "@/components/ui/Dropdown";
+import { ProfileRidesTab } from "@/app/profile/ProfileRidesTab";
+import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
+
+import { VehicleAccessibility } from "@db/generated/browser";
+
+const VEHICLE_ACCESSIBILITY_OPTIONS = Object.values(VehicleAccessibility);
+
+import type { Vehicle } from "@db/generated/browser";
+
+interface VehicleDetailsPanelProps {
+  vehicleId: string;
+  onBack: () => void;
+  onDeleted: () => void;
+  onSaved?: () => void;
+}
+
+export default function VehicleDetailsPanel({
+  vehicleId,
+  onBack,
+  onDeleted,
+  onSaved,
+}: VehicleDetailsPanelProps) {
+  const [vehicle, setVehicle] = useState<Vehicle | null>(null);
+  const [loadingVehicle, setLoadingVehicle] = useState(true);
+  const [vehicleError, setVehicleError] = useState<string | null>(null);
+
+  // Edit form state
+  const [name, setName] = useState("");
+  const [licensePlate, setLicensePlate] = useState("");
+  const [description, setDescription] = useState("");
+  const [seatCount, setSeatCount] = useState("");
+  const [accessibility, setAccessibility] =
+    useState<Vehicle["accessibility"]>("None");
+  const [isEditing, setIsEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
+  useEffect(() => {
+    fetch(`/api/vehicles/${vehicleId}`)
+      .then((r) => r.json())
+      .then((v: Vehicle) => {
+        setVehicle(v);
+        setName(v.name);
+        setLicensePlate(v.licensePlate);
+        setDescription(v.description ?? "");
+        setSeatCount(String(v.seatCount));
+        setAccessibility(v.accessibility);
+        setLoadingVehicle(false);
+      })
+      .catch(() => {
+        setVehicleError("Failed to load vehicle.");
+        setLoadingVehicle(false);
+      });
+  }, [vehicleId]);
+
+  const handleCancel = () => {
+    if (!vehicle) return;
+    setName(vehicle.name);
+    setLicensePlate(vehicle.licensePlate);
+    setDescription(vehicle.description ?? "");
+    setSeatCount(String(vehicle.seatCount));
+    setAccessibility(vehicle.accessibility);
+    setSaveError(null);
+    setIsEditing(false);
+  };
+
+  const handleSave = async () => {
+    const count = parseInt(seatCount, 10);
+    if (!name.trim() || !licensePlate.trim()) {
+      setSaveError("Name and license plate are required.");
+      return;
+    }
+    if (!Number.isInteger(count) || count < 1) {
+      setSaveError("Seat count must be at least 1.");
+      return;
+    }
+    setSaving(true);
+    setSaveError(null);
+    try {
+      const res = await fetch(`/api/vehicles/${vehicleId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          licensePlate: licensePlate.trim(),
+          description: description.trim() || undefined,
+          accessibility,
+          seatCount: count,
+        }),
+      });
+      if (!res.ok) {
+        const body = await res.json();
+        throw new Error(body.error ?? res.statusText);
+      }
+      const updated: Vehicle = await res.json();
+      setVehicle(updated);
+      setIsEditing(false);
+      onSaved?.();
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : "Failed to save.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/vehicles/${vehicleId}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const body = await res.json();
+        throw new Error(body.error ?? res.statusText);
+      }
+      onDeleted();
+    } catch {
+      setDeleting(false);
+      setShowDeleteConfirm(false);
+    }
+  };
+
+  if (loadingVehicle) return <p className="text-gray-600">Loading…</p>;
+  if (vehicleError)
+    return <p className="text-sm text-amber-700">{vehicleError}</p>;
+
+  return (
+    <div className="flex flex-col gap-[2.4rem]">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-[1.6rem]">
+          <button
+            className="flex items-center gap-2 hover:cursor-pointer"
+            onClick={onBack}
+          >
+            <ArrowLeftIcon size={ICON_SIZES.control} aria-hidden="true" />
+          </button>
+          <h1>Vehicle Details</h1>
+        </div>
+        <Button
+          variant="secondary"
+          size="medium"
+          disabled={deleting}
+          onClick={() => setShowDeleteConfirm(true)}
+          className="rounded-lg! [--color-brand-hover:#a02a2a] [--color-brand-stroke-strong:var(--color-status-red-text)] [--color-brand-text:var(--color-status-red-text)]"
+        >
+          {deleting ? "Archiving…" : "Archive vehicle"}
+        </Button>
+      </div>
+
+      {/* Vehicle ID */}
+      <h2 className="font-heading text-(length:--text-desktop-heading-3) font-bold text-grey-text-strong">
+        Vehicle ID {vehicle?.vehicleId ?? vehicle?.name}
+      </h2>
+
+      {/* Vehicle Information Card */}
+      <div className="flex flex-col gap-[2.4rem] rounded-[0.8rem] border border-grey-off-state px-[3.2rem] py-[2.4rem]">
+        <div className="flex items-center justify-between">
+          <span className="font-heading text-(length:--text-desktop-paragraph-1) font-bold">
+            Vehicle Information
+          </span>
+          {isEditing ? (
+            <div className="flex gap-[1.2rem]">
+              <Button
+                variant="secondary"
+                size="medium"
+                onClick={handleCancel}
+                disabled={saving}
+                className="rounded-lg!"
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                size="medium"
+                onClick={handleSave}
+                disabled={saving}
+                className="rounded-lg! [--color-brand-hover:#2a52a0]"
+              >
+                {saving ? "Saving…" : "Save changes"}
+              </Button>
+            </div>
+          ) : (
+            <Button
+              variant="secondary"
+              size="medium"
+              onClick={() => setIsEditing(true)}
+              className="rounded-lg!"
+            >
+              Edit information
+            </Button>
+          )}
+        </div>
+
+        {isEditing ? (
+          <>
+            <div className="flex flex-row flex-wrap gap-[5.8rem]">
+              <TextInput
+                name="name"
+                label="Vehicle Number"
+                value={name}
+                onChange={(e) => setName((e.target as HTMLInputElement).value)}
+                className="max-w-140 flex-1 basis-xs gap-3"
+              />
+              <TextInput
+                name="licensePlate"
+                label="License Plate"
+                value={licensePlate}
+                onChange={(e) =>
+                  setLicensePlate((e.target as HTMLInputElement).value)
+                }
+                className="max-w-140 flex-1 basis-xs gap-3"
+              />
+            </div>
+
+            <div className="flex flex-row flex-wrap gap-[5.8rem]">
+              <TextInput
+                name="description"
+                label="Description"
+                value={description}
+                onChange={(e) =>
+                  setDescription((e.target as HTMLInputElement).value)
+                }
+                className="max-w-140 flex-1 basis-xs gap-3"
+              />
+              <TextInput
+                name="seatCount"
+                label="Seat Capacity"
+                value={seatCount}
+                onChange={(e) =>
+                  setSeatCount((e.target as HTMLInputElement).value)
+                }
+                className="max-w-140 flex-1 basis-xs gap-3"
+              />
+            </div>
+
+            <div className="flex flex-row flex-wrap gap-[5.8rem]">
+              <Dropdown
+                name="accessibility"
+                label="Accommodations"
+                options={[...VEHICLE_ACCESSIBILITY_OPTIONS]}
+                placeholder="Select accessibility"
+                value={accessibility}
+                onSelectionChange={(v) =>
+                  setAccessibility(
+                    typeof v === "string"
+                      ? (v as Vehicle["accessibility"])
+                      : ((v[0] ?? "None") as Vehicle["accessibility"]),
+                  )
+                }
+                className="max-w-140 flex-1 basis-xs"
+              />
+            </div>
+
+            {saveError && <p className="text-sm text-red-600">{saveError}</p>}
+          </>
+        ) : (
+          <>
+            <div className="flex flex-row flex-wrap gap-[5.8rem]">
+              <div className="flex max-w-140 flex-1 basis-xs flex-col gap-1">
+                <span className="text-(length:--text-desktop-paragraph-2) text-grey-text-weak">
+                  Vehicle Number
+                </span>
+                <span className="text-(length:--text-desktop-paragraph-1)">
+                  {vehicle?.name || "—"}
+                </span>
+              </div>
+              <div className="flex max-w-140 flex-1 basis-xs flex-col gap-1">
+                <span className="text-(length:--text-desktop-paragraph-2) text-grey-text-weak">
+                  License Plate
+                </span>
+                <span className="text-(length:--text-desktop-paragraph-1)">
+                  {vehicle?.licensePlate || "—"}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-row flex-wrap gap-[5.8rem]">
+              <div className="flex max-w-140 flex-1 basis-xs flex-col gap-1">
+                <span className="text-(length:--text-desktop-paragraph-2) text-grey-text-weak">
+                  Description
+                </span>
+                <span className="text-(length:--text-desktop-paragraph-1)">
+                  {vehicle?.description || "—"}
+                </span>
+              </div>
+              <div className="flex max-w-140 flex-1 basis-xs flex-col gap-1">
+                <span className="text-(length:--text-desktop-paragraph-2) text-grey-text-weak">
+                  Seat Capacity
+                </span>
+                <span className="text-(length:--text-desktop-paragraph-1)">
+                  {vehicle?.seatCount ?? "—"}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-row flex-wrap gap-[5.8rem]">
+              <div className="flex max-w-140 flex-1 basis-xs flex-col gap-1">
+                <span className="text-(length:--text-desktop-paragraph-2) text-grey-text-weak">
+                  Accommodations
+                </span>
+                <span className="text-(length:--text-desktop-paragraph-1)">
+                  {vehicle?.accessibility || "—"}
+                </span>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Assigned Rides */}
+      <div className="flex flex-col gap-[0.8rem]">
+        <h2 className="font-heading text-(length:--text-desktop-heading-3) font-bold">
+          Assigned Rides
+        </h2>
+        <ProfileRidesTab userId={vehicleId} userType="Vehicle" />
+      </div>
+
+      <ConfirmActionModal
+        open={showDeleteConfirm}
+        onOpenChange={(o) => {
+          if (!o) setShowDeleteConfirm(false);
+        }}
+        onConfirm={handleDelete}
+        title="Archive this vehicle?"
+        description={`Are you sure you want to archive ${
+          vehicle?.name ? `vehicle ${vehicle.name}` : "this vehicle"
+        }? It will be hidden from all lists and dropdowns, and this cannot be undone yet.`}
+        confirmLabel="Archive vehicle"
+        confirmingLabel="Archiving…"
+        confirming={deleting}
+      />
+    </div>
+  );
+}

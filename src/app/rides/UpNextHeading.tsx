@@ -4,7 +4,6 @@ import {
   isEstToday,
   withDelay,
 } from "@/utils/dateEst";
-import styles from "./student-rides.module.css";
 
 export default function UpNextHeading({
   id,
@@ -21,12 +20,18 @@ export default function UpNextHeading({
   const showDate = date && !isEstToday(date);
 
   return (
-    <div className={styles.upNextHeading}>
-      <h2 id={id} className={styles.sectionTitle}>
+    <div className="flex flex-wrap items-baseline gap-[0.8rem_1.6rem]">
+      <h2
+        id={id}
+        className="m-0 text-grey-text-strong [font:400_3.2rem/4rem_var(--font-heading-display)] tablet-down:text-[2.4rem] tablet-down:leading-[3.2rem]"
+      >
         Up Next
       </h2>
       {showDate && (
-        <time className={styles.description} dateTime={estDateKey(date)}>
+        <time
+          className="m-0 text-grey-text-weak [font:400_1.8rem/2.4rem_var(--font-paragraph)]"
+          dateTime={estDateKey(date)}
+        >
           {formatEstDate(date, {
             weekday: "long",
             month: "long",

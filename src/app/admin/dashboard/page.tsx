@@ -1,14 +1,22 @@
 "use client";
 
+import { ICON_SIZES } from "@/utils/iconSizes";
+
 import { CalendarBlankIcon, WarningCircleIcon } from "@phosphor-icons/react";
 
-import PickupDemandHeatmap from "@/components/admin/PickupDemandHeatmap";
+import PickupDemandHeatmap from "@/components/admin/dashboard/PickupDemandHeatmap";
 
-import DashboardChart from "@/components/admin/DashboardChart";
-import DashboardMetrics from "@/components/admin/DashboardMetrics";
-import DashboardReportState from "@/components/admin/DashboardReportState";
+import DashboardChart from "@/components/admin/dashboard/DashboardChart";
+import DashboardMetrics from "@/components/admin/dashboard/DashboardMetrics";
+import DashboardReportState from "@/components/admin/dashboard/DashboardReportState";
 import { useStatistics } from "@/hooks/useStatistics";
-import styles from "@/components/admin/dashboard.module.css";
+
+const outcomeColors = {
+  Completed: "--color-status-green-text",
+  Cancelled: "--color-status-red-text",
+  "No-show": "--color-status-amber-text",
+  Open: "--color-brand-accent",
+} as const;
 
 const number = new Intl.NumberFormat("en-US");
 const percent = new Intl.NumberFormat("en-US", {
@@ -19,9 +27,12 @@ const percent = new Intl.NumberFormat("en-US", {
 export default function DashboardPage() {
   const { period, stats, changes, ...status } = useStatistics();
   const hasRides = stats.total > 0;
-  const outcomes = Object.entries(stats.outcomes).map(([label, count]) => ({
+  const outcomes = (
+    Object.keys(stats.outcomes) as (keyof typeof stats.outcomes)[]
+  ).map((label) => ({
     label,
-    count,
+    count: stats.outcomes[label],
+    color: outcomeColors[label],
   }));
   const completion =
     stats.completionRate === null ? null : percent.format(stats.completionRate);
@@ -46,19 +57,31 @@ export default function DashboardPage() {
       <DashboardMetrics metrics={metrics} compact />
 
       {hasRides ? (
-        <div className={styles.panels}>
-          <section className={styles.panel} aria-labelledby="ride-volume">
-            <div className={styles.panelHeader}>
-              <h2 id="ride-volume" className="text-heading-3">
+        <div className="grid grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] items-start gap-[1.6rem] max-tablet:grid-cols-[minmax(0,1fr)]">
+          <section
+            className="flex min-w-0 scroll-mt-(--layout-content-pad-y) flex-col gap-[1.6rem] rounded-[0.6rem] border border-grey-stroke-weak bg-solid-bg-base p-[2.4rem] max-tablet:p-[1.6rem]"
+            aria-labelledby="ride-volume"
+          >
+            <div>
+              <h2
+                id="ride-volume"
+                className="font-heading text-mobile-heading-3 desktop:text-desktop-heading-3"
+              >
                 {period === "yearly" ? "Rides by Month" : "Rides by Day"}
               </h2>
             </div>
             <DashboardChart points={stats.volume} variant="volume" />
           </section>
 
-          <section className={styles.panel} aria-labelledby="ride-outcomes">
-            <div className={styles.panelHeader}>
-              <h2 id="ride-outcomes" className="text-heading-3">
+          <section
+            className="flex min-w-0 scroll-mt-(--layout-content-pad-y) flex-col gap-[1.6rem] rounded-[0.6rem] border border-grey-stroke-weak bg-solid-bg-base p-[2.4rem] max-tablet:p-[1.6rem]"
+            aria-labelledby="ride-outcomes"
+          >
+            <div>
+              <h2
+                id="ride-outcomes"
+                className="font-heading text-mobile-heading-3 desktop:text-desktop-heading-3"
+              >
                 Ride Outcomes
               </h2>
             </div>
@@ -67,11 +90,21 @@ export default function DashboardPage() {
               variant="outcomes"
               valueLabel={completion}
             />
-            <dl className={styles.outcomes}>
-              {outcomes.map(({ label, count }) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{number.format(count)}</dd>
+            <dl className="grid grid-cols-2 gap-x-[1.6rem] gap-y-[0.8rem] text-(length:--text-mobile-paragraph-2) max-tablet:grid-cols-1">
+              {outcomes.map(({ label, count, color }) => (
+                <div
+                  key={label}
+                  className="flex items-baseline justify-between gap-[0.4rem]"
+                >
+                  <dt>
+                    <i
+                      className="mr-[0.6rem] inline-block size-[0.9rem] rounded-full"
+                      style={{ backgroundColor: `var(${color})` }}
+                      aria-hidden
+                    />
+                    {label}
+                  </dt>
+                  <dd className="font-bold">{number.format(count)}</dd>
                 </div>
               ))}
             </dl>
@@ -83,22 +116,33 @@ export default function DashboardPage() {
           />
 
           <section
-            className={`${styles.panel} ${styles.fullWidthPanel}`}
+            className="col-span-full flex min-w-0 scroll-mt-(--layout-content-pad-y) flex-col gap-[1.6rem] rounded-[0.6rem] border border-grey-stroke-weak bg-solid-bg-base p-[2.4rem] max-tablet:p-[1.6rem]"
             aria-labelledby="pickup-hours"
           >
-            <div className={styles.panelHeader}>
-              <h2 id="pickup-hours" className="text-heading-3">
+            <div>
+              <h2
+                id="pickup-hours"
+                className="font-heading text-mobile-heading-3 desktop:text-desktop-heading-3"
+              >
                 Pickup Demand
               </h2>
-              <p>15-minute intervals</p>
+              <p className="m-0 mt-[0.4rem] text-(length:--text-mobile-paragraph-2) text-grey-text-weak">
+                15-minute intervals
+              </p>
             </div>
             <DashboardChart points={stats.pickupTimes} variant="distribution" />
           </section>
         </div>
       ) : (
-        <section className={`${styles.panel} ${styles.empty}`}>
-          <CalendarBlankIcon size={28} aria-hidden="true" />
-          <h2 className="text-heading-3">No rides in this period</h2>
+        <section className="grid justify-items-center gap-[0.8rem] rounded-[0.6rem] border border-grey-stroke-weak bg-solid-bg-base px-[1.6rem] py-16 text-center max-tablet:py-[1.6rem]">
+          <CalendarBlankIcon
+            size={ICON_SIZES.illustration}
+            className="text-brand-text"
+            aria-hidden="true"
+          />
+          <h2 className="font-heading text-mobile-heading-3 desktop:text-desktop-heading-3">
+            No rides in this period
+          </h2>
         </section>
       )}
     </DashboardReportState>

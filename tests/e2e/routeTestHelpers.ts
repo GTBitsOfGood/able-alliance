@@ -78,7 +78,7 @@ export async function selectLocation(
 }
 
 /**
- * The trigger of a labelled BogDropdown inside the assignment modal. Its
+ * The trigger of a labelled Dropdown inside the assignment modal. Its
  * accessible name is only its placeholder, which reads "Checking
  * availability..." until the driver list loads, so match on the label and
  * wait for a selectable state instead of grabbing the first "Select..." button.

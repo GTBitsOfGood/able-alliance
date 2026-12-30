@@ -1,5 +1,4 @@
 import "@/styles/globals.css";
-import "./globals.css";
 import Providers from "./providers";
 import AppLayout from "./AppLayout";
 import type { Metadata } from "next";

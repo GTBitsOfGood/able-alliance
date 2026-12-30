@@ -1,5 +1,9 @@
 "use client";
 
+import { ICON_SIZES } from "@/utils/iconSizes";
+
+import { ArrowLeftIcon, ChatsCircleIcon } from "@phosphor-icons/react";
+
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
 
 import { RouteStatus } from "@db/generated/enums";
@@ -20,31 +24,31 @@ import Link from "next/link";
 import { io, type Socket } from "socket.io-client";
 import mapboxgl from "mapbox-gl";
 import {
+  createRidePin,
   getDirectionsGeometry,
   getRouteLinePaint,
   type LineStringGeometry,
 } from "@/utils/mapbox";
 import "mapbox-gl/dist/mapbox-gl.css";
-import BogIcon from "@/components/BogIcon/BogIcon";
-import BogButton from "@/components/BogButton/BogButton";
-import ConfirmActionModal from "@/components/ConfirmActionModal/ConfirmActionModal";
+import Button from "@/components/ui/Button";
+import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
 import CancelScopeOptions, {
   type CancelScope,
-} from "@/components/CancelScopeOptions/CancelScopeOptions";
+} from "@/components/CancelScopeOptions";
 import StopTime from "./StopTime";
-import RideChat from "@/components/RideChat/RideChat";
+import RideChat from "@/components/RideChat";
 import { mergeChatMessages } from "@/utils/chat";
 import DriverRideActions from "../DriverRideActions";
-import { getStudentStatusChipStyle } from "@/app/rides/RideCard";
-import styles from "./styles.module.css";
+import { getStudentStatusChipClass } from "@/app/rides/RideCard";
+
 import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 import { useLatestRequest } from "@/hooks/useLatestRequest";
 import type {
   RouteDetailResponse as RouteData,
   ChatMessageResponse,
 } from "@/types/api";
-import DriverDelayButton from "@/components/DelayRideModal/DriverDelayButton";
-import DelayRideModal from "@/components/DelayRideModal/DelayRideModal";
+import DriverDelayButton from "@/components/DriverDelayButton";
+import DelayRideModal from "@/components/DelayRideModal";
 import { withDelay } from "@/utils/dateEst";
 import { toast } from "react-toast";
 
@@ -56,34 +60,6 @@ const CANCELLABLE_STATUSES = new Set<RouteStatus>([
   RouteStatus.EnRoute,
   RouteStatus.Arrived,
 ]);
-
-function createCustomPin(
-  labelText: string,
-  color: string,
-  extraStemPx = 0,
-): HTMLDivElement {
-  const root = document.createElement("div");
-  root.className = styles.mapPinRoot;
-  root.style.setProperty("--pin-color", color);
-
-  const label = document.createElement("div");
-  label.textContent = labelText;
-  label.className = styles.mapPinLabel;
-
-  const stem = document.createElement("div");
-  stem.className = styles.mapPinStem;
-  if (extraStemPx > 0) {
-    stem.style.height = `calc(2.2rem + ${extraStemPx}px)`;
-  }
-
-  const dot = document.createElement("div");
-  dot.className = styles.mapPinDot;
-
-  root.appendChild(label);
-  root.appendChild(stem);
-  root.appendChild(dot);
-  return root;
-}
 
 /** Returns true when two [lng, lat] pairs are close enough to visually overlap. */
 function coordsOverlap(
@@ -441,7 +417,11 @@ export default function RideDetailPage({
         staticCoordsRef.current = [pickupLngLat, dropoffLngLat];
 
         const pickupMarker = new mapboxgl.Marker({
-          element: createCustomPin(`Pickup: ${pickup.name}`, pickupPinColor),
+          element: createRidePin(
+            "detail",
+            `Pickup: ${pickup.name}`,
+            pickupPinColor,
+          ),
           anchor: "bottom",
         })
           .setLngLat(pickupLngLat)
@@ -450,7 +430,8 @@ export default function RideDetailPage({
 
         // If pickup/dropoff overlap, raise the dropoff pin one label-height above
         const dropoffMarker = new mapboxgl.Marker({
-          element: createCustomPin(
+          element: createRidePin(
+            "detail",
             `Dropoff: ${dropoff.name}`,
             dropoffPinColor,
             overlap ? 50 : 0,
@@ -631,7 +612,7 @@ export default function RideDetailPage({
 
     if (!otherPartyMarkerRef.current) {
       otherPartyMarkerRef.current = new mapboxgl.Marker({
-        element: createCustomPin(label, color),
+        element: createRidePin("detail", label, color),
         anchor: "bottom",
       })
         .setLngLat([otherPartyLocation.longitude, otherPartyLocation.latitude])
@@ -695,9 +676,8 @@ export default function RideDetailPage({
 
     if (!selfMarkerRef.current) {
       const dot = document.createElement("div");
-      dot.style.cssText =
-        "width:16px;height:16px;border-radius:50%;background:#2563eb;" +
-        "border:3px solid white;box-shadow:0 0 0 2px #2563eb,0 2px 8px rgba(0,0,0,.3);";
+      dot.className =
+        "size-[16px] rounded-full border-[3px] border-white bg-map-route shadow-[0_0_0_2px_#2563eb,0_2px_8px_rgba(0,0,0,0.3)]";
       selfMarkerRef.current = new mapboxgl.Marker({
         element: dot,
         anchor: "center",
@@ -866,9 +846,11 @@ export default function RideDetailPage({
 
   if (sessionStatus === "loading" || loading) {
     return (
-      <div className={styles.rideDetailPage}>
-        <main className={styles.main}>
-          <p className={styles.loadingText}>Loading…</p>
+      <div className="flex min-h-[calc(100vh-8rem)] flex-col bg-solid-bg-base tablet-down:h-auto tablet-down:overflow-visible">
+        <main className="mx-auto flex min-h-0 w-full max-w-(--layout-content-max) flex-1 flex-col gap-8 overflow-visible px-(--layout-content-pad-x) py-(--layout-content-pad-y) tablet-down:max-w-full tablet-down:gap-[1.2rem] tablet-down:overflow-visible tablet-down:p-6">
+          <p className="text-center text-[1.6rem] text-grey-text-weak">
+            Loading…
+          </p>
         </main>
       </div>
     );
@@ -876,16 +858,16 @@ export default function RideDetailPage({
 
   if (error || !route) {
     return (
-      <div className={styles.rideDetailPage}>
-        <main className={styles.main}>
-          <div className={styles.errorContainer}>
-            <p className={styles.errorText}>
+      <div className="flex min-h-[calc(100vh-8rem)] flex-col bg-solid-bg-base tablet-down:h-auto tablet-down:overflow-visible">
+        <main className="mx-auto flex min-h-0 w-full max-w-(--layout-content-max) flex-1 flex-col gap-8 overflow-visible px-(--layout-content-pad-x) py-(--layout-content-pad-y) tablet-down:max-w-full tablet-down:gap-[1.2rem] tablet-down:overflow-visible tablet-down:p-6">
+          <div className="flex min-h-120 flex-col items-center justify-center gap-[1.6rem] rounded-[0.8rem] border border-grey-stroke-weak bg-solid-bg-sunken p-[3.2rem]">
+            <p className="m-0 text-center text-[1.6rem] text-status-red-text">
               {error || "Failed to load ride details"}
             </p>
             <Link href="/rides">
-              <BogButton variant="primary" size="medium">
+              <Button variant="primary" size="medium">
                 Back to Rides
-              </BogButton>
+              </Button>
             </Link>
           </div>
         </main>
@@ -894,7 +876,10 @@ export default function RideDetailPage({
   }
 
   const refreshNotice = refreshError && (
-    <p className={styles.refreshError} role="status">
+    <p
+      className="m-[0_0_1.6rem] text-[1.4rem] text-status-red-text"
+      role="status"
+    >
       {refreshError}
     </p>
   );
@@ -950,7 +935,7 @@ export default function RideDetailPage({
     });
   };
 
-  const statusChipStyle = getStudentStatusChipStyle(
+  const statusChipClass = getStudentStatusChipClass(
     route.status,
     isRouteDelayed(route),
   );
@@ -1020,7 +1005,7 @@ export default function RideDetailPage({
     const additionalComments = studentObj?.studentInfo?.notes || "—";
 
     return (
-      <div className={styles.rideDetailPage}>
+      <div className="flex min-h-[calc(100vh-8rem)] flex-col bg-solid-bg-base tablet-down:h-auto tablet-down:overflow-visible">
         {chatModal}
         <ConfirmActionModal
           open={showArrivalModal}
@@ -1087,42 +1072,53 @@ export default function RideDetailPage({
           {missingError && <p role="alert">{missingError}</p>}
         </ConfirmActionModal>
 
-        <main className={styles.main}>
-          <header className={styles.header}>
-            <Link href="/rides" className={styles.backLink}>
-              <BogIcon name="arrow-left" size={20} />
+        <main className="mx-auto flex min-h-0 w-full max-w-(--layout-content-max) flex-1 flex-col gap-8 overflow-visible px-(--layout-content-pad-x) py-(--layout-content-pad-y) tablet-down:max-w-full tablet-down:gap-[1.2rem] tablet-down:overflow-visible tablet-down:p-6">
+          <header className="flex items-center">
+            <Link
+              href="/rides"
+              className="flex items-center gap-2 px-0 py-2 font-medium text-grey-text-strong no-underline hover:opacity-80 tablet-down:gap-[0.4rem] tablet-down:text-[1.6rem] tablet-down:leading-8 tablet-down:font-normal"
+            >
+              <ArrowLeftIcon size={ICON_SIZES.control} aria-hidden="true" />
               <span>Back to rides</span>
             </Link>
           </header>
           {refreshNotice}
 
-          <div className={styles.titleRow}>
-            <h1 className={styles.pageTitle}>Ride Details</h1>
-            <span className={styles.statusChip} style={statusChipStyle}>
+          <div className="flex items-center justify-between tablet-down:flex-wrap tablet-down:gap-[1.2rem]">
+            <h1 className="m-0 font-heading text-[4rem] leading-[4.8rem] text-black tablet-down:text-[3.2rem] tablet-down:leading-16">
+              Ride Details
+            </h1>
+            <span
+              className={`inline-flex items-center rounded-[2.4rem] px-[2.4rem] py-[0.8rem] font-paragraph text-[1.8rem] font-normal tablet-down:max-w-full tablet-down:min-w-0 tablet-down:justify-center tablet-down:text-center tablet-down:text-[1.6rem] tablet-down:leading-8 tablet-down:wrap-anywhere tablet-down:whitespace-normal ${statusChipClass}`}
+            >
               {routeDisplayLabel(route)}
             </span>
           </div>
 
-          <div className={styles.rideSummaryCard}>
-            <p className={styles.rideDateLabel}>
+          <div className="box-border w-full rounded-[0.8rem] border border-grey-stroke-weak bg-solid-bg-base px-8 py-[1.2rem] tablet-down:border-grey-off-state tablet-down:px-[1.6rem] tablet-down:py-[2.4rem]">
+            <p className="font-heading text-desktop-heading-4 font-medium text-grey-text-strong not-italic tablet-down:mb-[1.2rem] tablet-down:font-paragraph tablet-down:text-[1.6rem] tablet-down:leading-8 tablet-down:font-bold">
               {formatDateLabel(scheduledPickup)}
             </p>
-            <div className={styles.pickupDropoffRow}>
-              <div className={styles.stopBlock}>
-                <span className={styles.stopLabel}>Pickup</span>
+            <div className="flex items-center gap-[1.6rem]">
+              <div className="relative mb-[2.4rem] flex flex-col gap-[0.2rem]">
+                <span className="font-paragraph text-[1.8rem] font-normal whitespace-nowrap text-grey-stroke-strong tablet-down:text-[1.6rem] tablet-down:leading-8">
+                  Pickup
+                </span>
                 <StopTime
                   time={formatTime(delayedPickup)}
                   originalTime={
                     isDelayed ? formatTime(scheduledPickup) : undefined
                   }
                 />
-                <span className={styles.stopLocation}>
+                <span className="absolute bottom-[-2.4rem] font-paragraph text-desktop-paragraph-2 whitespace-nowrap text-grey-text-strong tablet-down:text-[1.6rem] tablet-down:leading-8">
                   {pickupLocationName}
                 </span>
               </div>
-              <div className={styles.stopDivider} />
-              <div className={`${styles.stopBlock} ${styles.stopBlockRight}`}>
-                <span className={styles.stopLabel}>Dropoff</span>
+              <div className="h-px flex-1 self-center bg-grey-stroke-weak" />
+              <div className="relative relative mb-[2.4rem] mb-[2.4rem] flex flex-col gap-[0.2rem] text-right">
+                <span className="font-paragraph text-[1.8rem] font-normal whitespace-nowrap text-grey-stroke-strong tablet-down:text-[1.6rem] tablet-down:leading-8">
+                  Dropoff
+                </span>
                 <StopTime
                   time={delayedDropoff ? formatTime(delayedDropoff) : "N/A"}
                   originalTime={
@@ -1132,58 +1128,65 @@ export default function RideDetailPage({
                   }
                 />
 
-                <span className={styles.stopLocationRight}>
+                <span className="absolute right-0 bottom-[-2.4rem] font-paragraph text-desktop-paragraph-2 whitespace-nowrap text-grey-text-strong">
                   {dropoffLocationName}
                 </span>
               </div>
             </div>
           </div>
 
-          <div className={styles.contentContainer}>
+          <div className="grid min-h-auto w-full flex-1 grid-cols-2 gap-8 tablet-down:gap-[1.2rem] tablet-down:overflow-y-visible [@media(max-width:1024px)]:grid-cols-[1fr]">
             {/* Left column — student info + actions */}
-            <div className={styles.leftColumn}>
-              <div className={styles.driverSection}>
-                <h2 className={styles.sectionTitle}>Student Information</h2>
-                <div className={styles.driverInfoGrid}>
-                  <div className={styles.studentInfoItem}>
-                    <span className={styles.studentInfoLabel}>Name</span>
-                    <span className={styles.studentInfoValue}>
+            <div className="flex min-h-auto flex-col gap-6 tablet-down:order-2 tablet-down:gap-[1.2rem] tablet-down:overflow-y-visible">
+              <div className="box-border flex w-full flex-col gap-[1.2rem] rounded-[0.8rem] border border-grey-stroke-weak bg-solid-bg-base px-8 py-[1.4rem] tablet-down:gap-[2.2rem] tablet-down:border-grey-off-state">
+                <h2 className="m-0 font-heading text-[2rem] text-grey-text-strong tablet-down:font-paragraph tablet-down:text-[1.8rem] tablet-down:leading-[2.4rem] tablet-down:font-bold">
+                  Student Information
+                </h2>
+                <div className="flex flex-col gap-[1.4rem] tablet-down:gap-[2.2rem]">
+                  <div className="flex flex-col gap-[0.4rem]">
+                    <span className="font-paragraph text-desktop-paragraph-1 font-bold text-grey-text-weak">
+                      Name
+                    </span>
+                    <span className="font-paragraph text-desktop-paragraph-1 font-normal text-grey-text-strong">
                       {studentName}
                     </span>
                   </div>
-                  <div className={styles.studentInfoItem}>
-                    <span className={styles.studentInfoLabel}>
+                  <div className="flex flex-col gap-[0.4rem]">
+                    <span className="font-paragraph text-desktop-paragraph-1 font-bold text-grey-text-weak">
                       Accommodations
                     </span>
-                    <span className={styles.studentInfoValue}>
+                    <span className="font-paragraph text-desktop-paragraph-1 font-normal text-grey-text-strong">
                       {accommodations}
                     </span>
                   </div>
-                  <div className={styles.studentInfoItem}>
-                    <span className={styles.studentInfoLabel}>
+                  <div className="flex flex-col gap-[0.4rem]">
+                    <span className="font-paragraph text-desktop-paragraph-1 font-bold text-grey-text-weak">
                       Additional Comments
                     </span>
-                    <span className={styles.studentInfoValue}>
+                    <span className="font-paragraph text-desktop-paragraph-1 font-normal text-grey-text-strong">
                       {additionalComments}
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div className={styles.chatButtonWrapper}>
+              <div className="relative w-full">
                 <button
                   type="button"
-                  className={styles.chatButton}
+                  className="box-border flex h-20 w-full cursor-pointer items-center justify-center gap-[0.8rem] rounded-[0.4rem] border-none bg-brand-text p-[1.2rem] font-paragraph text-[1.8rem] font-semibold text-white [transition:background_0.15s] focus:outline-none enabled:hover:bg-brand-accent disabled:cursor-not-allowed disabled:opacity-45 tablet-down:text-[1.6rem] tablet-down:leading-8"
                   onClick={() => setShowChatModal(true)}
                 >
-                  <BogIcon name="chats" size={18} />
+                  <ChatsCircleIcon
+                    size={ICON_SIZES.control}
+                    aria-hidden="true"
+                  />
                   <span>View chat</span>
                 </button>
               </div>
 
               <DriverDelayButton
                 route={route}
-                className={styles.cancelButton}
+                className="box-border flex h-20 w-full cursor-pointer items-center justify-center rounded-[0.4rem] border border-status-red-text bg-transparent p-[1.2rem] font-paragraph text-(length:--text-desktop-paragraph-1) font-normal text-status-red-text [transition:background_0.15s] focus:outline-none enabled:hover:bg-status-red-fill disabled:cursor-not-allowed disabled:opacity-45 tablet-down:text-[1.6rem] tablet-down:leading-8"
                 disabled={driverActionBusy || markingMissing}
                 onUpdated={(updated) => setRoute(updated)}
               />
@@ -1209,29 +1212,18 @@ export default function RideDetailPage({
               />
 
               {(missingError || delayActionError || driverActionError) && (
-                <p
-                  style={{
-                    color: "var(--color-status-red-text)",
-                    fontSize: "1.4rem",
-                    margin: 0,
-                  }}
-                >
+                <p className="m-0 text-[1.4rem] text-status-red-text">
                   {missingError || delayActionError || driverActionError}
                 </p>
               )}
             </div>
 
             {/* Right column — map */}
-            <div className={styles.rightColumn}>
-              <div className={styles.mapContainer}>
+            <div className="flex min-h-0 flex-col tablet-down:order-1">
+              <div className="aspect-[unset] min-h-128 w-full flex-1 overflow-hidden rounded-lg bg-grey-fill-weaker tablet-down:h-96 tablet-down:min-h-0 tablet-down:flex-none">
                 <div
                   ref={mapContainerRef}
-                  className={styles.mapImage}
-                  style={{
-                    width: "100%",
-                    height: "100%",
-                    borderRadius: "0.5rem",
-                  }}
+                  className="size-full size-full rounded-lg object-cover"
                 />
               </div>
             </div>
@@ -1243,7 +1235,7 @@ export default function RideDetailPage({
   // ── End driver view ─────────────────────────────────────────────────────────
 
   return (
-    <div className={styles.rideDetailPage}>
+    <div className="flex min-h-[calc(100vh-8rem)] flex-col bg-solid-bg-base tablet-down:h-auto tablet-down:overflow-visible">
       <ConfirmActionModal
         open={showCancelModal}
         onOpenChange={(open) => {
@@ -1274,36 +1266,47 @@ export default function RideDetailPage({
         )}
       </ConfirmActionModal>
       {delayModal}
-      <main className={styles.main}>
-        <header className={styles.header}>
-          <Link href="/rides" className={styles.backLink}>
-            <BogIcon name="arrow-left" size={20} />
+      <main className="mx-auto flex min-h-0 w-full max-w-(--layout-content-max) flex-1 flex-col gap-8 overflow-visible px-(--layout-content-pad-x) py-(--layout-content-pad-y) tablet-down:max-w-full tablet-down:gap-[1.2rem] tablet-down:overflow-visible tablet-down:p-6">
+        <header className="flex items-center">
+          <Link
+            href="/rides"
+            className="flex items-center gap-2 px-0 py-2 font-medium text-grey-text-strong no-underline hover:opacity-80 tablet-down:gap-[0.4rem] tablet-down:text-[1.6rem] tablet-down:leading-8 tablet-down:font-normal"
+          >
+            <ArrowLeftIcon size={ICON_SIZES.control} aria-hidden="true" />
             <span>Back to rides</span>
           </Link>
         </header>
         {refreshNotice}
 
         {/* Title row */}
-        <div className={styles.titleRow}>
-          <h1 className={styles.pageTitle}>Ride Details</h1>
-          <span className={styles.statusChip} style={statusChipStyle}>
+        <div className="flex items-center justify-between tablet-down:flex-wrap tablet-down:gap-[1.2rem]">
+          <h1 className="m-0 font-heading text-[4rem] leading-[4.8rem] text-black tablet-down:text-[3.2rem] tablet-down:leading-16">
+            Ride Details
+          </h1>
+          <span
+            className={`inline-flex items-center rounded-[2.4rem] px-[2.4rem] py-[0.8rem] font-paragraph text-[1.8rem] font-normal tablet-down:max-w-full tablet-down:min-w-0 tablet-down:justify-center tablet-down:text-center tablet-down:text-[1.6rem] tablet-down:leading-8 tablet-down:wrap-anywhere tablet-down:whitespace-normal ${statusChipClass}`}
+          >
             {routeDisplayLabel(route)}
           </span>
         </div>
 
         {/* Ride summary card — full width */}
-        <div className={styles.rideSummaryCard}>
-          <p className={styles.rideDateLabel}>
+        <div className="box-border w-full rounded-[0.8rem] border border-grey-stroke-weak bg-solid-bg-base px-8 py-[1.2rem] tablet-down:border-grey-off-state tablet-down:px-[1.6rem] tablet-down:py-[2.4rem]">
+          <p className="font-heading text-desktop-heading-4 font-medium text-grey-text-strong not-italic tablet-down:mb-[1.2rem] tablet-down:font-paragraph tablet-down:text-[1.6rem] tablet-down:leading-8 tablet-down:font-bold">
             {formatDateLabel(scheduledPickup)}
           </p>
           {isMobileLayout ? (
-            <div className={styles.pickupDropoffStack}>
-              <div className={styles.stopLabelsRow}>
-                <span className={styles.stopLabel}>Pickup</span>
-                <span className={styles.stopLabel}>Dropoff</span>
+            <div className="flex w-full flex-col gap-[0.8rem]">
+              <div className="flex w-full items-center justify-between">
+                <span className="font-paragraph text-[1.8rem] font-normal whitespace-nowrap text-grey-stroke-strong tablet-down:text-[1.6rem] tablet-down:leading-8">
+                  Pickup
+                </span>
+                <span className="font-paragraph text-[1.8rem] font-normal whitespace-nowrap text-grey-stroke-strong tablet-down:text-[1.6rem] tablet-down:leading-8">
+                  Dropoff
+                </span>
               </div>
-              <div className={styles.stopTimesRow}>
-                <div className={styles.stopTimeStack}>
+              <div className="flex w-full items-center gap-[0.8rem]">
+                <div className="flex flex-col">
                   <StopTime
                     time={formatTime(delayedPickup)}
                     originalTime={
@@ -1311,8 +1314,11 @@ export default function RideDetailPage({
                     }
                   />
                 </div>
-                <div className={styles.stopDivider} aria-hidden />
-                <div className={styles.stopTimeStack}>
+                <div
+                  className="h-px flex-1 self-center bg-grey-stroke-weak"
+                  aria-hidden
+                />
+                <div className="flex flex-col">
                   <StopTime
                     time={delayedDropoff ? formatTime(delayedDropoff) : "N/A"}
                     originalTime={
@@ -1323,20 +1329,22 @@ export default function RideDetailPage({
                   />
                 </div>
               </div>
-              <div className={styles.stopLocationsRow}>
-                <span className={styles.stopLocation}>
+              <div className="flex w-full items-start justify-between gap-[1.6rem] *:last:text-right">
+                <span className="static min-w-0 flex-1 font-paragraph text-desktop-paragraph-2 whitespace-normal text-grey-text-strong tablet-down:text-[1.6rem] tablet-down:leading-8">
                   {pickupLocationName}
                 </span>
-                <span className={styles.stopLocationRight}>
+                <span className="static min-w-0 flex-1 font-paragraph text-desktop-paragraph-2 whitespace-normal text-grey-text-strong">
                   {dropoffLocationName}
                 </span>
               </div>
             </div>
           ) : (
-            <div className={styles.pickupDropoffRow}>
-              <div className={styles.stopBlock}>
-                <span className={styles.stopLabel}>Pickup</span>
-                <div className={styles.stopTimeStack}>
+            <div className="flex items-center gap-[1.6rem]">
+              <div className="relative mb-[2.4rem] flex flex-col gap-[0.2rem]">
+                <span className="font-paragraph text-[1.8rem] font-normal whitespace-nowrap text-grey-stroke-strong tablet-down:text-[1.6rem] tablet-down:leading-8">
+                  Pickup
+                </span>
+                <div className="flex flex-col">
                   <StopTime
                     time={formatTime(delayedPickup)}
                     originalTime={
@@ -1344,13 +1352,15 @@ export default function RideDetailPage({
                     }
                   />
                 </div>
-                <span className={styles.stopLocation}>
+                <span className="absolute bottom-[-2.4rem] font-paragraph text-desktop-paragraph-2 whitespace-nowrap text-grey-text-strong tablet-down:text-[1.6rem] tablet-down:leading-8">
                   {pickupLocationName}
                 </span>
               </div>
-              <div className={styles.stopDivider} />
-              <div className={`${styles.stopBlock} ${styles.stopBlockRight}`}>
-                <span className={styles.stopLabel}>Dropoff</span>
+              <div className="h-px flex-1 self-center bg-grey-stroke-weak" />
+              <div className="relative relative mb-[2.4rem] mb-[2.4rem] flex flex-col gap-[0.2rem] text-right">
+                <span className="font-paragraph text-[1.8rem] font-normal whitespace-nowrap text-grey-stroke-strong tablet-down:text-[1.6rem] tablet-down:leading-8">
+                  Dropoff
+                </span>
                 <StopTime
                   time={delayedDropoff ? formatTime(delayedDropoff) : "N/A"}
                   originalTime={
@@ -1360,7 +1370,7 @@ export default function RideDetailPage({
                   }
                 />
 
-                <span className={styles.stopLocationRight}>
+                <span className="absolute right-0 bottom-[-2.4rem] font-paragraph text-desktop-paragraph-2 whitespace-nowrap text-grey-text-strong">
                   {dropoffLocationName}
                 </span>
               </div>
@@ -1369,57 +1379,78 @@ export default function RideDetailPage({
         </div>
 
         {/* Two-column: driver info + map */}
-        <div className={styles.contentContainer}>
+        <div className="grid min-h-auto w-full flex-1 grid-cols-2 gap-8 tablet-down:gap-[1.2rem] tablet-down:overflow-y-visible [@media(max-width:1024px)]:grid-cols-[1fr]">
           {/* Left Column — Driver info */}
-          <div className={styles.leftColumn}>
-            <div className={styles.driverSection}>
-              <div className={styles.driverSectionHeader}>
-                <h2 className={styles.sectionTitle}>Driver Information</h2>
+          <div className="flex min-h-auto flex-col gap-6 tablet-down:order-2 tablet-down:gap-[1.2rem] tablet-down:overflow-y-visible">
+            <div className="box-border flex w-full flex-col gap-[1.2rem] rounded-[0.8rem] border border-grey-stroke-weak bg-solid-bg-base px-8 py-[1.4rem] tablet-down:gap-[2.2rem] tablet-down:border-grey-off-state">
+              <div className="flex items-center gap-[1.2rem] tablet-down:justify-between">
+                <h2 className="m-0 font-heading text-[2rem] text-grey-text-strong tablet-down:font-paragraph tablet-down:text-[1.8rem] tablet-down:leading-[2.4rem] tablet-down:font-bold">
+                  Driver Information
+                </h2>
                 {!hasDriver && (
-                  <span className={styles.pendingChip}>Pending</span>
+                  <span
+                    className="inline-flex items-center rounded-[9999px] border border-grey-stroke-weak bg-grey-fill-weak px-4 py-[0.3rem]
+                      font-paragraph text-[1.3rem] font-medium text-grey-text-weak tablet-down:border-none
+                      tablet-down:bg-[#e4e4e4] tablet-down:px-[0.8rem]
+                      tablet-down:py-[0.4rem] tablet-down:text-[1.6rem]
+                      tablet-down:leading-8 tablet-down:font-normal
+                      tablet-down:text-grey-text-strong"
+                  >
+                    Pending
+                  </span>
                 )}
               </div>
-              <div className={styles.driverInfoGrid}>
-                <div className={styles.infoRow}>
-                  <span className={styles.infoLabel}>Vehicle ID</span>
-                  <span className={styles.infoValue}>
+              <div className="flex flex-col gap-[1.4rem] tablet-down:gap-[2.2rem]">
+                <div className="grid grid-cols-[1fr_auto] items-center gap-4">
+                  <span className="font-paragraph text-[1.8rem] font-normal text-grey-text-weak tablet-down:text-[1.6rem] tablet-down:leading-8">
+                    Vehicle ID
+                  </span>
+                  <span className="text-right font-paragraph text-[1.8rem] font-medium text-grey-text-strong tablet-down:text-[1.6rem] tablet-down:leading-8 tablet-down:font-normal">
                     {hasDriver ? route.vehicle?.name || "--" : "--"}
                   </span>
                 </div>
-                <div className={styles.infoRow}>
-                  <span className={styles.infoLabel}>License Plate</span>
-                  <span className={styles.infoValue}>
+                <div className="grid grid-cols-[1fr_auto] items-center gap-4">
+                  <span className="font-paragraph text-[1.8rem] font-normal text-grey-text-weak tablet-down:text-[1.6rem] tablet-down:leading-8">
+                    License Plate
+                  </span>
+                  <span className="text-right font-paragraph text-[1.8rem] font-medium text-grey-text-strong tablet-down:text-[1.6rem] tablet-down:leading-8 tablet-down:font-normal">
                     {hasDriver ? route.vehicle?.licensePlate || "--" : "--"}
                   </span>
                 </div>
-                <div className={styles.infoRow}>
-                  <span className={styles.infoLabel}>Description</span>
-                  <span className={styles.infoValue}>
+                <div className="grid grid-cols-[1fr_auto] items-center gap-4">
+                  <span className="font-paragraph text-[1.8rem] font-normal text-grey-text-weak tablet-down:text-[1.6rem] tablet-down:leading-8">
+                    Description
+                  </span>
+                  <span className="text-right font-paragraph text-[1.8rem] font-medium text-grey-text-strong tablet-down:text-[1.6rem] tablet-down:leading-8 tablet-down:font-normal">
                     {hasDriver ? route.vehicle?.description || "--" : "--"}
                   </span>
                 </div>
-                <div className={styles.infoRow}>
-                  <span className={styles.infoLabel}>Driver</span>
-                  <span className={styles.infoValue}>{driverName || "--"}</span>
+                <div className="grid grid-cols-[1fr_auto] items-center gap-4">
+                  <span className="font-paragraph text-[1.8rem] font-normal text-grey-text-weak tablet-down:text-[1.6rem] tablet-down:leading-8">
+                    Driver
+                  </span>
+                  <span className="text-right font-paragraph text-[1.8rem] font-medium text-grey-text-strong tablet-down:text-[1.6rem] tablet-down:leading-8 tablet-down:font-normal">
+                    {driverName || "--"}
+                  </span>
                 </div>
               </div>
             </div>
 
             <button
               type="button"
-              className={styles.chatButton}
+              className="box-border flex h-20 w-full cursor-pointer items-center justify-center gap-[0.8rem] rounded-[0.4rem] border-none bg-brand-text p-[1.2rem] font-paragraph text-[1.8rem] font-semibold text-white [transition:background_0.15s] focus:outline-none enabled:hover:bg-brand-accent disabled:cursor-not-allowed disabled:opacity-45 tablet-down:text-[1.6rem] tablet-down:leading-8"
               disabled={!!studentChatDisabledReason}
               title={studentChatDisabledReason}
               onClick={() => setShowChatModal(true)}
             >
-              <BogIcon name="chats" size={18} />
+              <ChatsCircleIcon size={ICON_SIZES.control} aria-hidden="true" />
               <span>View chat</span>
             </button>
 
             {isRideChatOpen(route.status) && (
               <button
                 type="button"
-                className={styles.editButton}
+                className="box-border flex h-20 w-full cursor-pointer items-center justify-center rounded-[0.4rem] border border-brand-text bg-transparent p-[1.2rem] font-paragraph text-[1.8rem] font-semibold text-brand-text [transition:background_0.15s] not-disabled:hover:bg-brand-fill focus:outline-none disabled:cursor-not-allowed disabled:border-grey-stroke-weak disabled:text-grey-off-state tablet-down:border-brand-accent tablet-down:text-[1.6rem] tablet-down:leading-8"
                 disabled={!canStudentEditRide(route)}
                 title={studentEditDisabledReason(route)}
                 onClick={() => router.push(`/rides/${route.id}/edit`)}
@@ -1431,7 +1462,7 @@ export default function RideDetailPage({
             {route.status === RouteStatus.ActionRequiredByStudent && (
               <Link
                 href={`/rides/${route.id}/review`}
-                className={styles.editButton}
+                className="box-border flex h-20 w-full cursor-pointer items-center justify-center rounded-[0.4rem] border border-brand-text bg-transparent p-[1.2rem] font-paragraph text-[1.8rem] font-semibold text-brand-text [transition:background_0.15s] not-disabled:hover:bg-brand-fill focus:outline-none disabled:cursor-not-allowed disabled:border-grey-stroke-weak disabled:text-grey-off-state tablet-down:border-brand-accent tablet-down:text-[1.6rem] tablet-down:leading-8"
               >
                 Review changes
               </Link>
@@ -1444,7 +1475,7 @@ export default function RideDetailPage({
               route.status === RouteStatus.EnRoute) && (
               <button
                 type="button"
-                className={styles.cancelButton}
+                className="box-border flex h-20 w-full cursor-pointer items-center justify-center rounded-[0.4rem] border border-status-red-text bg-transparent p-[1.2rem] font-paragraph text-(length:--text-desktop-paragraph-1) font-normal text-status-red-text [transition:background_0.15s] focus:outline-none enabled:hover:bg-status-red-fill disabled:cursor-not-allowed disabled:opacity-45 tablet-down:text-[1.6rem] tablet-down:leading-8"
                 onClick={() => setShowDelayModal(true)}
                 disabled={delayActionBusy || cancellingRide}
               >
@@ -1455,7 +1486,7 @@ export default function RideDetailPage({
             {CANCELLABLE_STATUSES.has(route.status) && (
               <button
                 type="button"
-                className={styles.cancelButton}
+                className="box-border flex h-20 w-full cursor-pointer items-center justify-center rounded-[0.4rem] border border-status-red-text bg-transparent p-[1.2rem] font-paragraph text-(length:--text-desktop-paragraph-1) font-normal text-status-red-text [transition:background_0.15s] focus:outline-none enabled:hover:bg-status-red-fill disabled:cursor-not-allowed disabled:opacity-45 tablet-down:text-[1.6rem] tablet-down:leading-8"
                 onClick={() => setShowCancelModal(true)}
                 disabled={cancellingRide}
               >
@@ -1465,16 +1496,11 @@ export default function RideDetailPage({
           </div>
 
           {/* Right Column - Map */}
-          <div className={styles.rightColumn}>
-            <div className={styles.mapContainer}>
+          <div className="flex min-h-0 flex-col tablet-down:order-1">
+            <div className="aspect-[unset] min-h-128 w-full flex-1 overflow-hidden rounded-lg bg-grey-fill-weaker tablet-down:h-96 tablet-down:min-h-0 tablet-down:flex-none">
               <div
                 ref={mapContainerRef}
-                className={styles.mapImage}
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  borderRadius: "0.5rem",
-                }}
+                className="size-full size-full rounded-lg object-cover"
               />
             </div>
           </div>

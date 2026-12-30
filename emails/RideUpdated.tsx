@@ -12,7 +12,7 @@ export default function RideUpdatedEmail({ message, ...props }: Props) {
       showDriver={false}
       chatUrl={undefined}
     >
-      <Text style={{ fontSize: "14px", lineHeight: "20px" }}>{message}</Text>
+      <Text className="text-[14px] leading-5">{message}</Text>
     </RideEmail>
   );
 }

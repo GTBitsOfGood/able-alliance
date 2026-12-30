@@ -5,8 +5,7 @@ import { usePathname } from "next/navigation";
 import AppNavbar from "@/components/AppNavbar";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import RoleSwitcher from "@/components/RoleSwitcher";
-import AdminRidesProvider from "@/components/admin/AdminRidesProvider";
-import styles from "./AppLayout.module.css";
+import AdminRidesProvider from "@/components/admin/rides/AdminRidesProvider";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { data: session, status } = useSession();
@@ -36,9 +35,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   if (isAdmin) {
     return (
       <AdminRidesProvider>
-        <div className={styles.adminLayout}>
+        <div className="fixed inset-0 flex h-dvh overflow-hidden max-desktop:flex-col">
           <AdminSidebar />
-          <main className={styles.adminMain}>{children}</main>
+          <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-y-contain">
+            {children}
+          </main>
         </div>
         <RoleSwitcher />
       </AdminRidesProvider>

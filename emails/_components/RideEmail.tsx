@@ -45,22 +45,17 @@ export default function RideEmail({
         />
       </Head>
       <Tailwind>
-        <Heading as="h3" style={{ fontSize: "20px", lineHeight: "28px" }}>
+        <Heading as="h3" className="text-[20px] leading-7">
           {heading}
         </Heading>
         {children}
         <RideDetails {...ride} />
         {showDriver && <DriverDetails driverDetails={driverDetails} />}
         <Row>
-          <Column align="center" className={chatUrl ? "w-1/2 pr-[16px]" : ""}>
+          <Column align="center" className={chatUrl ? "w-1/2 pr-4" : ""}>
             <Button
-              className="box-border w-full rounded-[4px] bg-[#183777] px-[20px] py-[12px] text-center font-semibold text-white"
-              style={{
-                fontSize: "12px",
-                lineHeight: "19.6px",
-                padding: "12px 20px",
-                width: "100%",
-              }}
+              className="box-border w-full rounded-[4px] bg-[#183777] px-5 py-3 text-center text-[12px] leading-[19.6px] font-semibold text-white"
+
               href={rideUrl}
             >
               {actionLabel}
@@ -69,13 +64,8 @@ export default function RideEmail({
           {chatUrl && (
             <Column align="center" className="w-1/2">
               <Button
-                className="box-border w-full rounded-[4px] border border-[#416EBC] border-solid bg-white px-[20px] py-[12px] text-center font-semibold text-[#183777]"
-                style={{
-                  fontSize: "12px",
-                  lineHeight: "19.6px",
-                  padding: "12px 20px",
-                  width: "100%",
-                }}
+                className="box-border w-full rounded-[4px] border border-solid border-[#416EBC] bg-white px-5 py-3 text-center text-[12px] leading-[19.6px] font-semibold text-[#183777]"
+
                 href={chatUrl}
               >
                 Chat with driver

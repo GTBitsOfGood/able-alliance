@@ -1,5 +1,9 @@
 "use client";
 
+import { ICON_SIZES } from "@/utils/iconSizes";
+
+import { ArrowLeftIcon } from "@phosphor-icons/react";
+
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { fromZonedTime } from "date-fns-tz";
@@ -7,13 +11,13 @@ import { estDateKey, estNowWallClock } from "@/utils/dateEst";
 import { useRouter } from "next/navigation";
 import type { Location } from "@db/generated/browser";
 import { SERVICE_END_TIME } from "@/utils/consts";
-import { TimeInput } from "@/components/TimeInput/TimeInput";
-import styles from "./styles.module.css";
-import RecurrenceFields from "@/components/RecurrenceFields/RecurrenceFields";
-import BogSwitch from "@/components/BogSwitch/BogSwitch";
-import BogButton from "@/components/BogButton/BogButton";
-import { SearchableSelect } from "@/components/SearchableSelect/SearchableSelect";
-import { RideTimingNote } from "@/components/RideTimingNote/RideTimingNote";
+import { TimeInput } from "@/components/ui/TimeInput";
+
+import RecurrenceFields from "@/components/RecurrenceFields";
+import Switch from "@/components/ui/Switch";
+import Button from "@/components/ui/Button";
+import { SearchableSelect } from "@/components/ui/SearchableSelect";
+import { RideTimingNote } from "@/components/RideTimingNote";
 import {
   getEarliestPickupTime,
   getTripWindowBounds,
@@ -269,25 +273,31 @@ export default function BatchRidePage() {
     );
 
   return (
-    <div className={styles.container}>
+    <div className="min-h-[calc(100vh-8rem)] bg-solid-bg-base">
       {error && (
         <div
           ref={errorRef}
           tabIndex={-1}
-          className={styles.errorBanner}
+          className="sticky top-0 z-300 max-h-[50dvh] scroll-my-[1.6rem] overflow-y-auto bg-[#fde8e8] px-8 py-[1.2rem] text-status-red-text [font:400_1.6rem/2.4rem_var(--font-paragraph)]"
           role="alert"
         >
           {error}
         </div>
       )}
       <main className={styles.main}>
-        <Link href="/rides" className={styles.backButton}>
-          ← Back to rides
+        <Link
+          href="/rides"
+          className="inline-flex items-center gap-[0.4rem] text-[1.6rem] leading-[2.4rem] text-[#201014] no-underline"
+        >
+          <ArrowLeftIcon size={ICON_SIZES.control} aria-hidden="true" /> Back to
+          rides
         </Link>
-        <h1 className={styles.pageTitle}>Request Multiple Rides</h1>
-        <RideTimingNote inline className={styles.timingNote} />
+        <h1 className="m-[1.6rem_0_0.8rem] font-heading text-[3.8rem] leading-[4.8rem] text-[#210d13]">
+          Request Multiple Rides
+        </h1>
+        <RideTimingNote inline className="m-[0_0_3.2rem]" />
         <form onSubmit={submit}>
-          <div className={styles.cards}>
+          <div className="flex flex-col gap-[1.6rem]">
             {rides.map((ride, index) => {
               const bounds = getTripWindowBounds(ride.pickupTime);
               const [year, month, day] = ride.date.split("-").map(Number);
@@ -295,13 +305,18 @@ export default function BatchRidePage() {
                 new Date(year, month - 1, day),
               );
               return (
-                <section className={styles.card} key={index}>
-                  <div className={styles.cardHeader}>
-                    <h2>Ride #{index + 1}</h2>
+                <section
+                  className="border-b border-b-[#dedbdd] pb-[1.6rem]"
+                  key={index}
+                >
+                  <div className="flex h-[4.8rem] items-center justify-between bg-status-grey px-[1.2rem] py-0">
+                    <h2 className="font-paragraph text-[1.8rem] leading-[normal] font-semibold text-[#210d13]">
+                      Ride #{index + 1}
+                    </h2>
                     {rides.length > 1 && (
-                      <BogButton
+                      <Button
                         type="button"
-                        className={styles.removeButton}
+                        className="cursor-pointer border-0 bg-transparent text-[#d82c32] [font:1.6rem_var(--font-paragraph)]"
                         onClick={() =>
                           setRides((current) =>
                             current.filter(
@@ -311,13 +326,14 @@ export default function BatchRidePage() {
                         }
                       >
                         Remove
-                      </BogButton>
+                      </Button>
                     )}
                   </div>
-                  <div className={styles.fields}>
-                    <label>
+                  <div className="grid grid-cols-[10.6rem_10.7rem_24.4rem_19.1rem_19.1rem_7.5rem] items-end gap-[3.2rem] pt-[1.2rem] compact-form:grid-cols-2">
+                    <label className={fieldLabel}>
                       Ride Date
                       <input
+                        className={fieldInput}
                         type="date"
                         value={ride.date}
                         min={todayKey()}
@@ -326,9 +342,10 @@ export default function BatchRidePage() {
                         }
                       />
                     </label>
-                    <label>
+                    <label className={fieldLabel}>
                       Pickup Time
                       <TimeInput
+                        inputClassName={fieldInput}
                         value={ride.pickupTime}
                         onChange={(value) =>
                           updateRide(index, { pickupTime: value })
@@ -339,10 +356,14 @@ export default function BatchRidePage() {
                         aria-label={`Ride ${index + 1} pickup time`}
                       />
                     </label>
-                    <label className={styles.windowLabel}>
+                    <label
+                      className={`${fieldLabel} min-w-0 compact-form:col-span-2`}
+                    >
                       Trip Window
-                      <span className={styles.window}>
+                      <span className="flex items-center gap-[0.8rem]">
                         <TimeInput
+                          className="min-w-0 flex-1"
+                          inputClassName={fieldInput}
                           value={ride.windowFrom}
                           onChange={(value) =>
                             updateRide(index, { windowFrom: value })
@@ -354,6 +375,8 @@ export default function BatchRidePage() {
                         />
                         <span>—</span>
                         <TimeInput
+                          className="min-w-0 flex-1"
+                          inputClassName={fieldInput}
                           value={ride.windowTo}
                           onChange={(value) =>
                             updateRide(index, { windowTo: value })
@@ -365,9 +388,10 @@ export default function BatchRidePage() {
                         />
                       </span>
                     </label>
-                    <label>
+                    <label className={fieldLabel}>
                       Pickup Location
                       <SearchableSelect
+                        inputClassName={fieldInput}
                         value={ride.pickup}
                         onChange={(pickup) => updateRide(index, { pickup })}
                         options={locationOptions.filter(
@@ -377,9 +401,10 @@ export default function BatchRidePage() {
                         aria-label={`Ride ${index + 1} pickup location`}
                       />
                     </label>
-                    <label>
+                    <label className={fieldLabel}>
                       Dropoff Location
                       <SearchableSelect
+                        inputClassName={fieldInput}
                         value={ride.dropoff}
                         onChange={(dropoff) => updateRide(index, { dropoff })}
                         options={locationOptions.filter(
@@ -389,9 +414,9 @@ export default function BatchRidePage() {
                         aria-label={`Ride ${index + 1} dropoff location`}
                       />
                     </label>
-                    <label className={styles.toggle}>
-                      <span>Recurring</span>
-                      <BogSwitch
+                    <label className={`${fieldLabel} items-start`}>
+                      Recurring
+                      <Switch
                         checked={ride.recurring}
                         onCheckedChange={(checked) =>
                           updateRide(index, { recurring: checked })
@@ -418,30 +443,41 @@ export default function BatchRidePage() {
               );
             })}
           </div>
-          <BogButton
+          <Button
             type="button"
-            className={styles.addButton}
+            className="mt-[2.4rem] rounded-[0.4rem]! border! border-[#1f438b]! bg-transparent! px-[1.6rem]! py-4! text-[1.6rem]! leading-[normal]! font-semibold text-[#1f438b]!"
             disabled={rides.length >= 25 || submitting}
             onClick={() => setRides((current) => [...current, newRide()])}
           >
             Add ride request
-          </BogButton>
-          <div className={styles.submitRow}>
+          </Button>
+          <div className="mt-[11.2rem] flex items-center justify-end gap-[3.2rem] text-[1.6rem] text-[#796c6e] compact-form:flex-col compact-form:items-stretch compact-form:gap-[1.2rem]">
             <span>
               You are requesting <b>{rides.length}</b> ride(s).
             </span>
-            <BogButton
+            <Button
               type="submit"
               variant="primary"
               size="large"
-              className={styles.submitButton}
+              className="h-[4.8rem]! w-[22.3rem] cursor-pointer rounded-[0.4rem]! border-0 bg-[#1f438b]! text-[1.8rem]!
+                leading-[normal]! font-semibold text-white disabled:cursor-wait disabled:opacity-60
+                compact-form:w-full"
               disabled={submitting}
             >
               {submitting ? "Submitting..." : "Submit"}
-            </BogButton>
+            </Button>
           </div>
         </form>
       </main>
     </div>
   );
 }
+
+const styles = {
+  main: "max-w-[107.4rem] my-0 mx-auto p-[6.4rem_0_8rem] compact-form:p-[2.4rem_1.6rem_6rem]",
+};
+
+const fieldLabel =
+  "flex flex-col gap-[0.8rem] text-[1.6rem] leading-8 text-[#30191e]";
+const fieldInput =
+  "min-h-[4.4rem] w-full rounded-[0.4rem] border border-[#dedbdd] bg-[#fafafa] px-[0.8rem] text-[#7d7072]";

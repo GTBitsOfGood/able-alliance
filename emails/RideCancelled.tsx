@@ -13,11 +13,9 @@ export default function RideCancelledEmail({ reason, ...props }: Props) {
       chatUrl={undefined}
     >
       {reason && (
-        <Text style={{ fontSize: "14px", lineHeight: "20px" }}>
-          Reason: {reason}
-        </Text>
+        <Text className="text-[14px] leading-5">Reason: {reason}</Text>
       )}
-      <Text style={{ fontSize: "14px", lineHeight: "20px" }}>
+      <Text className="text-[14px] leading-5">
         If you have any questions, please contact support.
       </Text>
     </RideEmail>

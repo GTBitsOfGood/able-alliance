@@ -1,3 +1,4 @@
+import { ICON_SIZES } from "@/utils/iconSizes";
 import { useRef, useState, useEffect, useMemo, type PointerEvent } from "react";
 import { WarningIcon } from "@phosphor-icons/react";
 import { format } from "date-fns";
@@ -17,7 +18,6 @@ import {
   SERVICE_START_MINUTES as START,
   SERVICE_END_MINUTES as END,
 } from "@/utils/rideTiming";
-import styles from "./weekCalendar.module.css";
 
 const slots = Array.from(
   { length: Math.ceil((END - START) / 30) },
@@ -154,9 +154,17 @@ function times({ day, start, end }: Range) {
   };
 }
 
-function ShiftDetails({ shift, time }: { shift: CalendarShift; time: string }) {
+function ShiftDetails({
+  shift,
+  time,
+  className,
+}: {
+  shift: CalendarShift;
+  time: string;
+  className?: string;
+}) {
   return (
-    <span className={styles.details}>
+    <span className={`*:block *:text-balance ${className ?? ""}`}>
       <strong>
         {shift.driver.firstName} {shift.driver.lastName}
       </strong>
@@ -399,8 +407,14 @@ export default function WeekCalendar({
   const today = estDateKey(new Date());
 
   return (
-    <div className={styles.calendar}>
-      <div role="status" className={styles.conflictNotice}>
+    <div className="relative min-w-0">
+      <div
+        role="status"
+        className="pointer-events-none absolute top-[0.8rem] left-1/2 z-5 w-max max-w-[95%] -translate-x-1/2
+          rounded-[0.6rem] border border-status-red-stroke-weak bg-solid-bg-base px-[1.2rem] py-[0.8rem]
+          text-mobile-paragraph-2 font-semibold text-status-red-text
+          shadow-[0_0.2rem_0.8rem_var(--color-grey-stroke-weak)] empty:hidden"
+      >
         {preview?.conflicts.slice(0, 2).map(({ id, message }) => (
           <div key={id}>{message}</div>
         ))}
@@ -408,9 +422,9 @@ export default function WeekCalendar({
           <div>+{preview.conflicts.length - 2} more</div>
         )}
       </div>
-      <div className={styles.weekScroll}>
+      <div className="max-h-[max(40rem,calc(100dvh-22rem))] overflow-auto rounded-[0.8rem] border border-grey-stroke-weak">
         <div
-          className={styles.weekGrid}
+          className="grid min-w-336 grid-cols-[9rem_repeat(5,minmax(15rem,1fr))] grid-rows-[auto_98rem]"
           onPointerDown={begin}
           onPointerMove={move}
           onPointerUp={finish}
@@ -435,30 +449,38 @@ export default function WeekCalendar({
                 }
                 aria-current={day === today ? "date" : undefined}
               >
-                <span className={styles.dayName}>
+                <span className="flex items-center justify-center gap-[0.6rem]">
                   {format(parseCalendarDate(day), "EEE, MMM d")}
                   {(!count || gaps.length > 0) && (
                     <WarningIcon
                       weight="fill"
-                      size={16}
-                      className={!count ? styles.empty : styles.partial}
+                      size={ICON_SIZES.inline}
+                      className={
+                        !count
+                          ? "text-status-red-text"
+                          : "text-status-amber-icon"
+                      }
                       aria-label={!count ? "No shifts" : "Coverage gaps"}
                       role="img"
                     />
                   )}
                 </span>
-                <small>
+                <small className="font-normal text-grey-text-weak">
                   {driverId && count > 0 ? `${blocks.length} of ` : null}
                   {count} {count === 1 ? "shift" : "shifts"}
                 </small>
               </div>
             );
           })}
-          <div className={styles.timeAxis}>
+          <div className="relative">
             {slots
               .filter((t) => t === START || t % 60 === 0)
               .map((t) => (
-                <span key={t} style={{ top: percent(t - START) }}>
+                <span
+                  className="absolute right-4 text-(length:--text-desktop-small) text-grey-text-weak"
+                  key={t}
+                  style={{ top: percent(t - START) }}
+                >
                   {formatMinutes(t)}
                 </span>
               ))}
@@ -472,16 +494,16 @@ export default function WeekCalendar({
             return (
               <div
                 key={day}
-                className={styles.weekColumn}
+                className="group/day relative touch-none border-l border-grey-stroke-weak select-none aria-[current]:bg-brand-fill"
                 data-day={day}
-                data-empty={!count || undefined}
                 aria-current={day === today ? "date" : undefined}
               >
                 {slots.map((t) => (
                   <button
                     key={t}
                     disabled={disabled}
-                    className={styles.slot}
+                    className="block w-full cursor-pointer border-t border-t-grey-stroke-weak bg-transparent p-0 first:border-0
+                                odd:border-dashed focus-visible:bg-brand-surface enabled:hover:bg-brand-surface"
                     style={{ height: percent(Math.min(30, END - t)) }}
                     aria-label={`Add shift on ${day} at ${formatMinutes(t)}`}
                     onClick={(e) =>
@@ -498,7 +520,7 @@ export default function WeekCalendar({
                 ))}
                 {gaps.map(({ start, end }) => (
                   <div
-                    className={styles.gap}
+                    className="pointer-events-none absolute inset-x-0 overflow-hidden pl-4 text-desktop-small text-grey-text-weak"
                     key={start}
                     role="img"
                     aria-label={`No coverage on ${day} from ${formatMinuteRange(start, end)}`}
@@ -507,7 +529,17 @@ export default function WeekCalendar({
                       height: percent(end - start),
                     }}
                   >
-                    {count > 0 && <span>{formatMinuteRange(start, end)}</span>}
+                    {count > 0 && (
+                      <>
+                        <span
+                          aria-hidden="true"
+                          className="absolute inset-y-[0.2rem] left-[0.2rem] w-1 rounded-2xl bg-status-yellow"
+                        />
+                        <span className="opacity-0 group-focus-within/day:opacity-100 group-hover/day:opacity-100">
+                          {formatMinuteRange(start, end)}
+                        </span>
+                      </>
+                    )}
                   </div>
                 ))}
                 {events.map(({ shift, start, end, left, width }) => {
@@ -532,7 +564,10 @@ export default function WeekCalendar({
                         preview?.original?.id === shift.id || undefined
                       }
                       disabled={disabled}
-                      className={styles.event}
+                      className={`${styles.event ?? ""} group/event cursor-pointer overflow-hidden hover:z-1 hover:[outline:0.2rem_solid_var(--driver-color)]
+                        focus-visible:z-1 focus-visible:[outline:0.2rem_solid_var(--driver-color)]
+                        data-conflict:[outline:0.2rem_dashed_var(--color-status-red-text)] data-conflict:-outline-offset-2
+                        data-dragging:opacity-35 data-movable:cursor-grab`}
                       title={`${name} · ${time} · ${shift.vehicle.name}`}
                       style={{
                         ...eventColor(shift.driverId),
@@ -557,7 +592,9 @@ export default function WeekCalendar({
                 })}
                 {preview?.day === day && position && (
                   <div
-                    className={`${styles.event} ${styles.preview}`}
+                    className={`${styles.event ?? ""} pointer-events-none z-3 shadow-[0_0.4rem_1.2rem_var(--color-grey-stroke-strong)]
+                        [outline:0.2rem_solid_var(--driver-color)] data-conflict:bg-[color-mix(in_srgb,var(--color-status-red-text)_9%,var(--color-solid-bg-base))]
+                        data-conflict:outline-status-red-text`}
                     data-conflict={preview.conflicts.length > 0 || undefined}
                     style={{
                       ...eventColor(preview.original?.driverId ?? driverId),
@@ -570,7 +607,9 @@ export default function WeekCalendar({
                     {preview.addedMinutes > 0 && (
                       <span
                         aria-hidden="true"
-                        className={styles.extension}
+                        className="absolute left-0 bg-[color-mix(in_srgb,var(--driver-color)_22%,transparent)]
+                          data-[edge='end']:bottom-0 data-[edge='end']:[border-top:1px_dashed_var(--driver-color)]
+                          data-[edge='start']:top-0 data-[edge='start']:[border-bottom:1px_dashed_var(--driver-color)]"
                         data-edge={preview.extension}
                         style={{
                           height: `${(100 * preview.addedMinutes) / (preview.end - preview.start)}%`,
@@ -579,6 +618,7 @@ export default function WeekCalendar({
                     )}
                     {preview.original ? (
                       <ShiftDetails
+                        className={`sticky top-28 rounded-[0.3rem] ${!preview.conflicts.length ? "only:bg-(--driver-surface)" : ""}`}
                         shift={preview.original}
                         time={formatMinuteRange(preview.start, preview.end)}
                       />
@@ -597,3 +637,18 @@ export default function WeekCalendar({
     </div>
   );
 }
+
+const styles = {
+  weekHeading: `sticky top-0 z-4 flex flex-col justify-center border-b border-b-grey-stroke-weak bg-solid-bg-base p-4
+      text-center font-semibold aria-[current]:text-brand-text
+      aria-[current]:shadow-[inset_0_-0.3rem_var(--color-brand-text)]`,
+  event: `absolute flex flex-col rounded-[0.6rem] border border-solid-bg-base
+      p-[min(0.5rem,1%)_0.6rem] text-left text-(length:--text-desktop-small) leading-6
+      text-[color-mix(in_srgb,var(--driver-color)_58%,var(--color-grey-text-strong))]
+      [--driver-surface:color-mix(in_srgb,var(--driver-color)_14%,var(--color-solid-bg-base))]
+      bg-(--driver-surface) border-l-[0.3rem] border-l-(--driver-color) *:w-full *:flex-none
+      *:wrap-anywhere *:whitespace-normal`,
+  handle: `absolute left-0 h-[min(0.7rem,25%)] cursor-ns-resize data-[edge=start]:top-0 data-[edge=end]:bottom-0
+      after:mx-auto after:my-[0.2rem] after:hidden after:h-[0.2rem] after:w-[2.4rem] after:rounded-2xl after:bg-(--driver-color)
+      group-hover/event:after:block group-focus-visible/event:after:block`,
+};

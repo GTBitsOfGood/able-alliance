@@ -1,22 +1,34 @@
 "use client";
 
+import { ICON_SIZES } from "@/utils/iconSizes";
+
+import {
+  CalendarDotsIcon,
+  CaretDoubleLeftIcon,
+  CaretDoubleRightIcon,
+  ChatsCircleIcon,
+  ClockIcon,
+  GearIcon,
+  InfoIcon,
+  ListIcon,
+  ListMagnifyingGlassIcon,
+  NotebookIcon,
+  VanIcon,
+  WarningIcon,
+  XIcon,
+  type Icon,
+} from "@phosphor-icons/react";
+
 import { useEffect, useState, type ReactElement } from "react";
 import { UserType } from "@db/generated/enums";
 import { DropdownMenu, Tooltip } from "radix-ui";
-import {
-  CaretDoubleLeftIcon,
-  CaretDoubleRightIcon,
-  WarningIcon,
-} from "@phosphor-icons/react";
+
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
-import styles from "./AdminSidebar.module.css";
+
 import { useAdminRides } from "@/hooks/useAdminRides";
 import useShiftPlanning from "@/hooks/useShiftPlanning";
-import BogIcon from "@/components/BogIcon/BogIcon";
-import { MenuCloseIcon, MenuHamburgerIcon } from "@/components/AppNavbar.icons";
 
 const preferenceKey = "admin-sidebar-collapsed";
 
@@ -34,7 +46,7 @@ function SidebarTooltip({
         <Tooltip.Content
           side="right"
           sideOffset={10}
-          className={styles.tooltip}
+          className="z-1000 max-w-120 rounded-[0.6rem] bg-grey-text-strong px-4 py-[0.6rem] text-solid-bg-base shadow-[0_0.4rem_1.6rem_rgb(0_0_0/14%)] [font:500_1.4rem/1.4_var(--font-paragraph)]"
         >
           {label}
         </Tooltip.Content>
@@ -46,14 +58,14 @@ function SidebarTooltip({
 function SidebarGroup({
   label,
   href,
-  icon,
+  icon: Icon,
   items,
   collapsed,
   pathname,
 }: {
   label: string;
   href: string;
-  icon: string;
+  icon: Icon;
   items: string[];
   collapsed: boolean;
   pathname: string;
@@ -67,7 +79,9 @@ function SidebarGroup({
       <Link
         key={url}
         href={url}
-        className={`${styles.subItem} ${current ? styles.active : ""}`}
+        className={`flex h-[4.2rem] items-center rounded-[0.4rem] px-[1.2rem] py-[0.8rem] font-heading text-label
+            text-grey-text-weak no-underline [transition:background_0.15s] hover:bg-grey-fill-weak
+            data-highlighted:bg-grey-fill-weak ${current ? "bg-admin-bg text-grey-text-strong!" : ""}`}
         aria-current={current ? "page" : undefined}
       >
         {item}
@@ -82,28 +96,32 @@ function SidebarGroup({
     );
   });
 
-  const image = <Image src={icon} alt="" width={20} height={20} />;
+  const icon = (
+    <Icon size={ICON_SIZES.control} className="shrink-0" aria-hidden="true" />
+  );
   if (collapsed)
     return (
       <DropdownMenu.Root>
         <SidebarTooltip label={label}>
           <DropdownMenu.Trigger
             aria-label={label}
-            className={`${styles.navGroup} ${active ? styles.active : ""}`}
+            className={`${styles.navGroup} justify-center ${active ? "bg-admin-bg text-grey-text-strong!" : ""}`}
           >
-            {image}
+            {icon}
           </DropdownMenu.Trigger>
         </SidebarTooltip>{" "}
         <DropdownMenu.Portal>
           <DropdownMenu.Content
-            className={styles.flyout}
+            className="z-1000 max-h-(--radix-dropdown-menu-content-available-height) min-w-xs overflow-y-auto rounded-[0.6rem]
+              border border-grey-stroke-weak bg-solid-bg-base p-[0.8rem] text-grey-text-strong
+              shadow-[0_0.4rem_1.6rem_rgb(0_0_0/14%)] [font:500_1.4rem/1.4_var(--font-paragraph)]"
             side="right"
             align="start"
             sideOffset={12}
             collisionPadding={8}
             aria-label={label}
           >
-            <DropdownMenu.Label className={styles.groupTitle}>
+            <DropdownMenu.Label className="px-[1.2rem] py-[0.8rem] font-semibold">
               {label}
             </DropdownMenu.Label>
             {links}
@@ -116,17 +134,21 @@ function SidebarGroup({
     <div>
       <button
         type="button"
-        className={`${styles.navGroup} ${active && !open ? styles.active : ""}`}
+        className={`${styles.navGroup} gap-[1.2rem] p-[0.8rem_0.4rem_0.8rem_1.2rem] ${active && !open ? "bg-admin-bg text-grey-text-strong!" : ""}`}
         onClick={() => setOpen(!open)}
         aria-expanded={open}
       >
-        {image}
+        {icon}
         <span>{label}</span>
         <span
-          className={`${styles.chevron} ${open ? styles.chevronUp : styles.chevronDown}`}
+          className={`ml-auto inline-block size-[1.4rem] shrink-0 bg-grey-text-weak [clip-path:polygon(20%_35%,50%_65%,80%_35%,90%_45%,50%_80%,10%_45%)] [transition:transform_0.4s] ${open ? "transform-[rotate(180deg)]" : "transform-[rotate(0deg)]"}`}
         />
       </button>
-      {open && <div className={styles.subItems}>{links}</div>}
+      {open && (
+        <div className="mt-[0.2rem] ml-8 flex flex-col gap-[0.2rem] border-l-2 border-l-admin-bg pl-[1.2rem]">
+          {links}
+        </div>
+      )}
     </div>
   );
 }
@@ -193,6 +215,11 @@ export default function AdminSidebar() {
   const shiftsLabel = shiftNotices.length
     ? `Shifts, next 2 weeks: ${shiftNotices.map((n) => n.label).join(", ")}`
     : "Shifts";
+  const navItem = `relative flex h-[4.2rem] items-center rounded-[0.4rem] font-heading text-label text-grey-text-weak no-underline transition-colors hover:bg-grey-fill-weak aria-[current=page]:bg-admin-bg aria-[current=page]:text-grey-text-strong ${
+    collapsed
+      ? "justify-center"
+      : "gap-[1.2rem] py-[0.8rem] pr-[1.6rem] pl-[1.2rem]"
+  }`;
   const toggleLabel = collapsed ? "Expand sidebar" : "Collapse sidebar";
   const withTooltip = (label: string, child: ReactElement) =>
     collapsed ? <SidebarTooltip label={label}>{child}</SidebarTooltip> : child;
@@ -200,40 +227,57 @@ export default function AdminSidebar() {
   return (
     <Tooltip.Provider delayDuration={200}>
       <aside
-        className={`${styles.sidebar} ${collapsed ? styles.collapsed : ""} ${menuOpen ? styles.mobileMenuOpen : ""}`}
+        className={`sticky top-0 flex h-screen flex-col overflow-y-auto border-r border-grey-off-state bg-solid-bg-base max-desktop:relative max-desktop:top-auto max-desktop:h-auto max-desktop:max-h-screen max-desktop:w-full max-desktop:flex-none max-desktop:border-r-0 max-desktop:border-b desktop:overflow-x-hidden desktop:motion-safe:transition-[width,min-width] desktop:motion-safe:duration-200 ${
+          collapsed
+            ? "w-[6.4rem] min-w-[6.4rem] scrollbar-thin"
+            : "desktop:w-sm desktop:min-w-sm"
+        }`}
       >
-        <div className={styles.mobileHeader}>
-          <h3 className={styles.mobileBrand}>GT Paratransit</h3>
+        <div className="hidden max-desktop:flex max-desktop:min-h-[7.2rem] max-desktop:items-center max-desktop:justify-between max-desktop:px-[2.4rem] max-desktop:py-[1.6rem]">
+          <h3 className="max-desktop:m-0 max-desktop:font-heading max-desktop:text-desktop-heading-4 max-desktop:text-grey-text-strong">
+            GT Paratransit
+          </h3>
           <Link
             href={`/profile/${userId}`}
-            className={styles.mobileProfile}
+            className="max-desktop:ml-auto max-desktop:inline-flex max-desktop:no-underline"
             aria-label={`Profile: ${fullName}`}
           >
-            <span className={styles.avatar} aria-hidden="true">
+            <span className={`${styles.avatar} size-16`} aria-hidden="true">
               {avatarLetter}
             </span>
           </Link>
           <button
             type="button"
-            className={styles.mobileToggle}
+            className="hidden max-desktop:inline-flex max-desktop:size-16 max-desktop:cursor-pointer max-desktop:items-center
+              max-desktop:justify-center max-desktop:rounded-[0.4rem] max-desktop:border-0 max-desktop:bg-transparent
+              max-desktop:p-0 max-desktop:text-grey-text-strong max-desktop:hover:bg-grey-fill-weak"
             onClick={() => setMenuOpen((open) => !open)}
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
             aria-controls="admin-navigation"
           >
             {menuOpen ? (
-              <MenuCloseIcon className={styles.menuIcon} />
+              <XIcon size={ICON_SIZES.control} aria-hidden="true" />
             ) : (
-              <MenuHamburgerIcon className={styles.menuIcon} />
+              <ListIcon size={ICON_SIZES.control} aria-hidden="true" />
             )}
           </button>
         </div>
-        <div className={styles.top}>
-          <div className={styles.desktopHeader}>
-            {!collapsed && <h3 className={styles.brand}>GT Paratransit</h3>}
+        <div
+          className={`flex flex-1 flex-col pb-[1.6rem] max-desktop:flex-none desktop:pt-[2.4rem] ${collapsed ? "px-[0.8rem]" : "px-[1.6rem] desktop:min-w-sm"} ${!menuOpen ? "max-desktop:hidden" : ""}`}
+        >
+          <div
+            className={`mb-[2.4rem] flex items-center whitespace-nowrap max-desktop:hidden ${collapsed ? "justify-center" : "justify-between"}`}
+          >
+            {!collapsed && (
+              <h3 className="m-0 px-[0.8rem] py-0 font-heading text-[2rem] leading-none text-grey-text-strong">
+                GT Paratransit
+              </h3>
+            )}
             <button
               type="button"
-              className={styles.collapseToggle}
+              className="desktop:grid desktop:size-[3.6rem] desktop:cursor-pointer desktop:place-items-center desktop:rounded-[0.4rem]
+                desktop:border-0 desktop:bg-transparent desktop:text-grey-text-weak desktop:hover:bg-grey-fill-weak"
               onClick={toggleSidebar}
               aria-label={toggleLabel}
               title={toggleLabel}
@@ -241,15 +285,21 @@ export default function AdminSidebar() {
               aria-controls="admin-navigation"
             >
               {collapsed ? (
-                <CaretDoubleRightIcon size={20} />
+                <CaretDoubleRightIcon
+                  size={ICON_SIZES.control}
+                  aria-hidden="true"
+                />
               ) : (
-                <CaretDoubleLeftIcon size={20} />
+                <CaretDoubleLeftIcon
+                  size={ICON_SIZES.control}
+                  aria-hidden="true"
+                />
               )}
             </button>
           </div>
 
           <nav
-            className={styles.nav}
+            className="flex flex-col gap-[0.2rem]"
             id="admin-navigation"
             aria-label="Admin navigation"
           >
@@ -257,18 +307,26 @@ export default function AdminSidebar() {
               ridesLabel,
               <Link
                 href="/admin/rides"
-                className={`${styles.navItem} ${isActive("/admin/rides") ? styles.active : ""}`}
+                className={navItem}
                 aria-label={ridesLabel}
                 aria-current={isActive("/admin/rides") ? "page" : undefined}
               >
-                <Image src="/car.svg" alt="" width={20} height={16} />
-                <span>Rides</span>
+                <VanIcon
+                  size={ICON_SIZES.control}
+                  className="shrink-0"
+                  aria-hidden="true"
+                />
+                {!collapsed && <span>Rides</span>}
                 {!loading && actionRequiredCount > 0 && (
                   <span
-                    className={styles.notificationBadge}
+                    className={`rounded-full bg-status-red-text ${
+                      collapsed
+                        ? styles.dot
+                        : "ml-auto inline-flex h-[1.8rem] min-w-[1.8rem] items-center justify-center px-[0.4rem] font-paragraph text-[1.2rem] leading-[1.8rem] font-semibold text-white"
+                    }`}
                     aria-label={`${actionRequiredCount} rides require action`}
                   >
-                    {actionRequiredCount}
+                    {!collapsed && actionRequiredCount}
                   </span>
                 )}
               </Link>,
@@ -277,60 +335,98 @@ export default function AdminSidebar() {
               "Dashboard",
               <Link
                 href="/admin/dashboard"
-                className={`${styles.navItem} ${isActive("/admin/dashboard") ? styles.active : ""}`}
+                className={navItem}
                 aria-current={isActive("/admin/dashboard") ? "page" : undefined}
                 aria-label="dashboard"
               >
-                <BogIcon name="info" size={20} weight="regular" />
-                <span>Dashboard</span>
+                <InfoIcon
+                  size={ICON_SIZES.control}
+                  weight="regular"
+                  className="shrink-0"
+                  aria-hidden="true"
+                />
+                {!collapsed && <span>Dashboard</span>}
               </Link>,
             )}
             {withTooltip(
               "Schedule",
               <Link
                 href="/admin/schedule"
-                className={`${styles.navItem} ${isActive("/admin/schedule") ? styles.active : ""}`}
+                className={navItem}
                 aria-current={isActive("/admin/schedule") ? "page" : undefined}
                 aria-label="Schedule"
               >
-                <Image src="/calendar.svg" alt="" width={20} height={20} />
-                <span>Schedule</span>
+                <CalendarDotsIcon
+                  size={ICON_SIZES.control}
+                  className="shrink-0"
+                  aria-hidden="true"
+                />
+                {!collapsed && <span>Schedule</span>}
               </Link>,
             )}
             {withTooltip(
               "Chats",
               <Link
                 href="/admin/chats"
-                className={`${styles.navItem} ${isActive("/admin/chats") ? styles.active : ""}`}
+                className={navItem}
                 aria-current={isActive("/admin/chats") ? "page" : undefined}
                 aria-label="Chats"
               >
-                <BogIcon name="chats" size={20} weight="regular" />
-                <span>Chats</span>
+                <ChatsCircleIcon
+                  size={ICON_SIZES.control}
+                  weight="regular"
+                  className="shrink-0"
+                  aria-hidden="true"
+                />
+                {!collapsed && <span>Chats</span>}
               </Link>,
             )}
             {withTooltip(
               shiftsLabel,
               <Link
                 href="/admin/shifts"
-                className={`${styles.navItem} ${isActive("/admin/shifts") ? styles.active : ""}`}
+                className={navItem}
                 aria-current={isActive("/admin/shifts") ? "page" : undefined}
                 aria-label={shiftsLabel}
               >
-                <Image src="/clock.svg" alt="" width={20} height={20} />
-                <span>Shifts</span>
+                <ClockIcon
+                  size={ICON_SIZES.control}
+                  className="shrink-0"
+                  aria-hidden="true"
+                />
+                {!collapsed && <span>Shifts</span>}
                 {shiftNotices.length > 0 && (
-                  <span className={styles.shiftNotices} aria-hidden="true">
-                    {shiftNotices.map(({ kind, dates, label }) => (
-                      <span
-                        key={kind}
-                        data-kind={kind}
-                        title={`${label} in the next 2 weeks`}
-                      >
-                        <WarningIcon weight="fill" size={16} />
-                        {dates.length}
-                      </span>
-                    ))}
+                  <span
+                    className={
+                      collapsed
+                        ? `${styles.dot ?? ""} ${
+                            shiftNotices.every(({ kind }) => kind === "partial")
+                              ? "bg-status-amber-icon"
+                              : "bg-status-red-text"
+                          }`
+                        : "ml-auto inline-flex items-center gap-[0.8rem] font-paragraph text-[1.3rem] leading-none font-semibold tabular-nums"
+                    }
+                    aria-hidden="true"
+                  >
+                    {!collapsed &&
+                      shiftNotices.map(({ kind, dates, label }) => (
+                        <span
+                          className={`inline-flex items-center gap-[0.2rem] ${
+                            kind === "partial"
+                              ? "text-status-amber-text [&_svg]:text-status-amber-icon"
+                              : "text-status-red-text"
+                          }`}
+                          key={kind}
+                          title={`${label} in the next 2 weeks`}
+                        >
+                          <WarningIcon
+                            weight="fill"
+                            size={ICON_SIZES.inline}
+                            aria-hidden="true"
+                          />
+                          {dates.length}
+                        </span>
+                      ))}
                   </span>
                 )}
               </Link>,
@@ -339,7 +435,7 @@ export default function AdminSidebar() {
             <SidebarGroup
               label="Directory"
               href="/admin/directory"
-              icon="/folder.svg"
+              icon={NotebookIcon}
               items={[
                 "Students",
                 "Drivers",
@@ -352,7 +448,7 @@ export default function AdminSidebar() {
             <SidebarGroup
               label="Configurations"
               href="/admin/configurations"
-              icon="/settings.svg"
+              icon={GearIcon}
               items={["Locations", "Accommodations"]}
               collapsed={collapsed}
               pathname={pathname}
@@ -361,29 +457,47 @@ export default function AdminSidebar() {
               "Audit Log",
               <Link
                 href="/admin/audit-log"
-                className={`${styles.navItem} ${pathname.startsWith("/admin/audit-log") ? styles.active : ""}`}
+                className={navItem}
                 aria-current={isActive("/admin/audit-log") ? "page" : undefined}
                 aria-label="Audit Log"
               >
-                <Image src="/archive.svg" alt="" width={20} height={20} />
-                <span>Audit Log</span>
+                <ListMagnifyingGlassIcon
+                  size={ICON_SIZES.control}
+                  className="shrink-0"
+                  aria-hidden="true"
+                />
+                {!collapsed && <span>Audit Log</span>}
               </Link>,
             )}
           </nav>
         </div>
 
-        <div className={styles.bottom}>
+        <div
+          className={`flex flex-col gap-[0.8rem] border-t border-grey-stroke-weak py-[1.6rem] ${collapsed ? "px-[0.8rem]" : "px-[1.6rem] desktop:min-w-sm"} ${
+            menuOpen
+              ? "max-desktop:px-[2.4rem] max-desktop:py-[1.2rem]"
+              : "max-desktop:hidden"
+          }`}
+        >
           {withTooltip(
             fullName,
             <Link
               aria-label={`Profile: ${fullName}`}
               href={`/profile/${userId}`}
-              className={styles.userCard}
+              className={`flex items-center rounded-[0.6rem] py-[0.8rem] no-underline transition-colors hover:bg-grey-fill-weak ${collapsed ? "justify-center" : "gap-[1.2rem] px-[0.8rem]"}`}
             >
-              <div className={styles.avatar}>{avatarLetter}</div>
-              <div className={styles.userInfo}>
-                <div className={styles.userName}>{fullName}</div>
-                <div className={styles.userRole}>{userType}</div>
+              <div
+                className={`${styles.avatar ?? ""} ${collapsed ? "size-16" : "size-[4.8rem]"}`}
+              >
+                {avatarLetter}
+              </div>
+              <div className={collapsed ? "hidden" : "flex min-w-0 flex-col"}>
+                <div className="truncate font-paragraph text-desktop-paragraph-1 font-semibold text-grey-text-strong">
+                  {fullName}
+                </div>
+                <div className="font-paragraph text-desktop-small font-normal text-grey-stroke-strong">
+                  {userType}
+                </div>
               </div>
             </Link>,
           )}
@@ -392,3 +506,11 @@ export default function AdminSidebar() {
     </Tooltip.Provider>
   );
 }
+
+const styles = {
+  dot: "absolute right-2 top-2 size-[0.8rem] rounded-full",
+  navGroup:
+    "flex h-[4.2rem] w-full cursor-pointer items-center rounded-[0.4rem] border-none text-left font-heading text-label text-grey-text-weak [transition:background_0.15s] hover:bg-grey-fill-weak",
+  avatar:
+    "inline-flex shrink-0 items-center justify-center rounded-[999px] bg-status-green-text font-paragraph text-[1.6rem] font-bold text-solid-bg-base",
+};

@@ -9,10 +9,7 @@ import { useLocationUpdates } from "@/hooks/useLocationUpdates";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { hasUserType, isAdmin } from "@/utils/userTypes";
-import type {
-  ColumnHeaderCellContent,
-  TableRow,
-} from "@/components/BogTable/BogTable";
+import type { TableColumn, TableDataRow } from "@/types/table";
 import {
   STUDENT_COLUMNS,
   DRIVER_COLUMNS,
@@ -20,7 +17,7 @@ import {
   ADMIN_COLUMNS,
   LOCATION_COLUMNS,
   ADMIN_TYPE_LABELS,
-} from "@/components/admin/admin-table-data";
+} from "@/components/admin/directory/admin-table-data";
 
 import type {
   AdminTableType,
@@ -35,19 +32,7 @@ function nameLink(name: string, id: string) {
   return (
     <Link
       href={`/profile/${id}`}
-      style={{
-        textDecoration: "none",
-        color: "inherit",
-        fontSize: "inherit",
-        lineHeight: "inherit",
-      }}
-      onMouseEnter={(e) =>
-        ((e.currentTarget as HTMLAnchorElement).style.textDecoration =
-          "underline")
-      }
-      onMouseLeave={(e) =>
-        ((e.currentTarget as HTMLAnchorElement).style.textDecoration = "none")
-      }
+      className="[font-size:inherit] leading-[inherit] no-underline hover:underline"
       onClick={(e) => e.stopPropagation()}
     >
       {name}
@@ -55,10 +40,10 @@ function nameLink(name: string, id: string) {
   );
 }
 
-function studentRawToTableRows(
+function studentRawToTableDataRows(
   rows: StudentRowRaw[],
   ids: string[],
-): TableRow[] {
+): TableDataRow[] {
   return rows.map((row, i) => ({
     cells: [
       { content: nameLink(row.name, ids[i] ?? "") },
@@ -82,7 +67,10 @@ function studentRawToTableRows(
   }));
 }
 
-function driverRawToTableRows(rows: DriverRowRaw[], ids: string[]): TableRow[] {
+function driverRawToTableDataRows(
+  rows: DriverRowRaw[],
+  ids: string[],
+): TableDataRow[] {
   return rows.map((row, i) => ({
     cells: [
       { content: nameLink(row.name, ids[i] ?? "") },
@@ -92,7 +80,10 @@ function driverRawToTableRows(rows: DriverRowRaw[], ids: string[]): TableRow[] {
   }));
 }
 
-function adminRawToTableRows(rows: AdminRowRaw[], ids: string[]): TableRow[] {
+function adminRawToTableDataRows(
+  rows: AdminRowRaw[],
+  ids: string[],
+): TableDataRow[] {
   return rows.map((row, i) => ({
     cells: [
       { content: nameLink(row.name, ids[i] ?? "") },
@@ -103,7 +94,7 @@ function adminRawToTableRows(rows: AdminRowRaw[], ids: string[]): TableRow[] {
   }));
 }
 
-function vehicleRawToTableRows(rows: VehicleRowRaw[]): TableRow[] {
+function vehicleRawToTableDataRows(rows: VehicleRowRaw[]): TableDataRow[] {
   return rows.map((row) => ({
     cells: [
       { content: row.licensePlate },
@@ -114,7 +105,7 @@ function vehicleRawToTableRows(rows: VehicleRowRaw[]): TableRow[] {
   }));
 }
 
-function locationRawToTableRows(rows: LocationRowRaw[]): TableRow[] {
+function locationRawToTableDataRows(rows: LocationRowRaw[]): TableDataRow[] {
   return rows.map((row) => ({
     cells: [
       { content: row.name },
@@ -209,9 +200,8 @@ function adaptVehiclesToRows(data: unknown): VehicleRowRaw[] {
 export function useAdminTableData(tableType: AdminTableType) {
   const { data: session, status } = useSession();
   const activeType = session?.user?.activeType;
-  const [columns, setColumns] =
-    useState<ColumnHeaderCellContent[]>(STUDENT_COLUMNS);
-  const [rows, setRows] = useState<TableRow[]>([]);
+  const [columns, setColumns] = useState<TableColumn[]>(STUDENT_COLUMNS);
+  const [rows, setRows] = useState<TableDataRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [rowIds, setRowIds] = useState<string[]>([]);
@@ -274,7 +264,7 @@ export function useAdminTableData(tableType: AdminTableType) {
           const raw = adaptUsersToStudentRows(data);
           protectSuperAdmins(data);
           setColumns(STUDENT_COLUMNS);
-          setRows(studentRawToTableRows(raw, ids));
+          setRows(studentRawToTableDataRows(raw, ids));
           setRowIds(ids);
           setLoading(false);
         } else if (tableType === "Drivers") {
@@ -287,7 +277,7 @@ export function useAdminTableData(tableType: AdminTableType) {
           const raw = adaptUsersToDriverRows(data);
           protectSuperAdmins(data);
           setColumns(DRIVER_COLUMNS);
-          setRows(driverRawToTableRows(raw, ids));
+          setRows(driverRawToTableDataRows(raw, ids));
           setRowIds(ids);
           setLoading(false);
         } else if (tableType === "Admins") {
@@ -306,7 +296,7 @@ export function useAdminTableData(tableType: AdminTableType) {
           const ids = extractIds(data);
           const raw = adaptUsersToAdminRows(data);
           setColumns(ADMIN_COLUMNS);
-          setRows(adminRawToTableRows(raw, ids));
+          setRows(adminRawToTableDataRows(raw, ids));
           setRowIds(ids);
           protectSuperAdmins(data);
           setLoading(false);
@@ -318,7 +308,7 @@ export function useAdminTableData(tableType: AdminTableType) {
 
           const raw = adaptLocationsToRows(data);
           setColumns(LOCATION_COLUMNS);
-          setRows(locationRawToTableRows(raw));
+          setRows(locationRawToTableDataRows(raw));
           setRowIds(extractIds(data));
           setLocations(Array.isArray(data) ? (data as Location[]) : []);
           setError(null);
@@ -332,7 +322,7 @@ export function useAdminTableData(tableType: AdminTableType) {
 
           const raw = adaptVehiclesToRows(data);
           setColumns(VEHICLE_COLUMNS);
-          setRows(vehicleRawToTableRows(raw));
+          setRows(vehicleRawToTableDataRows(raw));
           setRowIds(extractIds(data));
           setLoading(false);
         }
@@ -343,10 +333,12 @@ export function useAdminTableData(tableType: AdminTableType) {
             ? err.message
             : `Failed to load ${tableType.toLowerCase()}.`,
         );
-        if (silent) return;
-        setRows([]);
-        setRowIds([]);
         setLoading(false);
+        if (!silent) {
+          setRows([]);
+          setRowIds([]);
+          setLocations([]);
+        }
       }
     };
 

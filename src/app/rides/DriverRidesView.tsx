@@ -11,11 +11,11 @@ import React, {
 } from "react";
 import { addDays } from "date-fns";
 import { fromZonedTime, toZonedTime } from "date-fns-tz";
-import DatePicker from "@/components/DatePicker/DatePicker";
+import DatePicker from "@/components/ui/DatePicker";
 import UpNextHeading from "./UpNextHeading";
-import listStyles from "./student-rides.module.css";
+
 import { RideCard } from "./RideCard";
-import styles from "./styles.module.css";
+
 import {
   estDateKey,
   estWeekRange,
@@ -28,7 +28,7 @@ import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 import { useLatestRequest } from "@/hooks/useLatestRequest";
 import { getNextRide } from "@/utils/nextRide";
 import type { DriverRideAction } from "@/utils/route-status";
-import ConfirmActionModal from "@/components/ConfirmActionModal/ConfirmActionModal";
+import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
 
 import type { DriverRouteResponse as DriverRoute } from "@/types/api";
 
@@ -323,20 +323,27 @@ export default function DriverRidesView({ userId }: { userId: string }) {
 
     if (days.length === 0) {
       return (
-        <p className={styles.rideListEmpty}>No shifts or rides this week.</p>
+        <p className="text-grey-text-weak">No shifts or rides this week.</p>
       );
     }
     return days.map(({ day, groups }) => (
-      <section key={estDateKey(day)} className={styles.driverWeekDay}>
-        <h3 className={listStyles.dayHeading}>{formatDayHeading(day)}</h3>
-        {groups.map((shiftGroup) => (
-          <div key={shiftGroup.key} className={styles.driverDayGroup}>
+      <section key={estDateKey(day)} className="flex min-w-0 flex-col gap-8">
+        <h3 className="m-0 text-grey-text-strong [font:400_2.4rem/3.2rem_var(--font-heading)] tablet-down:text-[1.8rem] tablet-down:leading-[2.4rem]">
+          {formatDayHeading(day)}
+        </h3>
+        {groups.map((shiftGroup, groupIndex) => (
+          <div
+            key={shiftGroup.key}
+            className={`flex flex-col gap-[1.2rem] ${groupIndex > 0 ? "mt-[1.2rem]" : ""}`}
+          >
             {shiftGroup.heading && (
-              <h4 className={styles.driverDayHeading}>{shiftGroup.heading}</h4>
+              <h4 className="m-0 font-heading text-desktop-heading-3 font-medium text-grey-text-strong tablet-down:text-mobile-heading-3">
+                {shiftGroup.heading}
+              </h4>
             )}
-            <div className={styles.driverDayCards}>
+            <div className="flex flex-col gap-[2.4rem] tablet-down:gap-4">
               {shiftGroup.rides.length === 0 && (
-                <p className={styles.rideListEmpty}>No rides yet.</p>
+                <p className="text-grey-text-weak">No rides yet.</p>
               )}
               {shiftGroup.rides.map(renderRideCard)}
             </div>
@@ -347,26 +354,34 @@ export default function DriverRidesView({ userId }: { userId: string }) {
   }
 
   return (
-    <main className={`${styles.main} ${styles.driverWeeklyMain}`}>
-      <div className={styles.mainHeader}>
-        <h1 className={listStyles.title}>Your Rides</h1>
+    <main className="mx-auto flex w-full max-w-[113.8rem] min-w-0 flex-1 scrollbar-none flex-col gap-[4.8rem] overflow-visible bg-solid-bg-base px-[3.2rem] pt-28 pb-[5.4rem] tablet-down:left-0 tablet-down:max-w-none tablet-down:gap-[3.2rem] tablet-down:px-[1.6rem] tablet-down:py-[3.2rem] [&::-webkit-scrollbar]:hidden">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="m-0 text-grey-text-strong [font:400_4rem/4.8rem_var(--font-heading-display)] tablet-down:text-[3.2rem] tablet-down:leading-16">
+          Your Rides
+        </h1>
       </div>
 
       {error && (
-        <p className={listStyles.error} role="alert">
+        <p
+          className="text-status-red-text [font:400_1.6rem/2.4rem_var(--font-paragraph)]"
+          role="alert"
+        >
           {error}
         </p>
       )}
 
       {upNextError && (
-        <p className={listStyles.error} role="alert">
+        <p
+          className="text-status-red-text [font:400_1.6rem/2.4rem_var(--font-paragraph)]"
+          role="alert"
+        >
           {upNextError}
         </p>
       )}
 
       {upNext && (
         <section
-          className={styles.driverWeekDay}
+          className="flex min-w-0 flex-col gap-8"
           aria-labelledby="driver-up-next-heading"
         >
           <UpNextHeading
@@ -379,7 +394,7 @@ export default function DriverRidesView({ userId }: { userId: string }) {
       )}
 
       <section
-        className={listStyles.upcoming}
+        className="flex min-w-0 flex-col gap-8"
         aria-label="Driver ride schedule"
       >
         <DatePicker
@@ -388,9 +403,9 @@ export default function DriverRidesView({ userId }: { userId: string }) {
           ready={mounted}
           allowPastWeeks
         />
-        <div className={styles.driverWeekDays} aria-busy={loading}>
+        <div className="flex flex-col gap-[3.2rem]" aria-busy={loading}>
           {loading ? (
-            <p className={styles.rideListLoading} role="status">
+            <p className="text-grey-text-weak" role="status">
               Loading…
             </p>
           ) : (
