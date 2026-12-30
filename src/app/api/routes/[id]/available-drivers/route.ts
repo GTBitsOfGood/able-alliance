@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getAvailableDriversForRoute } from "@/server/autoSchedule";
+import { getAvailableDriversForRoute } from "@/lib/autoSchedule";
 import { getUserFromRequest, isAdmin } from "@/utils/authUser";
 import { HTTP_STATUS_CODE } from "@/utils/consts";
 import { isValidId } from "@/utils/ids";

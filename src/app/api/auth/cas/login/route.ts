@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { casLoginUrl, loginErrorRedirect, readCASConfig } from "@/server/cas";
+import { casLoginUrl, loginErrorRedirect, readCASConfig } from "@/lib/cas";
 
 /**
  * GET /api/auth/cas/login

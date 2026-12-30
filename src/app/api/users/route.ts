@@ -4,14 +4,14 @@ import { UserType } from "@db/generated/enums";
 import { z } from "zod";
 import { NextRequest, NextResponse } from "next/server";
 import { getUserFromRequest, isAdmin } from "@/utils/authUser";
-import { createUser, getUsers } from "@/server/actions/UserAction";
+import { createUser, getUsers } from "@/services/users";
 import {
   baseUserSchema,
   studentSchema,
   type StudentInput,
 } from "@/schemas/user";
 import { HTTP_STATUS_CODE } from "@/utils/consts";
-import { findInvalidAccommodations } from "@/server/actions/AccommodationAction";
+import { findInvalidAccommodations } from "@/services/accommodations";
 import { ArgumentError, errorResponse } from "@/utils/errors";
 
 export async function GET(request: NextRequest) {

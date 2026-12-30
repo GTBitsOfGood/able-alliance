@@ -2,15 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getUserFromRequest, isAdmin } from "@/utils/authUser";
 import { isValidId } from "@/utils/ids";
 import { auth } from "@/auth";
-import {
-  createRoute,
-  getRouteById,
-  getRoutes,
-} from "@/server/actions/RouteAction";
-import {
-  createRideBatch,
-  createRideSeries,
-} from "@/server/actions/RideSeriesAction";
+import { createRoute, getRouteById, getRoutes } from "@/services/routes";
+import { createRideBatch, createRideSeries } from "@/services/rideSeries";
 import { batchRideRequestSchema, createRouteSchema } from "@/schemas/ride";
 import { recurrenceRequestSchema } from "@/schemas/rideSeries";
 import { RouteStatus } from "@db/generated/client";

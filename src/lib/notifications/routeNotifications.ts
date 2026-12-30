@@ -6,7 +6,7 @@ import type {
   AssignedRoute,
   adminRouteInclude,
   userInclude,
-} from "@/server/queries";
+} from "@/lib/queries";
 import {
   getRideEmailDetails,
   sendRideCancelled,
@@ -17,7 +17,7 @@ import {
   sendRideCompleted,
   sendRideConfirmed,
   sendRideDelayed,
-} from "@/server/email/email";
+} from "@/lib/email/email";
 import { formatEstDate, formatEstTime } from "@/utils/dateEst";
 import { RIDE_NOTIFICATIONS } from "@/utils/consts";
 

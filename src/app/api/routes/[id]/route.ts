@@ -1,11 +1,11 @@
 import { editRouteSchema, rideReviewSchema } from "@/schemas/ride";
 import { ArgumentError } from "@/utils/errors";
-import { editOrAcceptRoute } from "@/server/actions/RouteAction";
-import { routeResponseForRole } from "@/server/queries";
+import { editOrAcceptRoute } from "@/services/routes";
+import { routeResponseForRole } from "@/lib/queries";
 import { NextRequest, NextResponse } from "next/server";
 import { getUserFromRequest, isAdmin } from "@/utils/authUser";
 import { isValidId } from "@/utils/ids";
-import { deleteRoute, getRouteById } from "@/server/actions/RouteAction";
+import { deleteRoute, getRouteById } from "@/services/routes";
 import { HTTP_STATUS_CODE } from "@/utils/consts";
 import { errorResponse } from "@/utils/errors";
 

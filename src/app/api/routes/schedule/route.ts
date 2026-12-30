@@ -2,10 +2,7 @@ import { RouteStatus } from "@db/generated/enums";
 import { NextRequest, NextResponse } from "next/server";
 import { getUserFromRequest, isAdmin } from "@/utils/authUser";
 import { isValidId } from "@/utils/ids";
-import {
-  BookingConflictError,
-  scheduleRoute,
-} from "@/server/actions/RouteAction";
+import { BookingConflictError, scheduleRoute } from "@/services/routes";
 import { HTTP_STATUS_CODE } from "@/utils/consts";
 import { ArgumentError, errorResponse } from "@/utils/errors";
 

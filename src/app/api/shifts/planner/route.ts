@@ -7,16 +7,16 @@ import {
 } from "@db/generated/enums";
 import { z } from "zod";
 import { db } from "@db";
-import { lockSchedulingResources } from "@/server/schedulingLocks";
+import { lockSchedulingResources } from "@/lib/schedulingLocks";
 import { recordAudit } from "@db/audit";
 import {
   adminRouteInclude,
   userInclude,
   withRouteAssignment,
-} from "@/server/queries";
-import { findBookingConflicts } from "@/server/autoSchedule/availability";
-import { emitRouteUpdate } from "@/server/notifications/emitRouteUpdate";
-import { notifyRideAssigned } from "@/server/notifications/routeNotifications";
+} from "@/lib/queries";
+import { findBookingConflicts } from "@/lib/autoSchedule/availability";
+import { emitRouteUpdate } from "@/lib/notifications/emitRouteUpdate";
+import { notifyRideAssigned } from "@/lib/notifications/routeNotifications";
 import { getUserFromRequest, isAdmin } from "@/utils/authUser";
 import {
   ArgumentError,

@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getUserFromRequest, isAdmin } from "@/utils/authUser";
 import { isValidId } from "@/utils/ids";
-import { cancelRoute, getRouteById } from "@/server/actions/RouteAction";
+import { cancelRoute, getRouteById } from "@/services/routes";
 import { HTTP_STATUS_CODE } from "@/utils/consts";
 import { ArgumentError, errorResponse } from "@/utils/errors";
 import { RouteStatus } from "@db/generated/enums";
-import { cancelRideSeriesFrom } from "@/server/actions/RideSeriesAction";
-import { routeResponseForRole } from "@/server/queries";
+import { cancelRideSeriesFrom } from "@/services/rideSeries";
+import { routeResponseForRole } from "@/lib/queries";
 
 export async function POST(request: NextRequest) {
   let userId, type;

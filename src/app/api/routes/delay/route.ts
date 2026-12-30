@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getUserFromRequest } from "@/utils/authUser";
 import { isValidId } from "@/utils/ids";
 import { HTTP_STATUS_CODE } from "@/utils/consts";
-import { getRouteById, delayRoute } from "@/server/actions/RouteAction";
-import { routeResponseForRole } from "@/server/queries";
+import { getRouteById, delayRoute } from "@/services/routes";
+import { routeResponseForRole } from "@/lib/queries";
 import { ArgumentError, errorResponse } from "@/utils/errors";
 import {
   STUDENT_MAX_DELAY_MINUTES,

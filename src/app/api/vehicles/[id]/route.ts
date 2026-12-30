@@ -7,7 +7,7 @@ import {
   archiveVehicle,
   getVehicleById,
   updateVehicle,
-} from "@/server/actions/VehicleAction";
+} from "@/services/vehicles";
 import { ArgumentError, errorResponse } from "@/utils/errors";
 
 export async function GET(

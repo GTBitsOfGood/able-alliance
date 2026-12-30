@@ -2,11 +2,11 @@ import { after, NextRequest, NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
 import { idSchema } from "@/schemas/id";
-import { getEmailRoute } from "@/server/actions/EmailAction";
-import { isUserActive } from "@/server/actions/UserAction";
-import { sendNewMessageFromDriver } from "@/server/email/email";
-import { getRouteMessage } from "@/server/actions/MessageAction";
-import { emitToast } from "@/server/notifications/emitToast";
+import { getEmailRoute } from "@/services/emails";
+import { isUserActive } from "@/services/users";
+import { sendNewMessageFromDriver } from "@/lib/email/email";
+import { getRouteMessage } from "@/services/messages";
+import { emitToast } from "@/lib/notifications/emitToast";
 import { RIDE_NOTIFICATIONS } from "@/utils/consts";
 import { UserType } from "@db/generated/enums";
 

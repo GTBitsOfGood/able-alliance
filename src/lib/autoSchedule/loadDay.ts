@@ -12,7 +12,7 @@ import type { Ride } from "@/types/autoSchedule";
 import { userTypeFilter } from "@/utils/userTypes";
 import { db } from "@db";
 import { RouteStatus, type Prisma } from "@db/generated/client";
-import { adminRouteInclude, withRouteAssignment } from "@/server/queries";
+import { adminRouteInclude, withRouteAssignment } from "@/lib/queries";
 
 const WHEELCHAIR_BOARDING_MIN = 10;
 const OTHER_ACCOMMODATION_BOARDING_MIN = 5;

@@ -7,9 +7,9 @@ import { HttpError, errorResponse } from "@/utils/errors";
 import {
   scheduleRouteWhileLocked,
   withSchedulingLock,
-} from "@/server/actions/RouteAction";
-import { type Assignment, applyAssignments } from "@/server/applyAssignments";
-import { planDay, AutoScheduleConflictError } from "@/server/autoSchedule";
+} from "@/services/routes";
+import { type Assignment, applyAssignments } from "@/lib/applyAssignments";
+import { planDay, AutoScheduleConflictError } from "@/lib/autoSchedule";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 

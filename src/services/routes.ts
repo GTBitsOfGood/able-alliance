@@ -2,13 +2,13 @@ import { getTotalDelayMinutes } from "@/utils/rideDelay";
 import {
   lockSchedulingResources,
   type SchedulingResources,
-} from "@/server/schedulingLocks";
-import { getShiftForRoute } from "@/server/autoSchedule/availability";
+} from "@/lib/schedulingLocks";
+import { getShiftForRoute } from "@/lib/autoSchedule/availability";
 import { HTTP_STATUS_CODE } from "@/utils/consts";
 import { EDITABLE_RIDE_STATUSES } from "@/utils/route-status";
 import type { EditRouteInput } from "@/schemas/ride";
 import { hasUserType } from "@/utils/userTypes";
-import { findBookingConflicts } from "@/server/autoSchedule";
+import { findBookingConflicts } from "@/lib/autoSchedule";
 import { db } from "@db";
 import { Prisma, RouteStatus } from "@db/generated/client";
 import { AuditAction, Status, UserType } from "@db/generated/enums";
@@ -18,7 +18,7 @@ import {
   adminRouteInclude,
   studentRouteInclude,
   driverRouteInclude,
-} from "@/server/queries";
+} from "@/lib/queries";
 import { isAdmin } from "@/utils/authUser";
 import { createRouteSchema, type CreateRouteInput } from "@/schemas/ride";
 import {
@@ -27,9 +27,9 @@ import {
   NotFoundError,
   HttpError,
 } from "@/utils/errors";
-import { getMapboxTravelDuration } from "@/server/mapbox";
+import { getMapboxTravelDuration } from "@/lib/mapbox";
 import { estDateKey, formatEstTime } from "@/utils/dateEst";
-import { emitRouteUpdate } from "@/server/notifications/emitRouteUpdate";
+import { emitRouteUpdate } from "@/lib/notifications/emitRouteUpdate";
 import {
   RIDE_NOTIFICATIONS,
   STUDENT_MAX_DELAY_MINUTES,
@@ -43,7 +43,7 @@ import {
   notifyRideDelayed,
   notifyRideAssigned,
   notifyRideChangesAccepted,
-} from "@/server/notifications/routeNotifications";
+} from "@/lib/notifications/routeNotifications";
 import { recordAudit } from "@db/audit";
 import { fitsTripWindow, TRIP_WINDOW_ERROR } from "@/utils/rideScheduling";
 import { getRideTimingError } from "@/utils/rideTiming";

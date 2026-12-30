@@ -3,8 +3,8 @@ import { getUserFromRequest, isAdmin } from "@/utils/authUser";
 import { isValidId } from "@/utils/ids";
 import { HTTP_STATUS_CODE } from "@/utils/consts";
 import { errorResponse } from "@/utils/errors";
-import { getRouteById } from "@/server/actions/RouteAction";
-import { getMessagesForRoute } from "@/server/actions/MessageAction";
+import { getRouteById } from "@/services/routes";
+import { getMessagesForRoute } from "@/services/messages";
 
 export async function GET(
   req: NextRequest,

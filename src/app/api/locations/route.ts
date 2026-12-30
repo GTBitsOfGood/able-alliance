@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createLocation, getLocations } from "@/server/actions/LocationAction";
+import { createLocation, getLocations } from "@/services/locations";
 import { locationSchema } from "@/schemas/location";
 import { HTTP_STATUS_CODE } from "@/utils/consts";
-import { emitLocationsUpdate } from "@/server/notifications/emitLocationsUpdate";
+import { emitLocationsUpdate } from "@/lib/notifications/emitLocationsUpdate";
 import { getUserFromRequest, isAdmin } from "@/utils/authUser";
 import { ArgumentError, errorResponse } from "@/utils/errors";
 

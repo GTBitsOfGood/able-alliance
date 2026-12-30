@@ -3,12 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getUserFromRequest, isAdmin } from "@/utils/authUser";
 import { shiftDay, shiftInstant } from "@/utils/shiftCalendar";
 import { isValidId } from "@/utils/ids";
-import {
-  getUserById,
-  archiveUser,
-  updateUser,
-} from "@/server/actions/UserAction";
-import { findInvalidAccommodations } from "@/server/actions/AccommodationAction";
+import { getUserById, archiveUser, updateUser } from "@/services/users";
+import { findInvalidAccommodations } from "@/services/accommodations";
 import { HTTP_STATUS_CODE } from "@/utils/consts";
 import { errorResponse } from "@/utils/errors";
 import { z } from "zod";

@@ -14,7 +14,7 @@ import { ProfileRidesTab } from "./ProfileRidesTab";
 
 import type { UserType } from "@/utils/authUser";
 import Switch from "@/components/ui/Switch";
-import type { DriverProfileResponse } from "@/server/actions/UserAction";
+import type { DriverProfileResponse } from "@/services/users";
 
 type ProfileTab = "profile" | "rides" | "shifts" | "settings";
 

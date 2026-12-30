@@ -1,11 +1,11 @@
-import type { AssignedRoute } from "@/server/queries";
+import type { AssignedRoute } from "@/lib/queries";
 import type { Message, User, Prisma } from "@db/generated/browser";
 import type {
   userWithShifts,
   studentRouteInclude,
   driverRouteInclude,
   adminRouteInclude,
-} from "@/server/queries";
+} from "@/lib/queries";
 
 /** Dates become ISO strings when database results are sent as JSON. */
 export type Serialized<T> = T extends Date

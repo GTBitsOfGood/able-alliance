@@ -1,5 +1,5 @@
 import { formatEstDate, formatEstTime } from "@/utils/dateEst";
-import { sendEmail } from "@/server/email/send";
+import { sendEmail } from "@/lib/email/send";
 import {
   renderRideCancelled,
   renderRideSeriesCancelled,
@@ -13,11 +13,11 @@ import {
   renderRideDelayed,
   renderNewMessageFromDriver,
   type RideDelay,
-} from "@/server/email/render";
-import { getEmailRoute } from "@/server/actions/EmailAction";
-import { getRouteMessage } from "@/server/actions/MessageAction";
+} from "@/lib/email/render";
+import { getEmailRoute } from "@/services/emails";
+import { getRouteMessage } from "@/services/messages";
 
-export { sendEmail } from "@/server/email/send";
+export { sendEmail } from "@/lib/email/send";
 
 export async function sendRideCancelled(
   to: string,

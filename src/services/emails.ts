@@ -1,6 +1,6 @@
-import { withRouteAssignment } from "@/server/queries";
+import { withRouteAssignment } from "@/lib/queries";
 import { db } from "@db";
-import { adminRouteInclude } from "@/server/queries";
+import { adminRouteInclude } from "@/lib/queries";
 
 /** Route and user records used by ride email rendering. */
 export const getEmailRoute = (routeId: string) =>

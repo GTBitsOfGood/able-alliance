@@ -1,7 +1,7 @@
 import { userTypeFilter } from "@/utils/userTypes";
 import { Status, UserType } from "@db/generated/enums";
 import { db } from "@db";
-import { userInclude, userWithShifts } from "@/server/queries";
+import { userInclude, userWithShifts } from "@/lib/queries";
 import { Prisma, type UserSettings } from "@db/generated/client";
 import { ArgumentError, ConflictError, NotFoundError } from "@/utils/errors";
 import { recordAudit } from "@db/audit";

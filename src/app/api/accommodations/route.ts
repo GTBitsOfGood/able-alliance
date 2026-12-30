@@ -3,7 +3,7 @@ import { getUserFromRequest, isAdmin } from "@/utils/authUser";
 import {
   createAccommodation,
   getAccommodations,
-} from "@/server/actions/AccommodationAction";
+} from "@/services/accommodations";
 import { HTTP_STATUS_CODE } from "@/utils/consts";
 import { z } from "zod";
 import { errorResponse } from "@/utils/errors";

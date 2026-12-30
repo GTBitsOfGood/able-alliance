@@ -3,8 +3,8 @@ import { RouteStatus } from "@db/generated/enums";
 import { db } from "@db";
 import { getUserFromRequest, isAdmin } from "@/utils/authUser";
 import { ArgumentError, NotFoundError, errorResponse } from "@/utils/errors";
-import { getUserById } from "@/server/actions/UserAction";
-import { adminRouteInclude, withRouteAssignment } from "@/server/queries";
+import { getUserById } from "@/services/users";
+import { adminRouteInclude, withRouteAssignment } from "@/lib/queries";
 import {
   estDateKey,
   estTimeStr,

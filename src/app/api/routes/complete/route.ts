@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getUserFromRequest, isAdmin } from "@/utils/authUser";
 import { isValidId } from "@/utils/ids";
-import { completeRoute, getRouteById } from "@/server/actions/RouteAction";
-import { routeResponseForRole } from "@/server/queries";
+import { completeRoute, getRouteById } from "@/services/routes";
+import { routeResponseForRole } from "@/lib/queries";
 import { HTTP_STATUS_CODE } from "@/utils/consts";
 import { ArgumentError, errorResponse } from "@/utils/errors";
 

@@ -1,11 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  archiveLocation,
-  getLocationById,
-} from "@/server/actions/LocationAction";
+import { archiveLocation, getLocationById } from "@/services/locations";
 import { isValidId } from "@/utils/ids";
 import { HTTP_STATUS_CODE } from "@/utils/consts";
-import { emitLocationsUpdate } from "@/server/notifications/emitLocationsUpdate";
+import { emitLocationsUpdate } from "@/lib/notifications/emitLocationsUpdate";
 import { getUserFromRequest, isAdmin } from "@/utils/authUser";
 import { errorResponse } from "@/utils/errors";
 

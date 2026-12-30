@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getUserFromRequest, isAdmin } from "@/utils/authUser";
-import { getAdminChatSummaries } from "@/server/actions/MessageAction";
+import { getAdminChatSummaries } from "@/services/messages";
 import { errorResponse } from "@/utils/errors";
 
 export async function GET() {

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getUserFromRequest, isAdmin } from "@/utils/authUser";
 import { vehicleSchema } from "@/schemas/vehicle";
 import { HTTP_STATUS_CODE } from "@/utils/consts";
-import { createVehicle, getVehicles } from "@/server/actions/VehicleAction";
+import { createVehicle, getVehicles } from "@/services/vehicles";
 import { ArgumentError, errorResponse } from "@/utils/errors";
 
 export async function POST(req: NextRequest) {
