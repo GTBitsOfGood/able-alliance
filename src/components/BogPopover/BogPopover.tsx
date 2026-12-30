@@ -8,7 +8,6 @@ import React, {
 } from "react";
 import { Popover } from "radix-ui";
 import BogIcon from "@/components/BogIcon/BogIcon";
-import styles from "./styles.module.css";
 
 interface OpenState {
   /** Whether the popover is open or not */
@@ -109,22 +108,25 @@ export default function BogPopover({
       modal={modal}
       {...props}
     >
-      <Popover.Trigger className={styles.trigger} asChild>
+      <Popover.Trigger className="cursor-pointer" asChild>
         {trigger}
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
-          className={`${styles.content} ${className}`}
           {...finalContentProps}
+          className={`relative rounded-2xl bg-solid-bg-base p-8 text-grey-text-strong shadow-[0px_1rem_3.8rem_-1rem_hsl(206_22%_7%/35%),0px_1rem_2rem_-1.5rem_hsl(206_22%_7%/20%)] data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in motion-reduce:animate-none ${finalContentProps.className ?? ""} ${className ?? ""}`}
         >
-          <div className={styles.header}>
+          <div className="flex flex-row justify-between pb-8">
             {title}
-            <Popover.Close className={styles.close} {...closeProps}>
+            <Popover.Close
+              {...closeProps}
+              className={`cursor-pointer hover:opacity-75 active:opacity-100 ${closeProps?.className ?? ""}`}
+            >
               {closeButton}
             </Popover.Close>
           </div>
           {content}
-          <Popover.Arrow className={styles.arrow} {...arrowProps} />
+          <Popover.Arrow className="fill-solid-bg-base" {...arrowProps} />
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>

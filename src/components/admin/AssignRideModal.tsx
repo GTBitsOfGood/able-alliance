@@ -13,7 +13,6 @@ import BogIcon from "@/components/BogIcon/BogIcon";
 import { formatEstDate, formatEstTime } from "@/utils/dateEst";
 
 import type { RouteEntry, DriverEntry, VehicleEntry } from "@/types/admin";
-import styles from "./assignRideModal.module.css";
 
 function driverLabel(d: Pick<DriverEntry, "firstName" | "lastName">) {
   return `${d.lastName}, ${d.firstName}`;
@@ -143,33 +142,22 @@ export default function AssignRideModal({
         },
       }}
       trigger={
-        <button
-          type="button"
-          aria-hidden
-          tabIndex={-1}
-          style={{ display: "none" }}
-        />
+        <button type="button" aria-hidden tabIndex={-1} className="hidden" />
       }
       contentProps={{
-        style: {
-          width: "52rem",
-          maxWidth: "90vw",
-          padding: "4rem 2.88rem",
-          borderRadius: "0.8rem",
-          gap: "2rem",
-        },
+        className: "w-208! py-16! px-[2.88rem]! rounded-[0.8rem]! gap-8!",
       }}
       closeButton={<BogIcon name="x" size={36} />}
       title={
-        <h3 className={styles.title}>
+        <h3 className="text-[3.2rem] leading-16 text-grey-text-strong">
           {route.status === RouteStatus.Requested
             ? "Schedule ride"
             : "Edit driver"}
         </h3>
       }
     >
-      <div className={styles.body}>
-        <p className={styles.summary}>
+      <div className="flex flex-col gap-8">
+        <p className="m-0 text-desktop-paragraph-2 text-grey-text-weak">
           {route.student.firstName} {route.student.lastName} ·{" "}
           {formatEstDate(pickupAt)} at {formatEstTime(pickupAt)}
           <br />
@@ -214,13 +202,13 @@ export default function AssignRideModal({
           </p>
         )}
 
-        <div className={styles.footer}>
+        <div className="mt-[1.6rem] flex flex-wrap justify-end gap-[1.6rem]">
           <BogButton
             variant="secondary"
             size="large"
             disabled={submitting}
             onClick={onClose}
-            style={{ fontWeight: 600 }}
+            className="font-semibold"
           >
             Nevermind
           </BogButton>
@@ -229,7 +217,7 @@ export default function AssignRideModal({
             size="large"
             disabled={submitting || !selectedDriver}
             onClick={() => void handleConfirm()}
-            style={{ fontWeight: 600 }}
+            className="font-semibold"
           >
             {submitting ? "Saving…" : "Save"}
           </BogButton>
@@ -238,3 +226,7 @@ export default function AssignRideModal({
     </BogModal>
   );
 }
+
+const styles = {
+  error: "m-0 text-status-red-text text-(length:--text-mobile-paragraph-2)",
+};

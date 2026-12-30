@@ -12,7 +12,7 @@ const DEFAULT_CENTER: [number, number] = [-84.3988077, 33.7760948];
 const DEFAULT_ZOOM = 15;
 
 const MAP_CLASS =
-  "w-full h-[40rem] border border-[var(--color-grey-stroke-weak)] rounded-[0.8rem] overflow-hidden";
+  "w-full h-160 border border-grey-stroke-weak rounded-[0.8rem] overflow-hidden";
 
 interface LocationsMapProps {
   /** Existing locations, each rendered as a dot with a hover label. */
@@ -37,19 +37,21 @@ function createLocationDot(
   wrapper.className = "group flex items-center justify-center overflow-visible";
 
   const tooltip = document.createElement("div");
-  tooltip.className =
-    "absolute bottom-[calc(100%+0.5rem)] left-1/2 -translate-x-1/2 z-10 px-[0.8rem] py-[0.4rem] rounded-[1.2rem] border border-[var(--color-grey-text-strong)] bg-[var(--color-brand-text)] text-[var(--color-solid-bg-base)] text-[1.1rem] font-semibold font-paragraph whitespace-nowrap pointer-events-none opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus:opacity-100";
+  tooltip.className = `pointer-events-none absolute bottom-[calc(100%+0.5rem)] left-1/2 z-10 -translate-x-1/2 rounded-[1.2rem]
+      border border-grey-text-strong bg-brand-text px-[0.8rem] py-[0.4rem] font-paragraph text-[1.1rem]
+      font-semibold whitespace-nowrap text-solid-bg-base opacity-0 transition-opacity duration-150
+      group-hover:opacity-100 group-focus:opacity-100`;
   tooltip.textContent = name;
 
   const dot = document.createElement("div");
   dot.className =
-    "w-[1.5rem] h-[1.5rem] rounded-full border-[0.2rem] border-[var(--color-grey-text-strong)] bg-[var(--color-map-location-fill)]";
+    "size-6 rounded-full border-2 border-grey-text-strong bg-map-location-fill";
 
   dot.style.width = `${size}px`;
   dot.style.height = `${size}px`;
   wrapper.setAttribute("aria-label", name);
   if (showLabel) wrapper.tabIndex = 0;
-  else wrapper.style.pointerEvents = "none";
+  else wrapper.classList.add("pointer-events-none");
 
   if (showLabel) wrapper.appendChild(tooltip);
   wrapper.appendChild(dot);
@@ -62,15 +64,15 @@ function createPin(labelText: string): HTMLDivElement {
 
   const label = document.createElement("div");
   label.className =
-    "px-[1.1rem] py-[0.45rem] rounded-[1.6rem] border-[0.2rem] border-[var(--color-grey-text-strong)] bg-[var(--color-map-pin)] text-[var(--color-solid-bg-base)] text-[1.1rem] leading-[1.4rem] font-bold font-paragraph whitespace-nowrap";
+    "rounded-[1.6rem] border-2 border-grey-text-strong bg-map-pin px-[1.1rem] py-[0.45rem] font-paragraph text-[1.1rem] leading-[1.4rem] font-bold whitespace-nowrap text-solid-bg-base";
   label.textContent = labelText;
 
   const stem = document.createElement("div");
-  stem.className = "w-[0.2rem] h-[2.2rem] bg-[var(--color-map-pin)]";
+  stem.className = "w-[0.2rem] h-[2.2rem] bg-map-pin";
 
   const dot = document.createElement("div");
   dot.className =
-    "w-[1.4rem] h-[1.4rem] rounded-full border-[0.2rem] border-[var(--color-grey-text-strong)] bg-[var(--color-map-pin)]";
+    "size-[1.4rem] rounded-full border-2 border-grey-text-strong bg-map-pin";
 
   root.appendChild(label);
   root.appendChild(stem);
@@ -216,7 +218,7 @@ export default function LocationsMap({
   if (!token || mapError) {
     return (
       <div
-        className={`${MAP_CLASS} flex items-center justify-center text-[1.4rem] font-paragraph text-[var(--color-grey-text-weak)] ${className ?? ""}`}
+        className={`${MAP_CLASS ?? ""} flex items-center justify-center font-paragraph text-[1.4rem] text-grey-text-weak ${className ?? ""}`}
       >
         {mapError
           ? `Unable to load map. ${mapError}`

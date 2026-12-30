@@ -127,35 +127,29 @@ export default function AccommodationsPage() {
   }
 
   return (
-    <div className="py-[var(--layout-content-pad-y)] px-[var(--layout-admin-pad-x)] relative flex flex-col flex-1 min-w-0 w-full">
-      <h1 className="text-display mb-[2.4rem]">Configurations</h1>
+    <div className="relative flex w-full min-w-0 flex-1 flex-col px-(--layout-admin-pad-x) py-(--layout-content-pad-y)">
+      <h1 className="mb-[2.4rem] font-heading text-mobile-display desktop:text-desktop-display">
+        Configurations
+      </h1>
       {loading ? (
-        <p style={{ color: "var(--color-grey-text-weak)", fontSize: "1.5rem" }}>
-          Loading…
-        </p>
+        <p className="text-2xl text-grey-text-weak">Loading…</p>
       ) : (
         <div>
-          <h2 style={subheadingStyle}>Accommodations</h2>
+          <h2 className={subheadingStyle}>Accommodations</h2>
 
           {editing ? (
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: "1.2rem",
-              }}
-            >
+            <div className="flex flex-col gap-[1.2rem]">
               {/* Existing items — editable */}
               {draft.map((item) => (
-                <div key={item.id} style={rowStyle}>
+                <div key={item.id} className={rowStyle}>
                   <input
-                    style={newInputStyle}
+                    className={newInputStyle}
                     value={item.label}
                     onChange={(e) => updateDraftLabel(item.id, e.target.value)}
                   />
                   <button
                     onClick={() => removeFromDraft(item.id)}
-                    style={xBtnStyle}
+                    className={xBtnStyle}
                     title="Remove"
                   >
                     ×
@@ -165,11 +159,11 @@ export default function AccommodationsPage() {
 
               {/* Pending new items */}
               {pendingNew.map((label, idx) => (
-                <div key={idx} style={rowStyle}>
-                  <div style={itemBoxStyle}>{label}</div>
+                <div key={idx} className={rowStyle}>
+                  <div className={itemBoxStyle}>{label}</div>
                   <button
                     onClick={() => removeFromPending(idx)}
-                    style={xBtnStyle}
+                    className={xBtnStyle}
                     title="Remove"
                   >
                     ×
@@ -178,9 +172,9 @@ export default function AccommodationsPage() {
               ))}
 
               {/* New input row */}
-              <div style={rowStyle}>
+              <div className={rowStyle}>
                 <input
-                  style={newInputStyle}
+                  className={newInputStyle}
                   placeholder="Add new..."
                   value={newLabel}
                   onChange={(e) => setNewLabel(e.target.value)}
@@ -190,7 +184,7 @@ export default function AccommodationsPage() {
                 />
                 <button
                   onClick={addPending}
-                  style={plusBtnStyle}
+                  className={plusBtnStyle}
                   title="Add"
                   disabled={!newLabel.trim()}
                 >
@@ -199,29 +193,20 @@ export default function AccommodationsPage() {
               </div>
 
               {error && (
-                <p
-                  style={{
-                    color: "var(--color-status-red-text)",
-                    fontSize: "1.4rem",
-                  }}
-                >
-                  {error}
-                </p>
+                <p className="text-[1.4rem] text-status-red-text">{error}</p>
               )}
 
-              <div
-                style={{ display: "flex", gap: "0.8rem", marginTop: "0.4rem" }}
-              >
+              <div className="mt-[0.4rem] flex gap-[0.8rem]">
                 <button
                   onClick={cancelEdit}
-                  style={cancelBtnStyle}
+                  className={cancelBtnStyle}
                   disabled={saving}
                 >
                   Cancel
                 </button>
                 <button
                   onClick={saveChanges}
-                  style={saveBtnStyle}
+                  className={saveBtnStyle}
                   disabled={saving}
                 >
                   {saving ? "Saving…" : "Save changes"}
@@ -229,30 +214,19 @@ export default function AccommodationsPage() {
               </div>
             </div>
           ) : (
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: "1.2rem",
-              }}
-            >
+            <div className="flex flex-col gap-[1.2rem]">
               {items.length === 0 && (
-                <p
-                  style={{
-                    color: "var(--color-grey-text-weak)",
-                    fontSize: "1.5rem",
-                  }}
-                >
+                <p className="text-2xl text-grey-text-weak">
                   No accommodations configured.
                 </p>
               )}
               {items.map((item) => (
-                <div key={item.id} style={itemBoxStyle}>
+                <div key={item.id} className={itemBoxStyle}>
                   {item.label}
                 </div>
               ))}
-              <div style={{ marginTop: "0.4rem" }}>
-                <button onClick={startEdit} style={editListBtnStyle}>
+              <div className="mt-[0.4rem]">
+                <button onClick={startEdit} className={editListBtnStyle}>
                   Edit list
                 </button>
               </div>
@@ -264,99 +238,28 @@ export default function AccommodationsPage() {
   );
 }
 
-const subheadingStyle: React.CSSProperties = {
-  fontFamily: "var(--font-heading)",
-  fontSize: "2.4rem",
-  fontWeight: 700,
-  color: "var(--color-grey-text-strong)",
-  marginBottom: "2rem",
-};
+const subheadingStyle =
+  "font-heading text-[2.4rem] font-bold text-grey-text-strong mb-8";
 
-const rowStyle: React.CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  gap: "1rem",
-};
+const rowStyle = "flex items-center gap-4";
 
-const itemBoxStyle: React.CSSProperties = {
-  width: "34rem",
-  padding: "0.9rem 1.2rem",
-  border: "1px solid var(--color-grey-stroke-weak)",
-  borderRadius: "0.4rem",
-  fontSize: "1.5rem",
-  fontFamily: "var(--font-paragraph)",
-  color: "var(--color-grey-text-strong)",
-  background: "#fff",
-};
+const itemBoxStyle =
+  "w-136 rounded-[0.4rem] border border-grey-stroke-weak bg-white px-[1.2rem] py-[0.9rem] font-paragraph text-[1.5rem] text-grey-text-strong";
 
-const newInputStyle: React.CSSProperties = {
-  width: "34rem",
-  padding: "0.9rem 1.2rem",
-  border: "1px solid var(--color-grey-stroke-weak)",
-  borderRadius: "0.4rem",
-  fontSize: "1.5rem",
-  fontFamily: "var(--font-paragraph)",
-  color: "var(--color-grey-text-strong)",
-  background: "#fff",
-  outline: "none",
-  boxSizing: "border-box",
-};
+const newInputStyle =
+  "box-border w-136 rounded-[0.4rem] border border-grey-stroke-weak bg-white px-[1.2rem] py-[0.9rem] font-paragraph text-[1.5rem] text-grey-text-strong outline-none";
 
-const xBtnStyle: React.CSSProperties = {
-  border: "none",
-  background: "none",
-  cursor: "pointer",
-  fontSize: "1.8rem",
-  lineHeight: 1,
-  color: "var(--color-grey-text-strong)",
-  padding: "0 0.2rem",
-  flexShrink: 0,
-};
+const xBtnStyle =
+  "border-none bg-transparent cursor-pointer text-[1.8rem] leading-none text-grey-text-strong py-0 px-[0.2rem] shrink-0";
 
-const plusBtnStyle: React.CSSProperties = {
-  border: "none",
-  background: "none",
-  cursor: "pointer",
-  fontSize: "2.2rem",
-  lineHeight: 1,
-  color: "var(--color-checkbox-checked)",
-  padding: "0 0.2rem",
-  flexShrink: 0,
-  opacity: 1,
-};
+const plusBtnStyle =
+  "border-none bg-transparent cursor-pointer text-[2.2rem] leading-none text-brand-text py-0 px-[0.2rem] shrink-0 opacity-100";
 
-const editListBtnStyle: React.CSSProperties = {
-  padding: "0.7rem 1.4rem",
-  border: "1.5px solid var(--color-checkbox-checked)",
-  borderRadius: "0.4rem",
-  background: "#fff",
-  color: "var(--color-checkbox-checked)",
-  fontSize: "1.4rem",
-  fontFamily: "var(--font-paragraph)",
-  fontWeight: 600,
-  cursor: "pointer",
-};
+const editListBtnStyle =
+  "cursor-pointer rounded-[0.4rem] border-[1.5px] border-brand-text bg-white px-[1.4rem] py-[0.7rem] font-paragraph text-[1.4rem] font-semibold text-brand-text";
 
-const cancelBtnStyle: React.CSSProperties = {
-  padding: "0.7rem 1.4rem",
-  border: "1px solid var(--color-checkbox-checked)",
-  borderRadius: "0.4rem",
-  background: "#fff",
-  color: "var(--color-checkbox-checked)",
-  fontSize: "1.4rem",
-  fontFamily: "var(--font-paragraph)",
-  fontWeight: 600,
-  cursor: "pointer",
-};
+const cancelBtnStyle =
+  "cursor-pointer rounded-[0.4rem] border border-brand-text bg-white px-[1.4rem] py-[0.7rem] font-paragraph text-[1.4rem] font-semibold text-brand-text";
 
-const saveBtnStyle: React.CSSProperties = {
-  padding: "0.7rem 1.4rem",
-  border: "none",
-  borderRadius: "0.4rem",
-  background: "var(--color-checkbox-checked)",
-  color: "#fff",
-  fontSize: "1.4rem",
-  fontFamily: "var(--font-paragraph)",
-  fontWeight: 600,
-  cursor: "pointer",
-};
+const saveBtnStyle =
+  "cursor-pointer rounded-[0.4rem] border-none bg-brand-text px-[1.4rem] py-[0.7rem] font-paragraph text-[1.4rem] font-semibold text-white";

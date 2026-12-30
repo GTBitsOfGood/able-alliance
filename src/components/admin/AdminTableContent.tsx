@@ -2,7 +2,7 @@
 
 import type { VehicleInput } from "@/schemas/vehicle";
 
-import BogTable from "@/components/BogTable/BogTable";
+import EnhancedTable from "@/components/Table/EnhancedTable";
 import BogForm from "@/components/BogForm/BogForm";
 import BogButton from "@/components/BogButton/BogButton";
 import BogTextInput from "@/components/BogTextInput/BogTextInput";
@@ -208,8 +208,8 @@ export default function AdminTableContent({
           placeholder="e.g. Campus Recreation Center"
           required
         />
-        <div className="flex flex-col gap-3 w-full max-w-[80rem]">
-          <span className="text-paragraph-1 text-[var(--color-grey-text-strong)]">
+        <div className="flex w-full max-w-7xl flex-col gap-3">
+          <span className="font-paragraph text-mobile-paragraph-1 text-grey-text-strong desktop:text-desktop-paragraph-1">
             Click the map to place the location. Existing locations are shown as
             dots.
           </span>
@@ -218,7 +218,7 @@ export default function AdminTableContent({
             selected={newLocationPoint}
             onSelect={setNewLocationPoint}
           />
-          <span className="text-paragraph-2 text-[var(--color-grey-text-weak)]">
+          <span className="font-paragraph text-mobile-paragraph-2 text-grey-text-weak desktop:text-desktop-paragraph-2">
             {newLocationPoint
               ? `Selected: ${newLocationPoint.latitude.toFixed(6)}, ${newLocationPoint.longitude.toFixed(6)}`
               : "No point selected"}
@@ -230,23 +230,9 @@ export default function AdminTableContent({
       <BogForm
         onSubmit={handleAddVehicle}
         submitLabel="Add vehicle"
-        style={{
-          background: "#fff",
-          border: "1px solid rgba(34,7,11,0.15)",
-          borderRadius: "0.8rem",
-          padding: "3.2rem",
-          maxWidth: "80rem",
-          alignItems: "flex-start",
-        }}
+        className="max-w-7xl items-start rounded-[0.8rem] bg-white p-[3.2rem] [border:1px_solid_rgba(34,7,11,0.15)]"
       >
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "1fr 1fr",
-            gap: "4.3rem 5.8rem",
-            width: "100%",
-          }}
-        >
+        <div className="grid w-full grid-cols-2 gap-[4.3rem_5.8rem]">
           <BogTextInput
             name="name"
             label="Vehicle Number"
@@ -271,13 +257,7 @@ export default function AdminTableContent({
             required
           />
         </div>
-        <div
-          style={{
-            width: "100%",
-            maxWidth: "calc(50% - 2.9rem)",
-            marginBottom: "1.6rem",
-          }}
-        >
+        <div className="mb-[1.6rem] w-full max-w-[calc(50%-2.9rem)]">
           <BogDropdown
             name="accessibility"
             label="Accommodations"
@@ -296,7 +276,7 @@ export default function AdminTableContent({
     );
 
   return (
-    <div className="py-[var(--layout-content-pad-y)] px-[var(--layout-admin-pad-x)] relative flex flex-col flex-1 min-w-0 w-full">
+    <div className="relative flex w-full min-w-0 flex-1 flex-col px-(--layout-admin-pad-x) py-(--layout-content-pad-y)">
       {selectedVehicleId ? (
         <VehicleDetailsPanel
           key={selectedVehicleId}
@@ -310,8 +290,8 @@ export default function AdminTableContent({
         />
       ) : showForm ? (
         <>
-          <div className="flex flex-col gap-4 mb-[2.4rem]">
-            <div className="flex text-paragraph-1 gap-2">
+          <div className="mb-[2.4rem] flex flex-col gap-4">
+            <div className="flex gap-2 font-paragraph text-mobile-paragraph-1 desktop:text-desktop-paragraph-1">
               <button
                 className="flex items-center gap-2 hover:cursor-pointer"
                 onClick={() => {
@@ -325,18 +305,20 @@ export default function AdminTableContent({
               </button>
               Back to {table.toLowerCase()}
             </div>
-            <h1 className="text-display">{formTitle}</h1>
+            <h1 className="font-heading text-mobile-display desktop:text-desktop-display">
+              {formTitle}
+            </h1>
           </div>
           {formContent}
         </>
       ) : (
         <>
           <div className="mb-[2.4rem]">
-            <h1 className="text-display">
+            <h1 className="font-heading text-mobile-display desktop:text-desktop-display">
               {table === "Locations" ? "Configurations" : table}
             </h1>
             {table === "Locations" && (
-              <h2 className="text-heading-3 mt-[1.6rem] text-[var(--color-grey-text-strong)]">
+              <h2 className="mt-[1.6rem] font-heading text-mobile-heading-3 text-grey-text-strong desktop:text-desktop-heading-3">
                 Pickup &amp; Dropoff Locations
               </h2>
             )}
@@ -358,8 +340,8 @@ export default function AdminTableContent({
             {loading ? (
               <p className="text-gray-600">Loading…</p>
             ) : (
-              <BogTable
-                style={{ marginBottom: "5vh" } as React.CSSProperties}
+              <EnhancedTable
+                className="mb-[5vh]"
                 columnHeaders={columns}
                 rows={
                   table === "Vehicles"
@@ -371,15 +353,7 @@ export default function AdminTableContent({
                                 ...cell,
                                 content: (
                                   <button
-                                    style={{
-                                      background: "none",
-                                      border: "none",
-                                      padding: 0,
-                                      fontSize: "inherit",
-                                      fontFamily: "inherit",
-                                      color: "inherit",
-                                      cursor: "pointer",
-                                    }}
+                                    className="cursor-pointer border-none bg-transparent p-0"
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       const id = rowIds[i];
@@ -398,7 +372,8 @@ export default function AdminTableContent({
                 selectedRows={selectedRows}
                 onSelectedRowsChange={setSelectedRows}
                 selectable={true}
-                actions={
+                appearance="compact"
+                toolbarActions={
                   <>
                     {canDelete && (
                       <BogButton
@@ -411,14 +386,7 @@ export default function AdminTableContent({
                             ? "Super admins cannot be archived"
                             : undefined
                         }
-                        style={
-                          {
-                            "--color-brand-stroke-strong": "#C73A3A",
-                            "--color-brand-text": "#C73A3A",
-                            "--color-brand-hover": "#a02a2a",
-                            borderRadius: "0.5rem",
-                          } as React.CSSProperties
-                        }
+                        className="rounded-lg! [--color-brand-hover:#a02a2a] [--color-brand-stroke-strong:#C73A3A] [--color-brand-text:#C73A3A]"
                       >
                         {deleting ? "Archiving…" : deleteLabel}
                       </BogButton>
@@ -435,13 +403,7 @@ export default function AdminTableContent({
                         position: "left",
                         iconProps: { name: "plus", size: 16 },
                       }}
-                      style={
-                        {
-                          "--color-brand-text": "#183777",
-                          "--color-brand-hover": "#2a52a0",
-                          borderRadius: "0.5rem",
-                        } as React.CSSProperties
-                      }
+                      className="rounded-lg! [--color-brand-hover:#2a52a0] [--color-brand-text:#183777]"
                     >
                       {addLabel}
                     </BogButton>

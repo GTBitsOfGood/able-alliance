@@ -6,7 +6,7 @@ import { RouteStatus } from "@db/generated/enums";
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { isRouteDelayed, routeDisplayLabel } from "@/utils/route-status";
-import styles from "./profileRides.module.css";
+
 import {
   estWeekRange,
   formatEstTime,
@@ -47,55 +47,28 @@ function fmtDate(iso: string): string {
   });
 }
 
-function statusChipStyle(
-  status: Route["status"],
-  delayed = false,
-): React.CSSProperties {
+function statusChipClass(status: Route["status"], delayed = false): string {
   if (delayed) {
-    return {
-      background: "var(--color-status-yellow)",
-      color: "var(--color-grey-text-strong)",
-    };
+    return "bg-status-yellow text-grey-text-strong";
   }
   switch (status) {
     case RouteStatus.Scheduled:
-      return {
-        background: "var(--color-status-yellow)",
-        color: "var(--color-grey-text-strong)",
-      };
+      return "bg-status-yellow text-grey-text-strong";
     case RouteStatus.EnRoute:
     case RouteStatus.Arrived:
     case RouteStatus.Pickedup:
-      return {
-        background: "var(--color-status-yellow)",
-        color: "var(--color-grey-text-strong)",
-      };
+      return "bg-status-yellow text-grey-text-strong";
     case RouteStatus.Completed:
-      return {
-        background: "var(--color-status-green)",
-        color: "var(--color-status-green-text)",
-      };
+      return "bg-status-green text-status-green-text";
     case RouteStatus.Requested:
-      return {
-        background: "var(--color-admin-bg)",
-        color: "var(--color-grey-text-strong)",
-      };
+      return "bg-admin-bg text-grey-text-strong";
     case RouteStatus.CancelledByStudent:
     case RouteStatus.CancelledByAdmin:
-      return {
-        background: "var(--color-status-yellow)",
-        color: "var(--color-grey-text-strong)",
-      };
+      return "bg-status-yellow text-grey-text-strong";
     case RouteStatus.Missing:
-      return {
-        background: "var(--color-status-pink)",
-        color: "var(--color-grey-text-strong)",
-      };
+      return "bg-status-pink text-grey-text-strong";
     default:
-      return {
-        background: "var(--color-status-grey)",
-        color: "var(--color-grey-text-strong)",
-      };
+      return "bg-status-grey text-grey-text-strong";
   }
 }
 
@@ -175,30 +148,32 @@ export function ProfileRidesTab({
       : fmtWeekLabel(nextWeekStart, nextWeekEnd);
 
   return (
-    <div className={styles.container}>
+    <div className="flex flex-col gap-[1.6rem] px-0 py-[2.4rem]">
       {/* Filter tabs */}
       {userType === "Vehicle" ? (
         <>
-          <div className={styles.tabRow}>
+          <div className="flex gap-0 [border-bottom:1px_solid_rgba(34,7,11,0.12)]">
             <button
               type="button"
-              className={`${styles.tabBtn} ${filter === "this-week" ? styles.tabBtnActive : ""}`}
+              className={`${styles.tabBtn} ${filter === "this-week" ? styles.tabBtnActive : styles.tabBtnInactive}`}
               onClick={() => setFilter("this-week")}
             >
               This week
             </button>
             <button
               type="button"
-              className={`${styles.tabBtn} ${filter === "next-week" ? styles.tabBtnActive : ""}`}
+              className={`${styles.tabBtn} ${filter === "next-week" ? styles.tabBtnActive : styles.tabBtnInactive}`}
               onClick={() => setFilter("next-week")}
             >
               Next week
             </button>
           </div>
-          <span className={styles.weekLabel}>{weekLabel}</span>
+          <span className="mt-[2.4rem] mb-[1.6rem] font-heading text-[2.4rem] leading-[3.2rem] text-grey-text-strong">
+            {weekLabel}
+          </span>
         </>
       ) : (
-        <div className={styles.filterRow}>
+        <div className="flex gap-8">
           <button
             type="button"
             className={`${styles.filterBtn} ${filter === "all" ? styles.filterBtnActive : styles.filterBtnOutline}`}
@@ -223,7 +198,11 @@ export function ProfileRidesTab({
         </div>
       )}
 
-      {loading && <p className={styles.stateMsg}>Loading…</p>}
+      {loading && (
+        <p className="px-0 py-8 font-paragraph text-[1.4rem] text-(--color-grey-text-weak,#6b7280)">
+          Loading…
+        </p>
+      )}
       {error && <p className={styles.errorMsg}>{error}</p>}
       {!error && refreshError && (
         <p className={styles.errorMsg} role="status">
@@ -232,10 +211,10 @@ export function ProfileRidesTab({
       )}
 
       {!loading && !error && (
-        <div className={styles.tableWrapper}>
-          <table className={styles.table}>
+        <div className="w-full overflow-hidden rounded-[0.8rem] [border:1px_solid_var(--color-grey-stroke-weak,#e5e7eb)]">
+          <table className="w-full table-auto border-collapse font-paragraph text-[1.4rem]">
             <thead>
-              <tr className={styles.headerRow}>
+              <tr className="bg-brand-surface [border-bottom:1px_solid_rgba(34,7,11,0.1)]">
                 {userType === "Vehicle" ? (
                   <th className={styles.th}>Student</th>
                 ) : userType === "Driver" ? (
@@ -257,7 +236,10 @@ export function ProfileRidesTab({
             <tbody>
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className={styles.emptyCell}>
+                  <td
+                    colSpan={6}
+                    className="px-8 py-[3.2rem] text-center text-[1.4rem] text-(--color-grey-text-weak,#6b7280)"
+                  >
                     No rides found.
                   </td>
                 </tr>
@@ -280,7 +262,10 @@ export function ProfileRidesTab({
                     ? `${fmtTime(route.estimatedDropoffTime, getTotalDelayMinutes(route))} @ ${route.dropoff.name}`
                     : `— @ ${route.dropoff.name}`;
                   return (
-                    <tr key={route.id} className={styles.row}>
+                    <tr
+                      key={route.id}
+                      className="[border-bottom:1px_solid_rgba(34,7,11,0.05)] last:[border-bottom:none] hover:bg-solid-bg-sunken"
+                    >
                       <td className={styles.td}>{col1}</td>
                       <td className={styles.td}>{col2}</td>
                       <td className={styles.td}>
@@ -290,11 +275,7 @@ export function ProfileRidesTab({
                       <td className={styles.td}>{dropoff}</td>
                       <td className={styles.td}>
                         <span
-                          className={styles.statusChip}
-                          style={statusChipStyle(
-                            route.status,
-                            isRouteDelayed(route),
-                          )}
+                          className={`inline-block rounded-[2.4rem] px-[1.2rem] py-[0.4rem] text-[1.2rem] font-normal whitespace-nowrap ${statusChipClass(route.status, isRouteDelayed(route))}`}
                         >
                           {routeDisplayLabel(route)}
                         </span>
@@ -310,3 +291,24 @@ export function ProfileRidesTab({
     </div>
   );
 }
+
+const styles = {
+  filterBtn:
+    "min-w-[5.4rem] cursor-pointer rounded-[0.8rem] border-none px-[1.6rem] py-[0.8rem] font-paragraph text-[1.8rem] leading-[2.4rem] [transition:background_0.15s,color_0.15s]",
+  filterBtnActive: "bg-[#416ebc] text-white font-semibold",
+  filterBtnOutline:
+    "bg-status-grey text-grey-text-strong font-normal hover:bg-[#e0dede]",
+  errorMsg:
+    "text-[1.4rem] font-paragraph text-(--color-status-red-text,#991b1b) py-8 px-0",
+  th: `profileRides-th relative p-[1.6rem] text-left font-paragraph text-[1.6rem] font-bold whitespace-nowrap
+        text-grey-text-strong [&+.profileRides-th::before]:absolute [&+.profileRides-th::before]:top-1/2
+        [&+.profileRides-th::before]:left-0 [&+.profileRides-th::before]:h-[2.2rem]
+        [&+.profileRides-th::before]:w-px [&+.profileRides-th::before]:transform-[translateY(-50%)]
+        [&+.profileRides-th::before]:bg-[rgba(34,7,11,0.15)] [&+.profileRides-th::before]:[content:'']`,
+  td: "p-[1.6rem] text-[rgba(34,7,11,0.7)] text-[1.4rem] whitespace-nowrap",
+  tabBtn:
+    "-mb-px cursor-pointer border-b-2 px-8 pt-[0.8rem] pb-4 font-paragraph text-[1.6rem] transition-colors",
+  tabBtnInactive:
+    "border-transparent text-grey-stroke-strong hover:text-grey-text-strong",
+  tabBtnActive: "text-grey-text-strong border-grey-text-strong font-semibold",
+};

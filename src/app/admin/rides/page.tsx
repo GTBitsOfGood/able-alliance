@@ -9,10 +9,10 @@ import { EDITABLE_RIDE_STATUSES } from "@/utils/route-status";
 
 import React, { useMemo, useState } from "react";
 
-import AdminRidesTable, {
-  type ColumnHeader,
-  type TableRow,
-} from "@/components/AdminRidesTable/AdminRidesTable";
+import EnhancedTable, {
+  type TableColumn,
+  type TableDataRow,
+} from "@/components/Table/EnhancedTable";
 import RideFilter from "@/components/admin/RideFilter";
 import ConfirmActionModal from "@/components/ConfirmActionModal/ConfirmActionModal";
 import CancelScopeOptions, {
@@ -26,10 +26,9 @@ import AssignRideModal from "@/components/admin/AssignRideModal";
 import RideStatusChip from "@/components/admin/RideStatusChip";
 import { useAdminRides } from "@/hooks/useAdminRides";
 import type { RouteEntry } from "@/types/admin";
-import styles from "@/components/admin/ridesTable.module.css";
 
 // Final Sprint 3 column order; space is shared by content length.
-const COLUMNS: ColumnHeader[] = [
+const COLUMNS: TableColumn[] = [
   { content: "Status", width: "13%" },
   { content: "Student", width: "14%" },
   { content: "Student Email", width: "18%" },
@@ -67,9 +66,9 @@ function timeAt(
   const time = formatEstTime(withDelay(original, delayMinutes));
   if (!delayMinutes) return place ? `${time} @ ${place}` : time;
   return (
-    <span className={styles.timeCell}>
-      <span className={styles.delayedTime}>{time}</span>{" "}
-      <span className={styles.originalTime}>
+    <span className="[font-size:inherit] leading-[inherit] [&_:where(p,ul,li,span)]:[font-size:inherit] [&_:where(p,ul,li,span)]:leading-[inherit]">
+      <span className="text-status-red-text">{time}</span>{" "}
+      <span className="text-grey-text-weak line-through">
         <span className="sr-only">Originally </span>
         {formatEstTime(original)}
       </span>
@@ -188,7 +187,7 @@ export default function AdminRidesPage() {
     }
   };
 
-  const rows: TableRow[] = visibleRoutes.map((route) => {
+  const rows: TableDataRow[] = visibleRoutes.map((route) => {
     const canCancel = CANCELLABLE_STATUSES.has(route.status);
     const delayMinutes = getTotalDelayMinutes(route);
     const pickupAt = withDelay(
@@ -274,23 +273,33 @@ export default function AdminRidesPage() {
   });
 
   return (
-    <div className="py-[var(--layout-content-pad-y)] px-[var(--layout-admin-pad-x)] relative flex flex-col flex-1 min-w-0 w-full lg:pt-[6.4rem] lg:pl-[5.6rem] lg:pr-[2.6rem]">
-      <h1 className="text-display mb-[2.4rem]">Rides</h1>
+    <div className="relative flex w-full min-w-0 flex-1 flex-col px-(--layout-admin-pad-x) py-(--layout-content-pad-y) lg:pt-[6.4rem] lg:pr-[2.6rem] lg:pl-[5.6rem]">
+      <h1 className="mb-[2.4rem] font-heading text-mobile-display desktop:text-desktop-display">
+        Rides
+      </h1>
       {loading ? (
-        <p className={styles.notice}>Loading…</p>
+        <p className="text-(length:--text-desktop-paragraph-2) text-grey-text-weak">
+          Loading…
+        </p>
       ) : error ? (
-        <p className={styles.warning} role="status">
+        <p
+          className="mb-[1.6rem] text-(length:--text-mobile-paragraph-2) text-status-amber-text"
+          role="status"
+        >
           {error}
         </p>
       ) : (
         <>
           {refreshError && (
-            <p className={styles.warning} role="status">
+            <p
+              className="mb-[1.6rem] text-(length:--text-mobile-paragraph-2) text-status-amber-text"
+              role="status"
+            >
               {refreshError}
             </p>
           )}
 
-          <AdminRidesTable
+          <EnhancedTable
             columnControls
             columnHeaders={COLUMNS}
             rows={rows}
@@ -300,7 +309,11 @@ export default function AdminRidesPage() {
               <button
                 type="button"
                 className={
-                  actionCount ? styles.attentionButton : styles.attentionEmpty
+                  actionCount
+                    ? `cursor-pointer border-0 bg-transparent px-[1.2rem] py-[0.8rem] font-paragraph text-[1.6rem] font-semibold
+                        whitespace-nowrap text-status-red-text focus-visible:[outline:2px_solid_var(--color-brand-stroke-strong)]
+                        focus-visible:outline-offset-2 aria-pressed:rounded-[999rem] aria-pressed:bg-status-red-fill`
+                    : "border-0 bg-transparent px-[1.2rem] py-[0.8rem] font-paragraph text-[1.6rem] font-semibold whitespace-nowrap text-grey-text-weak"
                 }
                 aria-pressed={attentionOnly}
                 disabled={!actionCount && !attentionOnly}
@@ -381,7 +394,10 @@ export default function AdminRidesPage() {
                 {pendingCancel?.seriesId &&
                   " This is a recurring ride. Choose which rides to cancel."}
                 {cancelError && (
-                  <span className={styles.modalError} role="alert">
+                  <span
+                    className="mt-[1.2rem] block text-status-red-text"
+                    role="alert"
+                  >
                     {cancelError}
                   </span>
                 )}

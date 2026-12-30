@@ -3,10 +3,10 @@
 import type { AuditEntry, AuditResponse } from "@/types/audit";
 
 import { useEffect, useRef, useState } from "react";
-import AdminRidesTable, {
-  type ColumnHeader,
-  type TableRow,
-} from "@/components/AdminRidesTable/AdminRidesTable";
+import EnhancedTable, {
+  type TableColumn,
+  type TableDataRow,
+} from "@/components/Table/EnhancedTable";
 import RideFilter from "@/components/admin/RideFilter";
 import AuditHistoryModal from "@/components/admin/AuditHistoryModal";
 import {
@@ -15,9 +15,8 @@ import {
   fieldLabel,
   summaryValue,
 } from "@/components/admin/auditLog";
-import styles from "./auditLog.module.css";
 
-const COLUMNS: ColumnHeader[] = [
+const COLUMNS: TableColumn[] = [
   { content: "Time", width: "18%" },
   { content: "Actor", width: "18%" },
   { content: "Action", width: "12%" },
@@ -64,11 +63,12 @@ export default function AuditLogPage() {
     };
   }, [actions, entityTypes, page]);
 
-  const rows: TableRow[] = (data?.entries ?? []).map((entry) => ({
+  const rows: TableDataRow[] = (data?.entries ?? []).map((entry) => ({
     key: entry.id,
     styleProps: {
       tabIndex: 0,
-      className: styles.clickableRow,
+      className:
+        "cursor-pointer focus-visible:[outline:2px_solid_var(--color-brand-stroke-strong)] focus-visible:-outline-offset-2",
       "aria-label": `View change history for ${entry.entityType} ${entry.entityId}`,
       "aria-haspopup": "dialog",
       onClick: (event) => {
@@ -105,7 +105,9 @@ export default function AuditLogPage() {
         content: (
           <div>
             <div className="font-semibold">{entry.entityType}</div>
-            <code className="text-small">{entry.entityId}</code>
+            <code className="font-paragraph text-mobile-small desktop:text-desktop-small">
+              {entry.entityId}
+            </code>
           </div>
         ),
         value: entry.entityType,
@@ -114,20 +116,20 @@ export default function AuditLogPage() {
         value: Object.keys(entry.changes).length,
         wrap: true,
         content: (
-          <div className={styles.changes}>
-            <ul className={styles.summaryList}>
+          <div className="py-[0.8rem] [font-size:inherit] leading-[inherit] [&_:where(p,ul,li,span)]:[font-size:inherit] [&_:where(p,ul,li,span)]:leading-[inherit]">
+            <ul className="flex flex-col gap-[0.4rem]">
               {Object.entries(entry.changes).map(([field, change]) => (
-                <li key={field} className={styles.summaryItem}>
-                  <span className={styles.summaryField}>
+                <li key={field} className="wrap-anywhere whitespace-pre-wrap">
+                  <span className="font-semibold text-grey-text-strong">
                     {fieldLabel(field)}:
                   </span>{" "}
                   <span>
                     {summaryValue(field, change.before, entry.entityType)}
                   </span>{" "}
-                  <span className={styles.arrow} aria-label="changed to">
+                  <span className="text-grey-text-weak" aria-label="changed to">
                     →
                   </span>{" "}
-                  <span className={styles.summaryAfter}>
+                  <span className="font-semibold text-grey-text-strong">
                     {summaryValue(field, change.after, entry.entityType)}
                   </span>
                 </li>
@@ -153,8 +155,10 @@ export default function AuditLogPage() {
   }
 
   return (
-    <div className="flex min-h-full min-w-0 flex-1 flex-col gap-6 px-[var(--layout-admin-pad-x)] py-[var(--layout-content-pad-y)] lg:pt-[6.4rem] lg:pl-[5.6rem] lg:pr-[2.6rem]">
-      <h1 className="text-display">Audit Log</h1>
+    <div className="flex min-h-full min-w-0 flex-1 flex-col gap-6 px-(--layout-admin-pad-x) py-(--layout-content-pad-y) lg:pt-[6.4rem] lg:pr-[2.6rem] lg:pl-[5.6rem]">
+      <h1 className="font-heading text-mobile-display desktop:text-desktop-display">
+        Audit Log
+      </h1>
       {selectedEntry && (
         <AuditHistoryModal
           key={selectedEntry.id}
@@ -167,7 +171,7 @@ export default function AuditLogPage() {
         />
       )}
 
-      <AdminRidesTable
+      <EnhancedTable
         columnHeaders={COLUMNS}
         rows={loading || error ? [] : rows}
         searchPlaceholder="Search for an audit entry..."
@@ -201,15 +205,18 @@ export default function AuditLogPage() {
         }
       />
       {error && (
-        <p className="text-paragraph-1 text-red-700" role="alert">
+        <p
+          className="font-paragraph text-mobile-paragraph-1 text-red-700 desktop:text-desktop-paragraph-1"
+          role="alert"
+        >
           {error}
         </p>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-3 text-paragraph-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 font-paragraph text-mobile-paragraph-2 desktop:text-desktop-paragraph-2">
         <span>{data?.total ?? 0} total entries</span>
         <div className="flex items-center gap-3">
           <button
-            className="rounded border border-[var(--color-grey-stroke-weak)] px-3 py-2 disabled:opacity-50"
+            className="rounded border border-grey-stroke-weak px-3 py-2 disabled:opacity-50"
             disabled={loading || page <= 1}
             onClick={() => {
               setLoading(true);
@@ -223,7 +230,7 @@ export default function AuditLogPage() {
             Page {page} of {Math.max(1, data?.pageCount ?? 1)}
           </span>
           <button
-            className="rounded border border-[var(--color-grey-stroke-weak)] px-3 py-2 disabled:opacity-50"
+            className="rounded border border-grey-stroke-weak px-3 py-2 disabled:opacity-50"
             disabled={loading || !data || page >= data.pageCount}
             onClick={() => {
               setLoading(true);

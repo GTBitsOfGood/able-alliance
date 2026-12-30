@@ -1,5 +1,3 @@
-import styles from "./styles.module.css";
-
 export default function ReviewValue({
   label,
   original,
@@ -18,7 +16,15 @@ export default function ReviewValue({
   return (
     <>
       <span
-        className={`${compact ? (time ? styles.compactTime : styles.compact) : time ? styles.time : ""} ${changed ? styles.changed : ""}`}
+        className={`${
+          compact
+            ? time
+              ? "font-heading text-desktop-heading-4 font-bold"
+              : "text-mobile-paragraph-2"
+            : time
+              ? "whitespace-nowrap [font:700_3.2rem/4rem_var(--font-heading)] tablet-down:text-[2.4rem] tablet-down:leading-[3.2rem]"
+              : ""
+        } ${changed ? "font-bold text-status-blue-text" : ""}`}
       >
         <span className="sr-only">
           {changed ? "Proposed" : "Current"} {label}:{" "}
@@ -26,7 +32,7 @@ export default function ReviewValue({
         {proposed}
       </span>
       {changed && (
-        <del className={styles.original}>
+        <del className="text-grey-text-weak line-through decoration-1">
           <span className="sr-only">Original {label}: </span>
           {original}
         </del>

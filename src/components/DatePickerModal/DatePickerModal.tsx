@@ -17,7 +17,6 @@ import {
 import { Popover } from "radix-ui";
 
 import BogIcon from "@/components/BogIcon/BogIcon";
-import styles from "./DatePickerModal.module.css";
 
 export type DatePickerMode = "week" | "date" | "month" | "year";
 
@@ -135,7 +134,9 @@ export default function DatePickerModal({
 
   return (
     <Popover.Content
-      className={styles.calendar}
+      className="z-30 max-h-(--radix-popover-content-available-height) w-[32.7rem] max-w-[calc(100vw-3.2rem)] overflow-y-auto
+        rounded-[1.6rem] border border-grey-stroke-weak bg-solid-bg-base px-[1.2rem] py-[3.2rem] font-paragraph
+        text-grey-text-strong shadow-popover"
       side={side}
       align={align}
       sideOffset={8}
@@ -151,9 +152,9 @@ export default function DatePickerModal({
     >
       {(mode === "week" || mode === "date") && (
         <>
-          <div className={styles.calendarHeader}>
+          <div className={header}>
             <button
-              className={styles.calendarArrow}
+              className={calendarArrow}
               type="button"
               aria-label="Previous month"
               disabled={
@@ -165,11 +166,14 @@ export default function DatePickerModal({
             >
               <BogIcon name="chevron-left" size={24} />
             </button>
-            <strong className={styles.calendarMonth} aria-live="polite">
+            <strong
+              className="text-desktop-paragraph-1 font-bold"
+              aria-live="polite"
+            >
               {format(visibleDate, "MMMM yyyy")}
             </strong>
             <button
-              className={styles.calendarArrow}
+              className={calendarArrow}
               type="button"
               aria-label="Next month"
               disabled={
@@ -183,13 +187,17 @@ export default function DatePickerModal({
             </button>
           </div>
           <table
-            className={styles.calendarGrid}
+            className="w-full table-fixed border-separate border-spacing-x-0 border-spacing-y-[0.4rem] text-center text-desktop-small font-semibold"
             aria-label={format(visibleDate, "MMMM yyyy")}
           >
             <thead>
               <tr>
                 {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((day) => (
-                  <th key={day} scope="col">
+                  <th
+                    key={day}
+                    scope="col"
+                    className="h-[3.2rem] font-semibold text-grey-text-weak"
+                  >
                     {day}
                   </th>
                 ))}
@@ -212,6 +220,9 @@ export default function DatePickerModal({
                           weekday >= 1 &&
                           weekday <= 5
                         : isSameDay(date, selectedDate);
+                    const endpoint =
+                      selected &&
+                      (mode === "date" || weekday === 1 || weekday === 5);
                     const boundedDate = mode === "week" ? monday : date;
                     const disabled =
                       !isSameMonth(date, visibleDate) ||
@@ -224,7 +235,7 @@ export default function DatePickerModal({
                         aria-selected={selected}
                         className={
                           selected && mode === "week"
-                            ? styles.selectedWeekDay
+                            ? "bg-brand-surface nth-2:rounded-l-full nth-6:rounded-r-full"
                             : undefined
                         }
                       >
@@ -237,12 +248,11 @@ export default function DatePickerModal({
                           onKeyDown={(event) => moveFocus(event, date)}
                           disabled={disabled}
                           aria-label={format(date, "EEEE, MMMM d, yyyy")}
-                          className={
-                            selected &&
-                            (mode === "date" || weekday === 1 || weekday === 5)
-                              ? styles.weekEndpoint
-                              : undefined
-                          }
+                          className={`${focusStyle ?? ""} mx-auto block size-[3.2rem] cursor-pointer rounded-full disabled:cursor-default disabled:text-grey-off-state ${
+                            endpoint
+                              ? "bg-brand-accent text-solid-bg-base enabled:hover:bg-brand-text"
+                              : "enabled:hover:bg-brand-fill"
+                          }`}
                           onClick={() =>
                             choose(mode === "week" ? monday : date)
                           }
@@ -261,25 +271,29 @@ export default function DatePickerModal({
 
       {mode === "month" && (
         <>
-          <div className={styles.header}>
+          <div className={header}>
             <button
               type="button"
               aria-label="Previous year"
+              className={periodArrow}
               onClick={() => setVisibleDate(addYears(visibleDate, -1))}
             >
               <BogIcon name="chevron-left" size={20} />
             </button>
-            <strong aria-live="polite">{year}</strong>
+            <strong className="text-desktop-heading-4" aria-live="polite">
+              {year}
+            </strong>
             <button
               type="button"
               aria-label="Next year"
+              className={periodArrow}
               disabled={maxDate !== undefined && year >= maxDate.getFullYear()}
               onClick={() => setVisibleDate(addYears(visibleDate, 1))}
             >
               <BogIcon name="chevron-right" size={20} />
             </button>
           </div>
-          <div className={styles.periodGrid} aria-label={`${year} months`}>
+          <div className={periodGrid} aria-label={`${year} months`}>
             {Array.from(
               { length: 12 },
               (_, index) => new Date(year, index, 1),
@@ -289,14 +303,14 @@ export default function DatePickerModal({
                 maxDate !== undefined && key > format(maxDate, "yyyy-MM");
               const selected = key === format(selectedDate, "yyyy-MM");
               return disabled ? (
-                <span key={key} aria-disabled="true">
+                <span key={key} aria-disabled="true" className={disabledPeriod}>
                   {format(date, "MMM")}
                 </span>
               ) : (
                 <button
                   key={key}
                   type="button"
-                  className={selected ? styles.selectedDate : undefined}
+                  className={periodButton(selected)}
                   onClick={() => choose(date)}
                 >
                   {format(date, "MMM")}
@@ -309,20 +323,22 @@ export default function DatePickerModal({
 
       {mode === "year" && (
         <>
-          <div className={styles.header}>
+          <div className={header}>
             <button
               type="button"
               aria-label="Previous decade"
+              className={periodArrow}
               onClick={() => setVisibleDate(addYears(visibleDate, -10))}
             >
               <BogIcon name="chevron-left" size={20} />
             </button>
-            <strong aria-live="polite">
+            <strong className="text-desktop-heading-4" aria-live="polite">
               {decadeStart}–{decadeStart + 9}
             </strong>
             <button
               type="button"
               aria-label="Next decade"
+              className={periodArrow}
               disabled={
                 maxDate !== undefined &&
                 decadeStart + 10 > maxDate.getFullYear()
@@ -333,7 +349,7 @@ export default function DatePickerModal({
             </button>
           </div>
           <div
-            className={styles.periodGrid}
+            className={periodGrid}
             aria-label={`${decadeStart} through ${decadeStart + 9}`}
           >
             {Array.from({ length: 10 }, (_, index) => decadeStart + index).map(
@@ -342,14 +358,18 @@ export default function DatePickerModal({
                   maxDate !== undefined && targetYear > maxDate.getFullYear();
                 const selected = targetYear === selectedDate.getFullYear();
                 return disabled ? (
-                  <span key={targetYear} aria-disabled="true">
+                  <span
+                    key={targetYear}
+                    aria-disabled="true"
+                    className={disabledPeriod}
+                  >
                     {targetYear}
                   </span>
                 ) : (
                   <button
                     key={targetYear}
                     type="button"
-                    className={selected ? styles.selectedDate : undefined}
+                    className={periodButton(selected)}
                     onClick={() => choose(new Date(targetYear, 0, 1))}
                   >
                     {targetYear}
@@ -362,10 +382,11 @@ export default function DatePickerModal({
       )}
 
       {shortcuts.length > 0 && (
-        <div className={styles.calendarShortcuts}>
+        <div className="mt-[1.6rem] flex gap-[1.6rem]">
           {shortcuts.map(({ label, date }) => (
             <button
               key={label}
+              className={`${focusStyle ?? ""} flex-1 cursor-pointer rounded-[0.4rem] p-[0.8rem] font-paragraph text-desktop-paragraph-2 font-semibold text-brand-text hover:bg-brand-fill disabled:cursor-default disabled:text-grey-off-state`}
               type="button"
               disabled={
                 isAfterMax(date) ||
@@ -383,4 +404,19 @@ export default function DatePickerModal({
       )}
     </Popover.Content>
   );
+}
+
+const focusStyle =
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-text";
+const header = "mb-[0.8rem] flex items-center justify-between gap-[0.8rem]";
+const periodArrow = `${focusStyle ?? ""} flex size-[3.2rem] cursor-pointer items-center justify-center text-brand-text`;
+const calendarArrow = `${periodArrow ?? ""} enabled:hover:bg-brand-fill disabled:cursor-default disabled:opacity-15`;
+
+const periodGrid = "grid grid-cols-3 gap-[0.4rem]";
+const periodCell =
+  "flex min-h-[4.8rem] items-center justify-center rounded-[0.4rem] text-desktop-paragraph-1";
+const disabledPeriod = `${periodCell ?? ""} cursor-default text-grey-off-state`;
+
+function periodButton(selected: boolean) {
+  return `${periodCell ?? ""} ${focusStyle ?? ""} cursor-pointer ${selected ? "bg-brand-accent text-solid-bg-base" : "hover:bg-brand-fill"}`;
 }

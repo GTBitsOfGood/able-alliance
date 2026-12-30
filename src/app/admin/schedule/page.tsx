@@ -13,8 +13,6 @@ import ScheduleApplyBar from "@/components/admin/ScheduleApplyBar";
 import { formatMinutes } from "@/utils/rideTiming";
 import { useAdminSchedule } from "@/hooks/useAdminSchedule";
 
-import styles from "@/components/admin/schedule.module.css";
-
 export default function SchedulePage() {
   const schedule = useAdminSchedule();
   const tableRefs = useRef(new Map<string, HTMLTableRowElement>());
@@ -26,7 +24,7 @@ export default function SchedulePage() {
   }
 
   return (
-    <div className={styles.page}>
+    <div className="flex min-w-0 flex-1 flex-col gap-[2.8rem] px-(--layout-admin-pad-x) pt-(--layout-content-pad-y) font-paragraph text-mobile-paragraph-2 text-grey-text-strong max-tablet:gap-8 [&_:is(button,input,select,a):focus-visible]:[outline:0.2rem_solid_var(--color-brand-text)] [&_:is(button,input,select,a):focus-visible]:outline-offset-2 [&_button:disabled]:cursor-not-allowed [&_button:disabled]:opacity-50">
       <ScheduleDateNavigation
         date={schedule.date}
         routes={schedule.routes}
@@ -52,17 +50,20 @@ export default function SchedulePage() {
         onRefresh={() => void schedule.load(schedule.date)}
       />
       {schedule.loading && (
-        <div className={styles.empty} role="status">
+        <div
+          className="rounded-[0.4rem] border border-grey-stroke-weak px-8 py-16 text-center text-grey-text-weak"
+          role="status"
+        >
           {schedule.generating
             ? "Generating proposed assignments…"
             : "Loading daily schedule…"}
         </div>
       )}
       {!schedule.loading && !schedule.plan && (
-        <div className={styles.empty}>
+        <div className="rounded-[0.4rem] border border-grey-stroke-weak px-8 py-16 text-center text-grey-text-weak">
           <p>Unable to load this day’s schedule.</p>
           <button
-            className={styles.btnSecondary}
+            className="cursor-pointer rounded-[0.4rem] border border-brand-stroke-strong bg-solid-bg-base px-[1.6rem] py-[0.9rem] font-paragraph text-desktop-paragraph-2 font-semibold whitespace-nowrap text-brand-text enabled:hover:bg-brand-fill disabled:cursor-not-allowed disabled:opacity-50"
             onClick={() => void schedule.load(schedule.date)}
           >
             Try again

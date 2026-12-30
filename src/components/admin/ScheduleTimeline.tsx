@@ -18,7 +18,6 @@ import type { AutoSchedulePlan, ScheduleRide } from "@/types/autoSchedule";
 
 import { legendGroups, rideTiles } from "./scheduleTiles";
 import ScheduleRideBlock from "./ScheduleRideBlock";
-import styles from "./schedule.module.css";
 
 const HOUR_WIDTH_REM = 26;
 
@@ -88,29 +87,40 @@ export default function ScheduleTimeline({
   }
 
   return (
-    <section className={styles.section} aria-label="Driver schedule">
-      <div className={styles.sectionHeader}>
-        <h3>{generated ? "Proposed Schedule" : "Daily Schedule"}</h3>
+    <section
+      className="flex min-w-0 flex-col gap-[1.2rem] last:pb-[3.2rem]"
+      aria-label="Driver schedule"
+    >
+      <div className="@container sticky top-0 z-6 flex flex-wrap items-center justify-between gap-[1.6rem] gap-y-[1.2rem] bg-solid-bg-base py-[0.8rem]">
+        <h3 className="font-heading text-desktop-heading-4 font-bold">
+          {generated ? "Proposed Schedule" : "Daily Schedule"}
+        </h3>
         <div
-          className={styles.legend}
+          className="flex flex-wrap items-center gap-x-[1.8rem] gap-y-4 font-paragraph font-medium text-grey-text-strong
+            @max-[82rem]:flex-col @max-[82rem]:items-start @max-[50rem]:grid @max-[50rem]:w-full @max-[50rem]:grid-cols-[auto_1fr]"
           role="group"
           aria-label="Schedule legend"
         >
           {legendGroups.map((group) => (
-            <ul key={group.label} aria-label={group.label}>
+            <ul
+              className="flex flex-wrap items-center gap-x-[1.4rem] gap-y-[0.8rem] text-desktop-small @max-[50rem]:grid
+                @min-[82rem]:not-first:border-l @min-[82rem]:not-first:border-grey-off-state @min-[82rem]:not-first:pl-[1.8rem]"
+              key={group.label}
+              aria-label={group.label}
+            >
               {group.tiles.map(({ label, style }) => (
-                <li key={label}>
-                  <i className={style} aria-hidden />
+                <li className={legendItem} key={label}>
+                  <i className={`${swatch} ${style}`} aria-hidden />
                   {label}
                 </li>
               ))}
               {group.tiles.includes(rideTiles.change) && (
-                <li>
-                  <span className={styles.outlinePair} aria-hidden>
+                <li className={legendItem}>
+                  <span className="flex gap-[0.3rem]" aria-hidden>
                     {group.tiles.map((tile) => (
                       <i
                         key={tile.label}
-                        className={`${tile.style} ${styles.requestedSlot}`}
+                        className={`${swatch} ${tile.style} border-2! bg-transparent!`}
                       />
                     ))}
                   </span>
@@ -125,7 +135,11 @@ export default function ScheduleTimeline({
         Drag along a row to change the pickup time. Proposed assignments can
         also move between drivers.
       </span>
-      <p className={styles.dragStatus} role="status" aria-live="polite">
+      <p
+        className="m-0 min-h-(--text-mobile-paragraph-2--line-height) text-mobile-paragraph-2 text-brand-text"
+        role="status"
+        aria-live="polite"
+      >
         {validating
           ? "Checking shifts, travel time, ride conflicts, and vehicle requirements…"
           : candidate
@@ -135,21 +149,25 @@ export default function ScheduleTimeline({
               : ""}
       </p>
       {!drivers.length && !hasUnassigned ? (
-        <p className={styles.empty}>No rides or driver shifts on this day.</p>
+        <p className="rounded-[0.4rem] border border-grey-stroke-weak px-8 py-16 text-center text-grey-text-weak">
+          No rides or driver shifts on this day.
+        </p>
       ) : (
         <div
-          className={styles.timelineScroll}
+          className="max-h-224 max-w-full overflow-auto rounded-[0.8rem] border border-grey-stroke-weak"
           tabIndex={0}
           role="region"
           aria-label="Scrollable driver timeline"
         >
           <div
-            className={styles.timeline}
             {...drag.gridEvents}
             style={{ minWidth: `${18 + (duration / 60) * HOUR_WIDTH_REM}rem` }}
           >
-            <div className={styles.timelineRow}>
-              <div className={styles.axisDriver}>
+            <div className="grid grid-cols-[18rem_1fr] first:sticky first:top-0 first:z-4">
+              <div
+                className="sticky left-0 z-5 flex h-[3.6rem] flex-col justify-center border-r border-r-grey-stroke-weak bg-brand-surface
+                  px-[1.2rem] py-4 text-desktop-small whitespace-nowrap"
+              >
                 {source ? (
                   <>
                     <b>Trip window</b>
@@ -162,15 +180,19 @@ export default function ScheduleTimeline({
                   "Driver"
                 )}
               </div>
-              <div className={styles.axis}>
+              <div className="relative h-[3.6rem] overflow-hidden bg-brand-surface text-desktop-small">
                 {hours.map((h) => (
-                  <span key={h} style={{ left: `${pct(h)}%` }}>
+                  <span
+                    className="absolute inset-y-0 border-l border-grey-stroke-weak p-4 text-desktop-small font-semibold whitespace-nowrap text-grey-text-weak"
+                    key={h}
+                    style={{ left: `${pct(h)}%` }}
+                  >
                     {formatMinutes(h)}
                   </span>
                 ))}
                 {source && (
                   <div
-                    className={styles.windowBand}
+                    className="pointer-events-none absolute inset-y-0 border-x-2 border-b-4 bg-brand-stroke-weak text-brand-text"
                     style={spanStyle(
                       source.tripWindowStart,
                       source.tripWindowEnd,
@@ -179,7 +201,7 @@ export default function ScheduleTimeline({
                 )}
                 {candidate && (
                   <div
-                    className={`${styles.pickupMarker} ${candidate.valid ? "" : styles.invalidTime}`}
+                    className={`pointer-events-none absolute inset-y-0 flex items-center border-0 bg-brand-text px-[0.6rem] whitespace-nowrap text-solid-bg-base ${!candidate.valid ? "bg-status-red-text!" : ""}`}
                     style={{ left: `${pct(candidate.start)}%` }}
                   >
                     {formatMinutes(candidate.start)}
@@ -197,6 +219,8 @@ export default function ScheduleTimeline({
                 ? [{ id: "unassigned", name: "Unassigned", shifts: [] }]
                 : []),
             ].map((driver) => {
+              const isDropTarget =
+                drag.target?.driverId === driver.id && !candidate;
               const rides = rideRows.filter((r) =>
                 driver.id === "unassigned"
                   ? r.kind === "unassigned"
@@ -239,11 +263,15 @@ export default function ScheduleTimeline({
                   role="group"
                   aria-label={`Schedule for ${driver.name}`}
                   data-driver-id={driver.id}
-                  className={`${styles.timelineRow} ${drag.target?.driverId === driver.id && !candidate ? styles.dropTarget : ""}`}
+                  className="grid grid-cols-[18rem_1fr] first:sticky first:top-0 first:z-4"
                 >
-                  <div className={styles.driver}>
-                    <strong>{driver.name}</strong>
-                    <small>
+                  <div
+                    className={`sticky left-0 z-3 flex flex-col justify-center gap-[0.2rem] border-r border-b border-grey-stroke-weak px-[1.2rem] py-4 ${isDropTarget ? "bg-brand-surface" : "bg-solid-bg-base"}`}
+                  >
+                    <strong className="text-mobile-paragraph-2 font-semibold">
+                      {driver.name}
+                    </strong>
+                    <small className="text-desktop-small text-grey-text-weak">
                       {driver.shifts.length
                         ? driver.shifts
                             .map((s) => formatMinuteRange(s.start, s.end))
@@ -255,7 +283,11 @@ export default function ScheduleTimeline({
                   </div>
                   <div
                     data-ride-track
-                    className={`${styles.track} ${driver.id === "unassigned" ? styles.unassignedTrack : ""}`}
+                    className={`relative overflow-hidden border-b border-grey-stroke-weak ${
+                      driver.id === "unassigned"
+                        ? "bg-solid-bg-base"
+                        : "bg-[#f2f4f8]"
+                    } ${isDropTarget ? "after:pointer-events-none after:absolute after:inset-0 after:z-3 after:border-2 after:border-dashed after:border-brand-text after:bg-brand-fill" : ""}`}
                     style={{
                       height: `${Math.max(1, lanes.length) * 7.2}rem`,
                     }}
@@ -263,7 +295,7 @@ export default function ScheduleTimeline({
                     {driver.shifts.map((shift) => (
                       <div
                         key={shift.start}
-                        className={styles.shift}
+                        className="absolute inset-y-0 bg-solid-bg-base"
                         style={{
                           left: `${pct(shift.start)}%`,
                           width: `${pct(shift.end) - pct(shift.start)}%`,
@@ -274,7 +306,7 @@ export default function ScheduleTimeline({
                       <i
                         key={hour}
                         aria-hidden
-                        className={styles.hourLine}
+                        className="pointer-events-none absolute inset-y-0 border-l border-l-grey-stroke-weak"
                         style={{ left: `${pct(hour)}%` }}
                       />
                     ))}
@@ -283,7 +315,7 @@ export default function ScheduleTimeline({
                       !candidate && (
                         <div
                           aria-hidden
-                          className={styles.timeGhost}
+                          className="pointer-events-none absolute z-3 grid h-[6.4rem] place-items-center overflow-hidden rounded-[0.4rem] bg-brand-surface p-[0.4rem] text-desktop-small font-semibold whitespace-nowrap text-brand-text [border:0.2rem_solid_currentColor]"
                           style={{
                             ...spanStyle(source.start, source.end),
                             top: "0.4rem",
@@ -293,7 +325,14 @@ export default function ScheduleTimeline({
                         </div>
                       )}
                     {blocks.map(({ ride, position, preview }) => (
-                      <div key={ride.id} className={styles.ridePair}>
+                      <div
+                        key={ride.id}
+                        className="contents
+                          [&:has([data-schedule-ride]:is(:hover,_:focus-visible,[data-state='open']))_[data-schedule-ride]:not(:hover,_:focus-visible,[data-state='open'])]:border-status-blue-text
+                          [&:has([data-schedule-ride]:is(:hover,_:focus-visible,[data-state='open']))_[data-schedule-ride]:not(:hover,_:focus-visible,[data-state='open'])]:bg-brand-surface
+                          [&:has([data-schedule-ride]:is(:hover,_:focus-visible,[data-state='open']))_[data-schedule-ride]:not(:hover,_:focus-visible,[data-state='open'])]:text-brand-text
+                          [&:has([data-schedule-ride]:is(:hover,_:focus-visible,[data-state='open']))_[data-schedule-ride]:not(:hover,_:focus-visible,[data-state='open'])]:shadow-[inset_0_0_0_0.2rem_var(--color-status-blue-text)]"
+                      >
                         <ScheduleRideBlock
                           ride={ride}
                           {...position}
@@ -310,7 +349,7 @@ export default function ScheduleTimeline({
                         {candidate?.ride.id === ride.id && (
                           <div
                             aria-hidden
-                            className={`${styles.timeGhost} ${candidate.valid ? "" : styles.invalidTime}`}
+                            className={`pointer-events-none absolute z-3 grid h-[6.4rem] place-items-center overflow-hidden rounded-[0.4rem] bg-brand-surface p-[0.4rem] text-desktop-small font-semibold whitespace-nowrap text-brand-text [border:0.2rem_solid_currentColor] ${!candidate.valid ? "bg-solid-bg-base! text-status-red-text!" : ""}`}
                             style={{
                               ...spanStyle(candidate.start, candidate.end),
                               top: `${position.lane * 7.2 + 0.4}rem`,
@@ -359,7 +398,7 @@ export default function ScheduleTimeline({
               <BogButton
                 variant="secondary"
                 size="large"
-                className={styles.forceEdit}
+                className="border-[currentColor] text-status-red-text"
                 onClick={() => setConfirmForce(true)}
               >
                 Force edit
@@ -377,8 +416,8 @@ export default function ScheduleTimeline({
             drag.dismiss();
           }}
         >
-          <div className={styles.requestTimes}>
-            <div>
+          <div className="grid grid-cols-2 gap-[1.6rem]">
+            <div className="flex flex-col gap-[0.4rem] wrap-anywhere">
               Pickup
               <ReviewValue
                 compact
@@ -389,7 +428,7 @@ export default function ScheduleTimeline({
               />
               {pending.ride.pickupName}
             </div>
-            <div>
+            <div className="flex flex-col gap-[0.4rem] text-right wrap-anywhere">
               Est. drop-off
               <ReviewValue
                 compact
@@ -415,3 +454,7 @@ export default function ScheduleTimeline({
     </section>
   );
 }
+
+const legendItem =
+  "flex items-center gap-[0.6rem] whitespace-nowrap text-desktop-small";
+const swatch = "h-[1.6rem] w-[1.8rem] flex-none rounded-[0.4rem]";

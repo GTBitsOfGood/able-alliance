@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
-import styles from "./styles.module.css";
 
 function makeSlots(step: number): { value: string; label: string }[] {
   const slots = [];
@@ -148,7 +147,7 @@ export function TimeInput({
   }, [highlighted, open]);
 
   return (
-    <div ref={wrapperRef} className={`${styles.wrapper} ${className ?? ""}`}>
+    <div ref={wrapperRef} className={`relative ${className ?? ""}`}>
       <input
         id={id}
         disabled={disabled}
@@ -157,20 +156,25 @@ export function TimeInput({
         autoComplete="off"
         placeholder={placeholder}
         value={open ? draft : selectedLabel}
-        className={`${styles.input} ${inputClassName ?? ""}`}
+        className={`box-border w-full ${inputClassName ?? ""}`}
         onFocus={handleFocus}
         onChange={handleChange}
         onBlur={handleBlur}
         onKeyDown={handleKeyDown}
       />
       {open && slots.length > 0 && (
-        <ul ref={listRef} className={styles.dropdown} role="listbox">
+        <ul
+          ref={listRef}
+          className="absolute top-[calc(100%+0.4rem)] left-0 z-200 m-0 max-h-80 min-w-full list-none overflow-y-auto rounded-lg
+            border border-grey-stroke-weak bg-solid-bg-base px-0 py-[0.4rem] shadow-[0_0.4rem_1.2rem_rgba(0,0,0,0.12)]"
+          role="listbox"
+        >
           {slots.map((slot, i) => (
             <li
               key={slot.value}
               role="option"
               aria-selected={i === highlighted}
-              className={`${styles.option} ${i === highlighted ? styles.optionHighlighted : ""}`}
+              className={`cursor-pointer px-[1.4rem] py-[0.8rem] font-paragraph text-2xl whitespace-nowrap text-grey-text-strong ${i === highlighted ? "bg-grey-fill-weak" : ""}`}
               onMouseDown={(e) => {
                 e.preventDefault(); // keep focus on input
                 commit(slot);

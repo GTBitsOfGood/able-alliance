@@ -16,7 +16,6 @@ import {
   reviewRideChange,
   type RideReviewAction,
 } from "@/utils/reviewRideChange";
-import styles from "./review.module.css";
 
 export default function RideReview({
   routeId,
@@ -111,40 +110,52 @@ export default function RideReview({
     : null;
 
   return (
-    <div className={`${styles.page} ${admin ? styles.admin : ""}`}>
-      <Link href={back} className={styles.back}>
+    <div
+      className={`my-0 flex flex-col px-0 pb-[7.4rem] text-grey-text-strong [font:1.8rem/2.4rem_var(--font-paragraph)]
+          tablet-down:mx-[2.4rem] tablet-down:min-h-[calc(100dvh-8rem)] tablet-down:w-auto tablet-down:py-[3.2rem]
+          ${admin ? "mr-48 ml-[5.8rem] min-h-dvh pt-[9.6rem]" : "mx-auto min-h-[calc(100dvh-8.8rem)] w-[calc(100%-4.8rem)] max-w-[107.4rem] pt-[5.4rem]"}`}
+    >
+      <Link
+        href={back}
+        className="inline-flex items-center gap-[0.4rem] self-start no-underline"
+      >
         <BogIcon name="arrow-left" size={20} />
         Back to rides
       </Link>
-      <h1 className={styles.title}>Review Edit Request</h1>
+      <h1 className="m-[0.8rem_0_3.1rem] [font:700_4rem/4.8rem_var(--font-heading)] tablet-down:text-[3.2rem] tablet-down:leading-16">
+        Review Edit Request
+      </h1>
       {loading && <p role="status">Loading…</p>}
       {error && (
-        <p role="alert" className={styles.error}>
+        <p role="alert" className="text-status-red-text">
           {error}
         </p>
       )}
       {route && (
         <>
           {route.seriesId && (
-            <p className={styles.scopeNotice}>
+            <p className="m-[0_0_2.4rem] rounded-[0.4rem] bg-status-blue-fill px-[1.6rem] py-[1.2rem] text-[1.6rem] text-status-blue-text">
               This request applies only to this ride. Other rides in the
               recurring schedule will stay unchanged.
             </p>
           )}
           {change && (
-            <p className={styles.legend}>
+            <p className="m-[-1.5rem_0_2.4rem] text-[1.6rem] leading-[2.4rem] text-grey-text-weak">
               New values are highlighted. Original values are crossed out.
             </p>
           )}
-          <article className={styles.card} aria-label="Ride change details">
-            <h2 className={styles.date}>
+          <article
+            className="rounded-[0.8rem] border border-grey-stroke-weak px-[3.2rem] py-[2.4rem] tablet-down:px-[1.6rem] tablet-down:py-[2.4rem]"
+            aria-label="Ride change details"
+          >
+            <h2 className="m-[0_0_1.2rem] [font:700_2rem/2.8rem_var(--font-heading)]">
               {pickup && isEstToday(pickup) ? "Today, " : ""}
               {pickup &&
                 formatEstDate(pickup, { month: "long", day: "numeric" })}
             </h2>
-            <div className={styles.stops}>
+            <div className="flex items-start tablet-down:text-[1.4rem] tablet-down:leading-8">
               <div className={styles.stop}>
-                <span className={styles.label}>Pickup</span>
+                <span className="text-grey-text-weak">Pickup</span>
                 <ReviewValue
                   label="pickup time"
                   original={time(route.scheduledPickupTime)}
@@ -159,9 +170,12 @@ export default function RideReview({
                   proposed={change?.pickup.name ?? route.pickup.name}
                 />
               </div>
-              <div className={styles.divider} aria-hidden />
-              <div className={`${styles.stop} ${styles.dropoff}`}>
-                <span className={styles.label}>Dropoff</span>
+              <div
+                className="mt-[4.8rem] h-px min-w-4 flex-1 bg-grey-stroke-weak tablet-down:mt-16"
+                aria-hidden
+              />
+              <div className={`${styles.stop} text-right`}>
+                <span className="text-grey-text-weak">Dropoff</span>
                 <ReviewValue
                   label="dropoff time"
                   original={time(route.estimatedDropoffTime)}
@@ -182,7 +196,7 @@ export default function RideReview({
             {!!change &&
               (change.tripWindowStart !== route.tripWindowStart ||
                 change.tripWindowEnd !== route.tripWindowEnd) && (
-                <div className={styles.window}>
+                <div className="m-[1.6rem_0_0] flex flex-col gap-[0.4rem] text-[1.6rem] text-grey-text-weak">
                   <span>Trip window</span>
                   <ReviewValue
                     label="trip window"
@@ -196,12 +210,12 @@ export default function RideReview({
             <p role="status">This ride is no longer awaiting your review.</p>
           )}
           {awaitingReview && (
-            <footer className={styles.footer}>
-              <div className={styles.buttons}>
+            <footer className="mt-auto max-w-full self-end pt-[4.8rem] tablet-down:w-full">
+              <div className="flex flex-wrap justify-end gap-[1.6rem] [&_button]:font-bold">
                 <BogButton
                   variant="secondary"
                   size="large"
-                  className={styles.decline}
+                  className="border-status-red-text! text-status-red-text!"
                   disabled={!!busy}
                   onClick={() => void decide("decline")}
                 >
@@ -244,7 +258,7 @@ export default function RideReview({
                   {busy === "accept" ? "Accepting…" : "Accept"}
                 </BogButton>
               </div>
-              <p className={styles.notice}>
+              <p className="m-[1.6rem_0_0] flex items-center gap-[0.8rem] text-[1.6rem] leading-8 text-grey-text-weak [&_svg]:shrink-0">
                 <BogIcon name="info" size={28} weight="fill" />
                 {admin
                   ? "Decline & Cancel will cancel the student’s ride. Keeping the original time or proposing a new time leaves the ride active."
@@ -257,3 +271,7 @@ export default function RideReview({
     </div>
   );
 }
+
+const styles = {
+  stop: "flex flex-col gap-[0.8rem] min-w-0 tablet-down:max-w-[47%]",
+};

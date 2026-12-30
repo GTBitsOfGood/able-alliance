@@ -1,5 +1,5 @@
 import React, { ReactElement, Dispatch, SetStateAction, useState } from "react";
-import styles from "./styles.module.css";
+
 import { Dialog } from "radix-ui";
 import BogButton from "@/components/BogButton/BogButton";
 import BogIcon from "@/components/BogIcon/BogIcon";
@@ -9,7 +9,7 @@ import { getSizeFromBreakpoint } from "@/utils/design-system/breakpoints/breakpo
 interface BogModalContentProps extends React.ComponentProps<
   typeof Dialog.Content
 > {
-  /** Additional class names to apply styles to the modal. These can be tailwind classes or custom CSS classes. */
+  /** Additional class names to apply styles to the modal. Use Tailwind utility classes. */
   className?: string;
   /** Additional CSS styles to apply to the modal. */
   style?: React.CSSProperties;
@@ -74,19 +74,18 @@ export default function BogModal({
   const responsiveSize =
     size === "responsive" ? getSizeFromBreakpoint(breakpoint) : size;
 
-  {
-    /* Global CSS classes 'text-heading-n' and 'text-paragraph-n' handle responsiveness between desktop and mobile */
-  }
   const headerSizeClass = `${
     responsiveSize === "small"
-      ? "text-heading-4"
+      ? "text-mobile-heading-4 font-heading desktop:text-desktop-heading-4"
       : responsiveSize === "medium"
-        ? "text-heading-3"
-        : "text-heading-2"
+        ? "text-mobile-heading-3 font-heading desktop:text-desktop-heading-3"
+        : "text-mobile-heading-2 font-heading desktop:text-desktop-heading-2"
   }`;
 
-  const descriptionClass = `${styles.description} ${
-    responsiveSize === "small" ? "text-paragraph-2" : "text-paragraph-1"
+  const descriptionClass = `text-grey-text-weak ${
+    responsiveSize === "small"
+      ? "text-mobile-paragraph-2 font-paragraph desktop:text-desktop-paragraph-2"
+      : "text-mobile-paragraph-1 font-paragraph desktop:text-desktop-paragraph-1"
   }`;
 
   const buttonSize: "small" | "medium" | "large" | "responsive" =
@@ -110,10 +109,13 @@ export default function BogModal({
     >
       <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className={styles.overlay} />
+        <Dialog.Overlay className="fixed inset-0 z-1000 bg-grey-fill-weak data-[state='closed']:animate-fade-out data-[state='open']:animate-fade-in" />
         <Dialog.Content
           {...contentProps}
-          className={`${styles.content} ${styles[responsiveSize]}`}
+          className={`fixed inset-[50%] z-1000 flex h-max max-w-[90vw] transform-[translate(-50%,-50%)] flex-col gap-[1.6rem]
+              rounded-[1.6rem] bg-white px-[2.4rem] py-16 text-grey-text-strong
+              shadow-[0_16px_25.1px_-2px_var(--color-grey-stroke-weak)] data-[state='closed']:animate-fade-out
+              data-[state='open']:animate-fade-in ${styles[responsiveSize] ?? ""} ${contentProps?.className ?? ""}`}
           onPointerDownOutside={(e) => {
             if (!modal) e.preventDefault();
           }}
@@ -121,27 +123,27 @@ export default function BogModal({
             if (!modal) e.preventDefault();
           }}
         >
-          <div className={styles.titleContainer}>
+          <div className="flex flex-row-reverse flex-wrap items-stretch justify-between gap-4">
             <Dialog.Close
-              className={`${headerSizeClass} ${styles.closeButton}`}
+              className={`${headerSizeClass} flex h-[1em] min-w-4 grow-0 cursor-pointer`}
             >
               {closeButton}
             </Dialog.Close>
             <Dialog.Title
-              className={`${headerSizeClass} ${styles.title}`}
+              className={`${headerSizeClass} flex grow text-grey-text-strong`}
               asChild
             >
               {title}
             </Dialog.Title>
           </div>
           {children !== undefined ? (
-            <div className={styles.description}>{children}</div>
+            <div className="text-grey-text-weak">{children}</div>
           ) : (
             <>
               <Dialog.Description className={descriptionClass} asChild>
                 {description}
               </Dialog.Description>
-              <div className={styles.buttonsContainer}>
+              <div className="flex flex-wrap gap-[1.6rem]">
                 <BogButton
                   variant="secondary"
                   size={buttonSize}
@@ -164,3 +166,9 @@ export default function BogModal({
     </Dialog.Root>
   );
 }
+
+const styles = {
+  small: "w-[32.2rem]",
+  medium: "w-158",
+  large: "w-200",
+};

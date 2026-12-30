@@ -28,11 +28,15 @@ import {
   SERVICE_END_TIME,
   SERVICE_START_TIME,
 } from "@/utils/consts";
-import styles from "./styles.module.css";
+
 import { getEarliestPickupTime, getTripWindowBounds } from "@/utils/rideTiming";
 
 import mapboxgl from "mapbox-gl";
-import { getDirectionsGeometry, getRouteLinePaint } from "@/utils/mapbox";
+import {
+  createRidePin,
+  getDirectionsGeometry,
+  getRouteLinePaint,
+} from "@/utils/mapbox";
 import "mapbox-gl/dist/mapbox-gl.css";
 
 import type { Location } from "@db/generated/browser";
@@ -347,44 +351,21 @@ export function RideForm({
       dotMarkerRefs.current.forEach((marker) => marker.remove());
       dotMarkerRefs.current = [];
 
-      const createCustomPin = (
-        labelText: string,
-        color: string,
-        extraStemPx = 0,
-      ): HTMLDivElement => {
-        const root = document.createElement("div");
-        root.className = styles.mapPinRoot;
-        root.style.setProperty("--pin-color", color);
-
-        const label = document.createElement("div");
-        label.textContent = labelText;
-        label.className = styles.mapPinLabel;
-
-        const stem = document.createElement("div");
-        stem.className = styles.mapPinStem;
-        if (extraStemPx > 0) {
-          stem.style.height = `calc(2.2rem + ${extraStemPx}px)`;
-        }
-
-        const dot = document.createElement("div");
-        dot.className = styles.mapPinDot;
-
-        root.appendChild(label);
-        root.appendChild(stem);
-        root.appendChild(dot);
-        return root;
-      };
-
       const createLocationDot = (name: string): HTMLDivElement => {
         const wrapper = document.createElement("div");
-        wrapper.className = styles.mapLocationDotWrapper;
+        wrapper.className =
+          "relative flex items-center justify-center cursor-pointer overflow-visible [&:hover_.new-mapDotTooltip]:opacity-100";
 
         const tooltip = document.createElement("div");
-        tooltip.className = styles.mapDotTooltip;
+        tooltip.className = `new-mapDotTooltip pointer-events-none absolute bottom-[calc(100%+0.5rem)] left-1/2 z-10
+            transform-[translateX(-50%)] rounded-[1.2rem] border border-grey-text-strong bg-brand-text px-[0.8rem]
+            py-[0.4rem] font-paragraph text-[1.1rem] font-semibold whitespace-nowrap text-solid-bg-base opacity-0
+            [transition:opacity_0.15s]`;
         tooltip.textContent = name;
 
         const dot = document.createElement("div");
-        dot.className = styles.mapLocationDot;
+        dot.className =
+          "size-6 rounded-full bg-map-location-fill border-2 border-grey-text-strong shadow-none";
 
         wrapper.appendChild(tooltip);
         wrapper.appendChild(dot);
@@ -482,7 +463,8 @@ export function RideForm({
 
         if (pickup && pickupLngLat) {
           const pickupMarker = new mapboxgl.Marker({
-            element: createCustomPin(
+            element: createRidePin(
+              "form",
               `Pickup: ${pickup.name}`,
               "var(--color-map-pickup)",
             ),
@@ -496,7 +478,8 @@ export function RideForm({
         if (dropoff && dropoffLngLat) {
           // Raise dropoff pin above pickup when they share the same location
           const dropoffMarker = new mapboxgl.Marker({
-            element: createCustomPin(
+            element: createRidePin(
+              "form",
               `Dropoff: ${dropoff.name}`,
               "var(--color-map-dropoff)",
               overlap ? 50 : 0,
@@ -851,7 +834,12 @@ export function RideForm({
   const days = [];
 
   for (let i = 0; i < firstDay; i++) {
-    days.push(<div key={`empty-${i}`} className={styles.dateEmpty} />);
+    days.push(
+      <div
+        key={`empty-${i}`}
+        className="size-[2.4rem] compact-form:size-[3.2rem] compact-form:text-[1.2rem] compact-form:leading-[1.6rem]"
+      />,
+    );
   }
 
   for (let day = 1; day <= daysInMonth; day++) {
@@ -869,7 +857,10 @@ export function RideForm({
       <button
         key={day}
         type="button"
-        className={`${styles.dateCell} ${isSelected ? styles.dateSelected : ""} ${isToday ? styles.dateToday : ""}`}
+        className={`flex size-[2.4rem] cursor-pointer items-center justify-center justify-self-center rounded-full border-none
+            bg-transparent text-center font-paragraph text-base leading-[1.4rem] font-semibold text-grey-text-strong
+            enabled:hover:bg-brand-fill disabled:cursor-not-allowed disabled:text-grey-text-weak disabled:opacity-50
+            compact-form:size-[3.2rem] compact-form:text-[1.2rem] compact-form:leading-[1.6rem] ${isSelected ? "bg-brand-text! font-bold! text-white! compact-form:bg-brand-accent!" : ""} ${isToday ? "font-bold! text-brand-text" : ""}`}
         onClick={() => selectDate(date)}
         disabled={!!editId || !isAvailable}
         title={
@@ -891,7 +882,12 @@ export function RideForm({
         <div
           ref={errorRef}
           tabIndex={-1}
-          className={styles.errorBanner}
+          className="sticky top-0 z-300 box-border flex max-h-[50dvh] w-full scroll-my-[1.6rem] items-center gap-[0.8rem]
+            overflow-y-auto border-b border-b-status-pink bg-[#fde8e8] px-8 py-[1.2rem] font-paragraph text-[1.6rem]
+            text-status-red-text compact-form:rounded-[0.4rem] compact-form:border-b-[#bb2020]
+            compact-form:bg-[#ffdddd] compact-form:px-[1.8rem]
+            compact-form:py-[1.4rem] compact-form:font-semibold
+            compact-form:text-[#bb2020]"
           role="alert"
         >
           <svg
@@ -899,7 +895,7 @@ export function RideForm({
             height="20"
             viewBox="0 0 20 20"
             fill="none"
-            className={styles.errorBannerIcon}
+            className="shrink-0"
           >
             <circle
               cx="10"
@@ -921,33 +917,44 @@ export function RideForm({
       <main className={styles.main}>
         <Link
           href={admin ? "/admin/rides" : "/rides"}
-          className={styles.backButton}
+          className="inline-flex items-center gap-[0.4rem] self-start p-0 font-paragraph text-[1.4rem] leading-8 font-normal text-grey-text-strong no-underline hover:text-brand-text"
         >
           ← Back to rides
         </Link>
 
-        <h1 className={styles.pageTitle}>
+        <h1 className="m-[0.2rem_0_1rem] font-heading text-[3.2rem] leading-16 text-grey-text-strong tablet-down:text-[3.2rem] tablet-down:leading-16">
           {editId ? "Edit Ride" : "Request Ride"}
         </h1>
 
         {editId && (
-          <p className={styles.editHint}>
+          <p className="m-0 text-grey-text-weak [font:1.6rem/2.4rem_var(--font-paragraph)]">
             Edits apply only to this ride. Ride date and recurrence cannot be
             changed here. To change either, cancel the affected rides and submit
             a new request.
           </p>
         )}
 
-        <div className={styles.rideDetailsSection}>
-          <form onSubmit={handleSubmit} className={styles.rideForm}>
-            <div className={styles.rideDetailsOutline}>
+        <div className="w-full">
+          <form onSubmit={handleSubmit} className="w-full">
+            <div
+              className="box-border grid w-full grid-cols-[minmax(0,30.9rem)_0.1rem_minmax(0,30.9rem)] items-start gap-x-29 border-0 p-0
+                compact-form:flex compact-form:flex-col compact-form:gap-16
+                compact-form:rounded-none compact-form:border-none compact-form:p-[2.4rem_0_3.2rem]
+                tablet-down:p-[2.4rem_0_2rem]"
+            >
               {/* Left Column */}
-              <div className={styles.leftColumn}>
+              <div className="flex min-w-0 flex-col gap-[3.2rem] compact-form:w-full compact-form:flex-none">
                 {/* Ride Date */}
-                <div className={`${styles.formGroup} ${styles.rideDateGroup}`}>
+                <div className="flex flex-col gap-[1.6rem]">
                   <h2 className={styles.formGroupTitle}>Ride Date</h2>
-                  <div className={styles.datePicker}>
-                    <div className={styles.calendarHeader}>
+                  <div
+                    className="box-border flex h-96 w-116 max-w-full flex-col items-center justify-center gap-[0.4rem] self-center
+                      rounded-[1.2rem] border border-grey-stroke-weak bg-solid-bg-base p-[2.4rem_2rem_1.8rem] shadow-none
+                      compact-form:aspect-auto compact-form:h-auto compact-form:w-full
+                      compact-form:max-w-152 compact-form:gap-[0.8rem]
+                      compact-form:px-[1.2rem] compact-form:py-[2.4rem]"
+                  >
+                    <div className="flex w-full flex-row items-center justify-between">
                       <button
                         type="button"
                         aria-label="Previous month"
@@ -968,11 +975,11 @@ export function RideForm({
                           />
                         </svg>
                       </button>
-                      <div className={styles.calendarMonth}>
-                        <span className={styles.monthName}>
+                      <div className="flex flex-row items-center gap-[0.4rem]">
+                        <span className="font-paragraph text-[1.4rem] leading-8 font-bold text-grey-text-strong compact-form:text-[1.8rem] compact-form:leading-[2.4rem]">
                           {monthNames[currentMonth.getMonth()]}
                         </span>
-                        <span className={styles.yearName}>
+                        <span className="font-paragraph text-[1.4rem] leading-8 font-bold text-grey-text-strong compact-form:text-[1.8rem] compact-form:leading-[2.4rem]">
                           {currentMonth.getFullYear()}
                         </span>
                       </div>
@@ -997,15 +1004,22 @@ export function RideForm({
                         </svg>
                       </button>
                     </div>
-                    <div className={styles.calendarGrid}>
-                      <div className={styles.weekDays}>
+                    <div className="flex w-full flex-col gap-[0.4rem]">
+                      <div className="flex w-full flex-row items-center justify-between">
                         {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((d) => (
-                          <div key={d} className={styles.weekDay}>
+                          <div
+                            key={d}
+                            className="flex size-[2.4rem] items-center justify-center text-center font-paragraph text-base leading-[1.4rem]
+                              font-semibold text-grey-text-weak compact-form:size-[3.2rem]
+                              compact-form:text-[1.2rem] compact-form:leading-[1.6rem]"
+                          >
                             {d}
                           </div>
                         ))}
                       </div>
-                      <div className={styles.datesGrid}>{days}</div>
+                      <div className="grid w-full grid-cols-[repeat(7,1fr)] gap-px">
+                        {days}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1017,7 +1031,12 @@ export function RideForm({
                     Enter the time that you would like to be picked up.
                   </p>
                   <div
-                    className={styles.timeCell}
+                    className="relative box-border flex h-[3.2rem] w-full flex-row items-center gap-[0.8rem] rounded-[0.2rem] border
+                      border-grey-stroke-weak bg-grey-fill-weaker px-[0.8rem] py-[0.6rem]
+                      compact-form:h-[4.4rem] compact-form:rounded-[0.4rem]
+                      compact-form:border compact-form:border-grey-stroke-weak
+                      compact-form:bg-solid-bg-sunken compact-form:px-[0.8rem]
+                      compact-form:py-[1.2rem]"
                     onFocusCapture={scrollFieldIntoView}
                   >
                     <TimeInput
@@ -1029,8 +1048,11 @@ export function RideForm({
                           : earliestPickupTime
                       }
                       max={admin ? tripWindowToTime : SERVICE_END_TIME}
-                      inputClassName={styles.timeInput}
-                      className={styles.timeInputWrapper}
+                      inputClassName="min-w-0 flex-1 cursor-pointer cursor-text border-none bg-transparent font-paragraph text-[1.2rem]
+                        leading-[1.6rem] font-normal text-grey-text-strong outline-none [&::-webkit-calendar-picker-indicator]:hidden
+                        [&::-webkit-calendar-picker-indicator]:[-webkit-appearance:none] compact-form:text-[1.6rem]
+                        compact-form:leading-8"
+                      className="static! min-w-0 flex-1"
                     />
                   </div>
                 </div>
@@ -1039,7 +1061,7 @@ export function RideForm({
                 <div className={styles.formGroup}>
                   <h2 className={styles.formGroupTitle}>Trip Window</h2>
                   <p
-                    className={`${styles.fieldDescription} ${tripWindowErrorField ? styles.fieldDescriptionError : ""}`}
+                    className={`${styles.fieldDescription} ${tripWindowErrorField ? "compact-form:text-status-red-text" : ""}`}
                   >
                     {admin ? (
                       "Pickup and drop-off must stay within the student's trip window."
@@ -1050,7 +1072,7 @@ export function RideForm({
                       </>
                     )}
                   </p>
-                  <div className={styles.tripWindowRow}>
+                  <div className="flex w-full items-center gap-4">
                     <div className={styles.tripWindowField}>
                       <label
                         className={styles.tripWindowLabel}
@@ -1070,7 +1092,7 @@ export function RideForm({
                           min={tripWindowBounds.from}
                           max={pickupTime}
                           inputClassName={styles.tripWindowInput}
-                          className={styles.tripWindowInputWrapper}
+                          className="static! w-full"
                         />
                         {tripWindowErrorField === "from" && (
                           <TripWindowErrorIcon
@@ -1098,7 +1120,7 @@ export function RideForm({
                           min={pickupTime}
                           max={tripWindowBounds.to}
                           inputClassName={styles.tripWindowInput}
-                          className={styles.tripWindowInputWrapper}
+                          className="static! w-full"
                         />
                         {tripWindowErrorField === "to" && (
                           <TripWindowErrorIcon
@@ -1108,12 +1130,12 @@ export function RideForm({
                       </div>
                     </div>
                   </div>
-                  <RideTimingNote className={styles.timingNote} />
+                  <RideTimingNote className="mt-[0.8rem]" />
                 </div>
 
                 {!editId && (
                   <div className={styles.formGroup}>
-                    <label className={styles.recurrenceToggle}>
+                    <label className="flex items-center justify-between gap-[1.6rem] [font:1.8rem/2.4rem_var(--font-paragraph)]">
                       <span>Recurring</span>
                       <BogSwitch
                         checked={isRecurring}
@@ -1143,18 +1165,26 @@ export function RideForm({
               </div>
 
               {/* Column Divider */}
-              <div className={styles.columnDivider} aria-hidden />
+              <div
+                className="h-full w-px self-stretch bg-grey-stroke-weak compact-form:hidden"
+                aria-hidden
+              />
 
               {/* Right Column */}
-              <div className={styles.rightColumn}>
+              <div className="flex min-w-0 flex-col compact-form:w-full compact-form:flex-none compact-form:gap-16">
                 {/* Map */}
-                <div className={`${styles.formGroup} ${styles.mapGroup}`}>
+                <div className="flex flex-col gap-[1.6rem] compact-form:order-1">
                   <h2 className={styles.formGroupTitle}>Ride Map</h2>
-                  <div ref={mapContainerRef} className={styles.mapImage} />
+                  <div
+                    ref={mapContainerRef}
+                    className="h-[27.9rem] w-full overflow-hidden rounded-none border border-grey-stroke-weak bg-cover bg-center bg-no-repeat compact-form:h-96 compact-form:rounded-[1.6rem]"
+                  />
                 </div>
 
                 {/* Pickup Location */}
-                <div className={styles.formGroup}>
+                <div
+                  className={`${styles.formGroup} mt-[3.2rem] compact-form:mt-0`}
+                >
                   <h2 className={styles.formGroupTitle}>Pickup Location</h2>
                   <p className={styles.fieldDescription}>
                     Type or locate on the map the{" "}
@@ -1167,17 +1197,17 @@ export function RideForm({
                       height="20"
                       viewBox="0 0 16 20"
                       fill="none"
-                      className={styles.locationIcon}
+                      className="h-8 w-[1.6rem] shrink-0 text-status-red-text"
                     >
                       <path
                         d="M8 0C3.58 0 0 3.58 0 8c0 5.25 8 12 8 12s8-6.75 8-12c0-4.42-3.58-8-8-8Z"
-                        className={styles.locationIconFill}
+                        className="fill-[currentColor]"
                       />
                       <circle
                         cx="8"
                         cy="8"
                         r="3"
-                        className={styles.locationIconCenter}
+                        className="fill-solid-bg-base"
                       />
                     </svg>
                     <SearchableSelect
@@ -1196,7 +1226,9 @@ export function RideForm({
                 </div>
 
                 {/* Dropoff Location */}
-                <div className={styles.formGroup}>
+                <div
+                  className={`${styles.formGroup} mt-[3.2rem] compact-form:mt-0`}
+                >
                   <h2 className={styles.formGroupTitle}>Dropoff Location</h2>
                   <p className={styles.fieldDescription}>
                     Type or locate on the map the{" "}
@@ -1209,17 +1241,17 @@ export function RideForm({
                       height="20"
                       viewBox="0 0 16 20"
                       fill="none"
-                      className={styles.locationIconGreen}
+                      className="h-8 w-[1.6rem] shrink-0 text-status-green-text"
                     >
                       <path
                         d="M8 0C3.58 0 0 3.58 0 8c0 5.25 8 12 8 12s8-6.75 8-12c0-4.42-3.58-8-8-8Z"
-                        className={styles.locationIconFill}
+                        className="fill-[currentColor]"
                       />
                       <circle
                         cx="8"
                         cy="8"
                         r="3"
-                        className={styles.locationIconCenter}
+                        className="fill-solid-bg-base"
                       />
                     </svg>
                     <SearchableSelect
@@ -1238,7 +1270,7 @@ export function RideForm({
                 </div>
 
                 {isMobileLayout ? (
-                  <div className={styles.submitSection}>
+                  <div className="flex w-full flex-col gap-[1.2rem] compact-form:order-2">
                     <p className={styles.rideCountText}>
                       You are {editId ? "editing" : "requesting"}{" "}
                       <strong>1</strong> ride(s).
@@ -1258,7 +1290,7 @@ export function RideForm({
                     </button>
                   </div>
                 ) : (
-                  <div className={styles.submitRow}>
+                  <div className="m-[5rem_0_0_-2.2rem] flex w-[calc(100%+2.2rem)] items-center justify-between gap-[1.6rem]">
                     {editId && (
                       <p className={styles.rideCountText}>
                         You are editing <strong>1</strong> ride(s).
@@ -1287,3 +1319,46 @@ export function RideForm({
     </div>
   );
 }
+
+const styles = {
+  container: "w-full bg-solid-bg-base min-h-[calc(100vh-8rem)]",
+  main: "mx-auto flex max-w-[76.4rem] flex-col p-[4rem_0_8rem] tablet-down:p-[2rem_1.6rem_4rem] compact-form:max-w-5xl compact-form:p-[2rem_1.6rem_4rem]",
+  formGroup: "flex flex-col gap-[0.4rem]",
+  formGroupTitle:
+    "m-0 font-heading text-[1.8rem] leading-[2.4rem] text-grey-text-strong compact-form:text-[2rem] compact-form:leading-[2.8rem]",
+  fieldDescription:
+    "m-0 font-paragraph text-[1.2rem] leading-[1.6rem] font-normal text-grey-text-weak compact-form:text-[1.6rem] compact-form:leading-8",
+  calendarNav:
+    "flex size-[2.4rem] cursor-pointer items-center justify-center border-none bg-transparent p-0 disabled:cursor-not-allowed disabled:opacity-30",
+  locationCell: `relative box-border flex h-[3.2rem] w-full flex-row items-center gap-[1.2rem] rounded-[0.4rem] border
+      border-grey-stroke-weak bg-solid-bg-sunken px-[0.8rem] py-[0.6rem]
+      compact-form:h-[4.4rem] compact-form:py-[1.2rem]`,
+  locationSelectWrapper: "flex-1 min-w-0 static!",
+  tripWindowCell: `relative box-border flex h-[3.2rem] min-w-0 items-center rounded-[0.2rem] border border-grey-stroke-weak
+      bg-grey-fill-weaker px-[0.8rem] py-[0.6rem] compact-form:h-[4.4rem]
+      compact-form:min-w-0 compact-form:rounded-[0.4rem] compact-form:border
+      compact-form:border-grey-stroke-weak compact-form:bg-solid-bg-sunken compact-form:px-[0.8rem]
+      compact-form:py-[1.2rem]`,
+  locationTextInput: `min-w-0 flex-1 cursor-text border-none bg-transparent font-paragraph text-[1.2rem] leading-[1.6rem]
+      font-normal text-grey-text-strong outline-none placeholder:text-[rgba(34,7,11,0.5)]
+      compact-form:text-[1.6rem] compact-form:leading-8`,
+  tripWindowField: "flex-1 flex flex-col items-stretch gap-[0.8rem] min-w-0",
+  tripWindowErrorIcon:
+    "hidden shrink-0 compact-form:inline-flex compact-form:text-grey-text-strong",
+  tripWindowLabel: `m-0 font-paragraph text-[1.2rem] leading-[1.6rem] font-normal text-grey-text-strong
+      compact-form:text-[1.6rem] compact-form:leading-8 compact-form:whitespace-nowrap
+      compact-form:text-grey-text-strong`,
+  tripWindowInput: `w-full min-w-0 border-none bg-transparent font-paragraph text-[1.2rem] leading-[1.6rem]
+      text-grey-text-strong outline-none [&::-webkit-calendar-picker-indicator]:hidden
+      [&::-webkit-calendar-picker-indicator]:[-webkit-appearance:none] compact-form:text-[1.6rem]
+      compact-form:leading-8`,
+  rideCountText:
+    "font-paragraph font-normal text-[1.6rem] leading-8 text-grey-text-weak text-right w-full m-0",
+  submitButton: `flex h-[3.4rem] w-[16rem] cursor-pointer items-center justify-center rounded-[0.4rem] border-none
+      bg-brand-text font-paragraph text-[1.4rem] leading-8 font-semibold text-white
+      [transition:background-color_0.2s]
+      enabled:hover:[background:color-mix(in_srgb,var(--color-brand-text)_85%,black)]
+      disabled:cursor-not-allowed disabled:opacity-60 compact-form:h-20 compact-form:w-full
+      compact-form:text-[1.8rem] compact-form:leading-[2.4rem]`,
+  tripWindowCellError: "compact-form:bg-[#ffdddd]",
+};

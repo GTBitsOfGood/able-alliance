@@ -12,10 +12,10 @@ import UpNextHeading from "./UpNextHeading";
 import Link from "next/link";
 import BogButton from "@/components/BogButton/BogButton";
 import BogIcon from "@/components/BogIcon/BogIcon";
-import studentStyles from "./student-rides.module.css";
+
 import { RideCard } from "./RideCard";
 import DriverRidesView from "./DriverRidesView";
-import styles from "./styles.module.css";
+
 import ConfirmActionModal from "@/components/ConfirmActionModal/ConfirmActionModal";
 import CancelScopeOptions, {
   type CancelScope,
@@ -100,13 +100,13 @@ export default function RidesPage() {
 
   const beginRequest = useLatestRequest();
 
+  const studentId =
+    session?.user?.activeType === "Student" ? session.user.userId : null;
   const fetchRides = useCallback(async () => {
-    if (!session?.user?.userId) return;
+    if (!studentId) return;
     const isLatest = beginRequest();
     try {
-      const routesRes = await fetch(
-        `/api/routes?student=${session.user.userId}`,
-      );
+      const routesRes = await fetch(`/api/routes?student=${studentId}`);
       if (!routesRes.ok) throw new Error("Failed to fetch routes");
       const routesData = await routesRes.json();
       if (!isLatest()) return;
@@ -118,7 +118,7 @@ export default function RidesPage() {
     } finally {
       if (isLatest()) setLoading(false);
     }
-  }, [session, beginRequest]);
+  }, [studentId, beginRequest]);
 
   useEffect(() => {
     if (!mounted) return;
@@ -129,7 +129,7 @@ export default function RidesPage() {
 
   // Drivers get their own subscription inside DriverRidesView.
   useRouteUpdates(() => {
-    if (mounted && session?.user?.activeType === "Student") void fetchRides();
+    if (mounted) void fetchRides();
   });
 
   const handleCancel = useCallback(
@@ -212,9 +212,9 @@ export default function RidesPage() {
 
   if (sessionStatus === "loading") {
     return (
-      <div className={styles.ridesPage}>
-        <main className={styles.main}>
-          <p className={styles.rideListLoading}>Loading…</p>
+      <div className="flex h-auto min-h-[calc(100dvh-8.8rem)] w-full">
+        <main className="mx-auto flex w-full max-w-[113.8rem] min-w-0 flex-1 scrollbar-none flex-col gap-8 overflow-visible bg-solid-bg-base px-[3.2rem] py-[5.4rem] tablet-down:left-0 tablet-down:max-w-none tablet-down:px-[1.6rem] tablet-down:py-[3.2rem] [&::-webkit-scrollbar]:hidden">
+          <p className="text-grey-text-weak">Loading…</p>
         </main>
       </div>
     );
@@ -222,7 +222,7 @@ export default function RidesPage() {
 
   if (session?.user?.activeType === "Driver") {
     return (
-      <div className={styles.ridesPage}>
+      <div className="flex h-auto min-h-[calc(100dvh-8.8rem)] w-full">
         <DriverRidesView userId={session.user.userId} />
       </div>
     );
@@ -247,16 +247,19 @@ export default function RidesPage() {
 
   function renderRideList(grouped: Record<string, Route[]>, keys: string[]) {
     return (
-      <div className={styles.rideList}>
+      <div className="flex w-full max-w-none min-w-0 flex-col gap-[3.2rem]">
         {keys.length === 0 && (
-          <p className={styles.rideListEmpty}>No rides yet.</p>
+          <p className="text-grey-text-weak">No rides yet.</p>
         )}
         {keys.map((dateKey) => (
-          <section key={dateKey} className={styles.dateGroup}>
-            <h3 className={studentStyles.dayHeading}>
+          <section
+            key={dateKey}
+            className="flex w-full min-w-0 flex-col gap-[1.2rem] tablet-down:gap-8"
+          >
+            <h3 className="m-0 text-grey-text-strong [font:400_2.4rem/3.2rem_var(--font-heading)] tablet-down:text-[1.8rem] tablet-down:leading-[2.4rem]">
               {formatDayGroupHeader(grouped[dateKey][0].scheduledPickupTime)}
             </h3>
-            <div className={styles.dateGroupCards}>
+            <div className="flex w-full min-w-0 flex-col gap-[2.4rem] tablet-down:gap-[2.4rem]">
               {grouped[dateKey].map(renderRideCard)}
             </div>
           </section>
@@ -266,15 +269,22 @@ export default function RidesPage() {
   }
 
   const requestRideButton = (
-    <div className={styles.requestRideButtonGroup}>
-      <Link href="/rides/new" className={studentStyles.requestLink}>
+    <div className="relative flex h-[4.8rem] w-[257px] flex-nowrap gap-0 tablet-down:w-full tablet-down:flex-row tablet-down:gap-0">
+      <Link
+        href="/rides/new"
+        className="flex min-w-0 flex-1 items-center justify-center gap-[0.8rem] rounded-[0.4rem_0_0_0.4rem] bg-brand-text
+          px-[1.2rem] py-0 whitespace-nowrap text-white no-underline [font:600_1.8rem/2.4rem_var(--font-paragraph)]
+          hover:bg-[#0f2452] focus-visible:[outline:2px_solid_var(--color-brand-text)] focus-visible:outline-offset-[3px]
+          [&_svg]:shrink-0"
+      >
         <BogIcon name="plus" size={20} color="currentColor" />
         Request new ride
       </Link>
       <DropdownMenu.Root>
         <DropdownMenu.Trigger asChild>
           <BogButton
-            className={styles.requestRideMenuButton}
+            className="flex! h-[4.8rem]! w-[5.2rem] cursor-pointer items-center justify-center rounded-[0_0.4rem_0.4rem_0]!
+                        bg-brand-text! text-[2.4rem]! leading-none! text-white [border-left:0.1rem_solid_rgba(255,255,255,0.65)]"
             aria-label="More ride request options"
           >
             <BogIcon name="chevron-down" size={20} color="currentColor" />
@@ -282,12 +292,18 @@ export default function RidesPage() {
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
           <DropdownMenu.Content
-            className={studentStyles.requestMenu}
+            className="z-20 max-w-[calc(100vw-3.2rem)] rounded-[0.4rem] border border-grey-stroke-weak bg-solid-bg-base p-[0.4rem]
+              shadow-[0_0.4rem_1.2rem_rgb(34_7_11/12%)]"
             align="end"
             sideOffset={4}
           >
             <DropdownMenu.Item asChild>
-              <Link href="/rides/new/batch">Request multiple rides</Link>
+              <Link
+                href="/rides/new/batch"
+                className="block p-[1.2rem] font-paragraph text-mobile-paragraph-1 text-grey-text-strong no-underline data-highlighted:bg-brand-fill data-highlighted:outline-none"
+              >
+                Request multiple rides
+              </Link>
             </DropdownMenu.Item>
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
@@ -296,7 +312,7 @@ export default function RidesPage() {
   );
 
   return (
-    <div className={styles.ridesPage}>
+    <div className="flex h-auto min-h-[calc(100dvh-8.8rem)] w-full">
       {delayTarget && (
         <DelayRideModal
           open
@@ -341,28 +357,36 @@ export default function RidesPage() {
           />
         )}
       </ConfirmActionModal>
-      <main className={`${styles.main} ${styles.studentMain}`}>
-        <div className={studentStyles.header}>
-          <h1 className={studentStyles.title}>Your Rides</h1>
+      <main className="mx-auto flex w-full max-w-[113.8rem] min-w-0 flex-1 scrollbar-none flex-col overflow-visible bg-solid-bg-base px-[3.2rem] pt-28 pb-[5.4rem] tablet-down:left-0 tablet-down:max-w-none tablet-down:px-[1.6rem] tablet-down:py-[3.2rem] [&::-webkit-scrollbar]:hidden">
+        <div className="mb-[2.8rem] flex items-center justify-between gap-8 tablet-down:mb-[1.2rem] tablet-down:flex-col tablet-down:items-stretch">
+          <h1 className="m-0 text-grey-text-strong [font:400_4rem/4.8rem_var(--font-heading-display)] tablet-down:text-[3.2rem] tablet-down:leading-16">
+            Your Rides
+          </h1>
           {requestRideButton}
         </div>
 
         {error && (
-          <p className={studentStyles.error} role="alert">
+          <p
+            className="text-status-red-text [font:400_1.6rem/2.4rem_var(--font-paragraph)]"
+            role="alert"
+          >
             {error}
           </p>
         )}
 
         {!loading && actionRequiredRoutes.length > 0 && (
           <section
-            className={studentStyles.attention}
+            className="mb-[3.2rem] flex min-w-0 flex-col gap-[1.2rem]"
             aria-labelledby="attention-heading"
           >
-            <h2 id="attention-heading" className={studentStyles.sectionTitle}>
+            <h2
+              id="attention-heading"
+              className="m-0 text-grey-text-strong [font:400_3.2rem/4rem_var(--font-heading-display)] tablet-down:text-[2.4rem] tablet-down:leading-[3.2rem]"
+            >
               {actionRequiredRoutes.length} action
               {actionRequiredRoutes.length === 1 ? "" : "s"} required
             </h2>
-            <p className={studentStyles.description}>
+            <p className="m-0 text-grey-text-weak [font:400_1.8rem/2.4rem_var(--font-paragraph)]">
               Review the proposed changes to your rides.
             </p>
             {renderRideList(actionRequiredByDate, actionRequiredDateKeys)}
@@ -370,7 +394,7 @@ export default function RidesPage() {
         )}
 
         <section
-          className={studentStyles.upNext}
+          className="mb-[5.6rem] flex min-w-0 flex-col gap-[1.2rem] tablet-down:mb-[2.4rem]"
           aria-labelledby="up-next-heading"
         >
           <UpNextHeading
@@ -379,18 +403,18 @@ export default function RidesPage() {
             delayMinutes={upNext ? getTotalDelayMinutes(upNext) : 0}
           />
           {loading ? (
-            <p className={styles.rideListLoading} role="status">
+            <p className="text-grey-text-weak" role="status">
               Loading…
             </p>
           ) : upNext ? (
             renderRideCard(upNext)
           ) : (
-            <p className={styles.rideListEmpty}>No upcoming rides.</p>
+            <p className="text-grey-text-weak">No upcoming rides.</p>
           )}
         </section>
 
         <section
-          className={studentStyles.upcoming}
+          className="flex min-w-0 flex-col gap-8"
           aria-label="Student ride schedule"
         >
           <DatePicker
@@ -401,7 +425,7 @@ export default function RidesPage() {
           />
           <div aria-busy={loading}>
             {loading ? (
-              <p className={styles.rideListLoading} role="status">
+              <p className="text-grey-text-weak" role="status">
                 Loading…
               </p>
             ) : (

@@ -1,0 +1,37 @@
+@font-face {
+  font-family: "Visby Light";
+  src:
+    url("/fonts/VisbyCF-Medium.woff2") format("woff2"),
+    url("/fonts/VisbyCF-Medium.woff") format("woff");
+  font-weight: normal;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Visby Bold";
+  src:
+    url("/fonts/VisbyCF-Bold.woff2") format("woff2"),
+    url("/fonts/VisbyCF-Bold.woff") format("woff");
+  font-weight: normal;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Visby Extra Bold";
+  src:
+    url("/fonts/visbyextrabold-webfont.woff2") format("woff2"),
+    url("/fonts/visbyextrabold-webfont.woff") format("woff");
+  font-weight: normal;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Open Sans Regular";
+  src:
+    url("/fonts/opensans-variable.woff2") format("woff2-variations"),
+    url("/fonts/opensans-variable.woff") format("woff-variations"),
+    url("/fonts/opensans-regular-webfont.woff2") format("woff2");
+  font-weight: 300 800;
+  font-style: normal;
+  font-display: swap;
+}

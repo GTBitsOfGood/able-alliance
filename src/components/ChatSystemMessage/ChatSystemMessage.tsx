@@ -1,5 +1,3 @@
-import styles from "./styles.module.css";
-
 export default function ChatSystemMessage({
   text,
   time,
@@ -8,8 +6,8 @@ export default function ChatSystemMessage({
   time: string;
 }) {
   return (
-    <div className={styles.systemMessage}>
-      <span className={styles.label}>System</span>
+    <div className="w-full self-center px-[1.6rem] py-[0.8rem] text-center font-paragraph text-mobile-paragraph-2 text-grey-text-weak [&_p]:mx-0 [&_p]:my-[0.2rem] [&_p]:wrap-anywhere [&_time]:text-desktop-small">
+      <span className="text-desktop-small font-semibold">System</span>
       <p>{text}</p>
       <time dateTime={time}>
         {new Date(time).toLocaleString("en-US", {

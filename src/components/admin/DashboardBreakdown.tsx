@@ -22,7 +22,6 @@ import DashboardChart from "./DashboardChart";
 import DashboardMetrics from "./DashboardMetrics";
 import DashboardReportState from "./DashboardReportState";
 import LocationsMap from "./LocationsMap";
-import styles from "./dashboard.module.css";
 
 const activityLabels = {
   students: { name: "Student", plural: "students", Icon: UsersIcon },
@@ -55,7 +54,7 @@ function breakdownContent(breakdown: Breakdown) {
         },
       ],
       series: ["Pickups", "Drop-offs"] as const,
-      seriesColors: ["--chart-ranking-primary", "--chart-ranking-secondary"],
+      seriesColors: ["--color-brand-text", "--color-brand-accent"],
       chart: rows.map(({ id, name, pickups, dropoffs }) => ({
         id,
         label: name,
@@ -91,7 +90,7 @@ function breakdownContent(breakdown: Breakdown) {
         : dashboardRideStatuses.map(({ label }) => label),
     seriesColors:
       breakdown.section === "vehicles"
-        ? ["--chart-ranking-primary"]
+        ? ["--color-brand-text"]
         : dashboardRideStatuses.map(({ color }) => color),
     chart: rows.map(({ id, name, total, statuses }) => ({
       id,
@@ -125,12 +124,12 @@ export default function DashboardBreakdown({
       {metrics && <DashboardMetrics metrics={metrics} compact />}
       {section === "locations" && (
         <div
-          className={styles.locationSettings}
+          className="flex flex-wrap items-center gap-[0.8rem_2.4rem] rounded-[0.6rem] border border-grey-stroke-weak bg-solid-bg-base p-[1.6rem] text-(length:--text-mobile-paragraph-2)"
           role="group"
           aria-label="Location settings"
         >
           <strong>Settings</strong>
-          <div className={styles.locationFilter}>
+          <div className="flex items-center gap-[0.8rem] text-(length:--text-mobile-paragraph-2)">
             <BogCheckbox
               id="hide-empty-locations"
               name="hide-empty-locations"
@@ -140,7 +139,7 @@ export default function DashboardBreakdown({
               }
               aria-label="Hide locations with no rides"
             />
-            <label htmlFor="hide-empty-locations">
+            <label className="cursor-pointer" htmlFor="hide-empty-locations">
               Hide locations with no rides
             </label>
           </div>
@@ -148,19 +147,29 @@ export default function DashboardBreakdown({
       )}
 
       {breakdown.rows.length > 0 ? (
-        <div className={styles.detailPanels}>
-          <section className={styles.panel} aria-labelledby="dashboard-ranking">
-            <div className={styles.breakdownHeader}>
-              <div className={styles.panelHeader}>
-                <h2 id="dashboard-ranking" className="text-heading-3">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-[1.6rem]">
+          <section
+            className="flex min-w-0 scroll-mt-(--layout-content-pad-y) flex-col gap-[1.6rem] rounded-[0.6rem] border border-grey-stroke-weak bg-solid-bg-base p-[2.4rem] max-tablet:p-[1.6rem]"
+            aria-labelledby="dashboard-ranking"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-[1.2rem_2.4rem]">
+              <div>
+                <h2
+                  id="dashboard-ranking"
+                  className="font-heading text-mobile-heading-3 desktop:text-desktop-heading-3"
+                >
                   {title}
                 </h2>
               </div>
               {series.length > 1 && (
-                <ul className={styles.rankingLegend} aria-label="Chart legend">
+                <ul
+                  className="m-[0.4rem_0_0] flex list-none flex-wrap gap-[0.8rem_1.6rem] p-0 text-(length:--text-mobile-paragraph-2)"
+                  aria-label="Chart legend"
+                >
                   {series.map((label, index) => (
                     <li
                       key={label}
+                      className="flex items-center gap-[0.6rem] before:size-4 before:rounded-[0.2rem] before:bg-(--swatch)"
                       style={
                         {
                           "--swatch": `var(${seriesColors[index]})`,
@@ -174,13 +183,13 @@ export default function DashboardBreakdown({
               )}
             </div>
             <div
-              className={styles.rankingViewport}
+              className="max-h-180 overflow-y-auto"
               role="region"
               aria-label={title}
               tabIndex={0}
             >
               {section === "locations" && locationRows.length === 0 ? (
-                <p className={styles.chartNote}>
+                <p className="m-0 text-(length:--text-mobile-paragraph-2) text-grey-text-weak">
                   No locations with rides in this period.
                 </p>
               ) : (
@@ -204,14 +213,19 @@ export default function DashboardBreakdown({
 
           {breakdown.section === "locations" && (
             <section
-              className={styles.panel}
+              className="flex min-w-0 scroll-mt-(--layout-content-pad-y) flex-col gap-[1.6rem] rounded-[0.6rem] border border-grey-stroke-weak bg-solid-bg-base p-[2.4rem] max-tablet:p-[1.6rem]"
               aria-labelledby="location-activity-map"
             >
-              <div className={styles.panelHeader}>
-                <h2 id="location-activity-map" className="text-heading-3">
+              <div>
+                <h2
+                  id="location-activity-map"
+                  className="font-heading text-mobile-heading-3 desktop:text-desktop-heading-3"
+                >
                   Location Activity
                 </h2>
-                <p>Dot size shows pickups and drop-offs.</p>
+                <p className="m-0 mt-[0.4rem] text-(length:--text-mobile-paragraph-2) text-grey-text-weak">
+                  Dot size shows pickups and drop-offs.
+                </p>
               </div>
               <LocationsMap
                 locations={locationRows.flatMap((location) =>
@@ -234,31 +248,47 @@ export default function DashboardBreakdown({
           )}
 
           {breakdown.section === "locations" && (
-            <section className={styles.panel} aria-labelledby="location-pairs">
-              <div className={styles.panelHeader}>
-                <h2 id="location-pairs" className="text-heading-3">
+            <section
+              className="flex min-w-0 scroll-mt-(--layout-content-pad-y) flex-col gap-[1.6rem] rounded-[0.6rem] border border-grey-stroke-weak bg-solid-bg-base p-[2.4rem] max-tablet:p-[1.6rem]"
+              aria-labelledby="location-pairs"
+            >
+              <div>
+                <h2
+                  id="location-pairs"
+                  className="font-heading text-mobile-heading-3 desktop:text-desktop-heading-3"
+                >
                   Most Common Trips
                 </h2>
               </div>
               {breakdown.pairs.length === 0 ? (
-                <p className={styles.chartNote}>No trips in this period.</p>
+                <p className="m-0 text-(length:--text-mobile-paragraph-2) text-grey-text-weak">
+                  No trips in this period.
+                </p>
               ) : (
-                <ol className={styles.tripPairs}>
+                <ol className="m-0 list-none p-0">
                   {breakdown.pairs
                     .slice(0, 5)
                     .map(({ id, pickup, dropoff, count }, index) => (
-                      <li key={id}>
-                        <span className={styles.tripRank} aria-hidden="true">
+                      <li
+                        key={id}
+                        className="flex items-center gap-[1.2rem] border-b border-grey-stroke-weak py-[1.2rem] last:border-0"
+                      >
+                        <span
+                          className="min-w-[2.4rem] text-(length:--text-mobile-paragraph-2) text-grey-text-weak tabular-nums"
+                          aria-hidden="true"
+                        >
                           {index + 1}
                         </span>
-                        <span className={styles.tripRoute}>
+                        <span className="flex min-w-0 flex-1 flex-wrap gap-[0.4rem_1.2rem] wrap-anywhere">
                           <span>{pickup}</span>
                           <span aria-label="to">→</span>
                           <span>{dropoff}</span>
                         </span>
-                        <strong>
+                        <strong className="shrink-0 text-brand-text tabular-nums">
                           {count.toLocaleString()}{" "}
-                          <span>{count === 1 ? "ride" : "rides"}</span>
+                          <span className="text-(length:--text-mobile-paragraph-2) font-normal text-grey-text-weak">
+                            {count === 1 ? "ride" : "rides"}
+                          </span>
                         </strong>
                       </li>
                     ))}
@@ -268,9 +298,11 @@ export default function DashboardBreakdown({
           )}
         </div>
       ) : (
-        <section className={`${styles.panel} ${styles.empty}`}>
-          <Icon size={28} aria-hidden="true" />
-          <h2 className="text-heading-3">No {plural} to show</h2>
+        <section className="grid justify-items-center gap-[0.8rem] rounded-[0.6rem] border border-grey-stroke-weak bg-solid-bg-base px-[1.6rem] py-16 text-center max-tablet:py-[1.6rem]">
+          <Icon size={28} className="text-brand-text" aria-hidden="true" />
+          <h2 className="font-heading text-mobile-heading-3 desktop:text-desktop-heading-3">
+            No {plural} to show
+          </h2>
         </section>
       )}
     </DashboardReportState>

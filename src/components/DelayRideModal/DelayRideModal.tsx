@@ -66,8 +66,9 @@ export default function DelayRideModal({
       ? enteredMinutes
       : null;
   const inputDisabled = confirming || remainingMinutes === 0;
-  const stepButtonClass =
-    "h-[4.8rem] w-[4.8rem] shrink-0 rounded-[0.4rem] border border-grey-stroke-weak bg-grey-fill-weak text-paragraph-1 text-grey-text-strong transition-colors enabled:cursor-pointer enabled:hover:border-brand-stroke-strong enabled:hover:bg-brand-fill enabled:hover:text-brand-text disabled:cursor-not-allowed disabled:opacity-45";
+  const stepButtonClass = `text-mobile-paragraph-1 font-paragraph desktop:text-desktop-paragraph-1 h-[4.8rem] shrink-0 rounded-[0.4rem] border border-grey-stroke-weak bg-grey-fill-weak
+      text-grey-text-strong transition-colors enabled:cursor-pointer enabled:hover:border-brand-stroke-strong
+      enabled:hover:bg-brand-fill enabled:hover:text-brand-text disabled:cursor-not-allowed disabled:opacity-45`;
 
   const adjustMinutes = (direction: number) => {
     const nextMinutes = (minutes ?? 0) + direction * increment;
@@ -98,7 +99,9 @@ export default function DelayRideModal({
               If you need longer,{" "}
               <button
                 type="button"
-                className="text-brand-text underline underline-offset-2 transition-colors enabled:cursor-pointer enabled:hover:text-status-red-text enabled:hover:decoration-2 disabled:cursor-not-allowed disabled:opacity-45"
+                className="text-brand-text underline underline-offset-2 transition-colors enabled:cursor-pointer
+                            enabled:hover:text-status-red-text enabled:hover:decoration-2 disabled:cursor-not-allowed
+                            disabled:opacity-45"
                 disabled={confirming}
                 onClick={onCancelRide}
               >
@@ -143,7 +146,10 @@ export default function DelayRideModal({
           disabled={inputDisabled}
           value={remainingMinutes === 0 ? "" : delayInput}
           onChange={(event) => setDelayInput(event.target.value)}
-          className="h-[4.8rem] w-[7.2rem] rounded-[0.4rem] border border-grey-stroke-weak bg-grey-fill-weak text-center text-paragraph-1 text-grey-text-strong outline-none focus:border-brand-stroke-strong disabled:cursor-not-allowed disabled:opacity-45 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+          className="h-[4.8rem] w-[7.2rem] [appearance:textfield] rounded-[0.4rem] border border-grey-stroke-weak bg-grey-fill-weak
+            text-center font-paragraph text-mobile-paragraph-1 text-grey-text-strong outline-none focus:border-brand-stroke-strong disabled:cursor-not-allowed
+            disabled:opacity-45 desktop:text-desktop-paragraph-1 [&::-webkit-inner-spin-button]:appearance-none
+            [&::-webkit-outer-spin-button]:appearance-none"
         />
         <button
           type="button"
@@ -156,9 +162,11 @@ export default function DelayRideModal({
         >
           +
         </button>
-        <span className="text-paragraph-1 text-grey-text-strong">minutes</span>
+        <span className="font-paragraph text-mobile-paragraph-1 text-grey-text-strong desktop:text-desktop-paragraph-1">
+          minutes
+        </span>
       </div>
-      <div className="text-paragraph-1 text-status-red-text">
+      <div className="font-paragraph text-mobile-paragraph-1 text-status-red-text desktop:text-desktop-paragraph-1">
         <p id="delay-ride-minutes-hint">
           {delayInput !== "" && minutes === null && remainingMinutes > 0
             ? `Enter ${increment}-minute increments up to ${remainingMinutes}.`

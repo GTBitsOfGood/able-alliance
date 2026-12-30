@@ -5,14 +5,11 @@ import { useSession } from "next-auth/react";
 import AdminChatView from "@/components/admin/AdminChatView";
 import BogButton from "@/components/BogButton/BogButton";
 import { useRouteUpdates } from "@/hooks/useRouteUpdates";
-import { useResponsive } from "@/utils/design-system/hooks/useResponsive";
 import { isRideChatOpen } from "@/utils/route-status";
 import type { AdminChatSummaryResponse } from "@/types/api";
 import ChatListSection, { chatParticipants } from "./ChatListSection";
-import styles from "./styles.module.css";
 
 export default function AdminChatsPage() {
-  const breakpoint = useResponsive();
   const { data: session, status: sessionStatus } = useSession();
   const [chats, setChats] = useState<AdminChatSummaryResponse[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -78,21 +75,27 @@ export default function AdminChatsPage() {
 
   if (sessionStatus !== "loading" && !isAuthorized)
     return (
-      <main className={styles.accessError}>
-        <h1 className="text-display m-0">Chats</h1>
+      <main className="px-(--layout-admin-pad-x) py-(--layout-content-pad-y)">
+        <h1 className="m-0 font-heading text-mobile-display desktop:text-desktop-display">
+          Chats
+        </h1>
         <p role="alert">You do not have access to chats.</p>
       </main>
     );
 
   return (
     <main
-      className={`${styles.page} ${selected ? styles.hasSelection : ""}`}
-      data-breakpoint={breakpoint}
+      className="grid h-dvh min-w-0 grid-cols-1 overflow-hidden bg-solid-bg-base text-grey-text-strong desktop:grid-cols-[minmax(32rem,571fr)_minmax(0,620fr)]"
       aria-label="Ride chats"
     >
-      <div className={styles.listPanel}>
+      <div
+        className={`flex min-w-0 flex-col gap-[5.4rem] overflow-y-auto px-8 py-[2.4rem] desktop:px-[clamp(2rem,4.1vw,5.9rem)] desktop:py-18 ${selected ? "max-desktop:hidden" : ""}`}
+      >
         {error && (
-          <div className={styles.error} role="alert">
+          <div
+            className="text-(length:--text-mobile-paragraph-2) text-status-red-text [&_p]:m-[0_0_1.2rem]"
+            role="alert"
+          >
             <p>{error}</p>
             <BogButton
               variant="secondary"
@@ -124,7 +127,10 @@ export default function AdminChatsPage() {
           loading={loading}
         />
       </div>
-      <div id="chat-conversation" className={styles.conversationPanel}>
+      <div
+        id="chat-conversation"
+        className={`min-h-0 min-w-0 desktop:border-l desktop:border-grey-stroke-weak ${!selected ? "max-desktop:hidden" : ""}`}
+      >
         {selected ? (
           <AdminChatView
             key={selected.id}
@@ -140,7 +146,7 @@ export default function AdminChatsPage() {
             }}
           />
         ) : (
-          <div className={styles.emptyConversation}>
+          <div className="flex h-full items-center justify-center p-[2.4rem] text-center text-(length:--text-desktop-paragraph-1) text-grey-stroke-strong">
             <p>Select a chat to view.</p>
           </div>
         )}

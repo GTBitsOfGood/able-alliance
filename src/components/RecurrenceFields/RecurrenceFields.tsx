@@ -2,7 +2,6 @@
 
 import BogButton from "@/components/BogButton/BogButton";
 import type { RecurrenceFrequency } from "@/schemas/rideSeries";
-import styles from "./styles.module.css";
 
 const DAYS = [
   { label: "M", name: "Monday", weekday: 1 },
@@ -31,11 +30,22 @@ export default function RecurrenceFields({
   onFrequencyChange: (frequency: RecurrenceFrequency) => void;
   compact?: boolean;
 }) {
+  const fieldClass =
+    "min-h-[4.4rem] w-full rounded-[0.4rem] border border-grey-stroke-weak bg-solid-bg-sunken px-[0.8rem] text-grey-text-weak";
+  const labelClass = "flex flex-col gap-[0.8rem] text-grey-text-strong";
+
   return (
-    <div className={`${styles.fields} ${compact ? styles.compact : ""}`}>
-      <label>
+    <div
+      className={`grid items-end pt-[1.2rem] font-paragraph text-mobile-paragraph-1 desktop:text-desktop-paragraph-2 ${
+        compact
+          ? "grid-cols-1 gap-8"
+          : "grid-cols-[31.4rem_39.8rem_10.7rem] gap-[3.2rem] compact-form:grid-cols-2"
+      }`}
+    >
+      <label className={labelClass}>
         Frequency
         <select
+          className={fieldClass}
           value={frequency}
           onChange={(event) =>
             onFrequencyChange(event.target.value as RecurrenceFrequency)
@@ -47,7 +57,7 @@ export default function RecurrenceFields({
         </select>
       </label>
       {frequency === "monthly" && minDate && (
-        <p className={styles.hint}>
+        <p className="order-1 col-span-full m-0 text-[1.4rem] leading-8 text-grey-text-weak">
           Repeats on the{" "}
           {
             ["first", "second", "third", "fourth", "fifth"][
@@ -61,18 +71,22 @@ export default function RecurrenceFields({
         </p>
       )}
 
-      <fieldset>
-        <legend>Repeats on</legend>
-        <div className={styles.dayButtons}>
+      <fieldset className={compact ? undefined : "compact-form:col-span-2"}>
+        <legend className="mb-[0.8rem] text-grey-text-strong">
+          Repeats on
+        </legend>
+        <div className="flex gap-[1.2rem] compact-form:flex-wrap">
           {DAYS.map(({ label, name, weekday }) => (
             <BogButton
               key={weekday}
               type="button"
               aria-label={name}
               aria-pressed={daysOfWeek.includes(weekday)}
-              className={
-                daysOfWeek.includes(weekday) ? styles.selectedDay : styles.day
-              }
+              className={`h-[4.4rem]! rounded-[0.4rem]! border p-0! text-mobile-paragraph-1! desktop:text-desktop-paragraph-2! ${compact ? "min-w-0 flex-1" : "w-28"} ${
+                daysOfWeek.includes(weekday)
+                  ? "border-brand-text bg-brand-text text-solid-bg-base"
+                  : "border-grey-stroke-weak bg-solid-bg-sunken! text-grey-text-weak!"
+              }`}
               onClick={() =>
                 onDaysChange(
                   daysOfWeek.includes(weekday)
@@ -87,9 +101,10 @@ export default function RecurrenceFields({
         </div>
       </fieldset>
 
-      <label>
+      <label className={labelClass}>
         Ends
         <input
+          className={fieldClass}
           type="date"
           value={endsOn}
           min={minDate}

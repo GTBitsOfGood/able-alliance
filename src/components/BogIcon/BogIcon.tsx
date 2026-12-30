@@ -1,6 +1,5 @@
 import React, { ElementType } from "react";
 import * as PhosphorIcons from "@phosphor-icons/react";
-import "./styles.module.css";
 
 export type IconName =
   | "arrow-fat-up"
@@ -66,7 +65,7 @@ interface BogIconProps extends React.ComponentProps<
   mirrored?: boolean;
   /** The alt text of the icon. */
   alt?: string;
-  /** Additional class names to apply styles to the icon. These can be tailwind classes or custom CSS classes. */
+  /** Additional class names to apply styles to the icon. Use Tailwind utility classes. */
   className?: string;
   /** Additional CSS styles to apply to the icon. */
   style?: React.CSSProperties;

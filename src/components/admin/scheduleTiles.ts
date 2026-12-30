@@ -1,11 +1,25 @@
-import styles from "./schedule.module.css";
-
 export const rideTiles = {
-  existing: { label: "Scheduled", style: styles.existing },
-  proposed: { label: "Proposed", style: styles.proposed },
-  requested: { label: "Requested", style: styles.requested },
-  change: { label: "Admin review", style: styles.change },
-  studentChange: { label: "Awaiting student", style: styles.studentChange },
+  existing: {
+    label: "Scheduled",
+    style: "bg-status-yellow border border-transparent",
+  },
+  proposed: {
+    label: "Proposed",
+    style:
+      "bg-brand-surface [border:0.1rem_dashed_var(--color-brand-stroke-strong)]",
+  },
+  requested: {
+    label: "Requested",
+    style: "bg-[#394e6a] text-white border border-[#314662]",
+  },
+  change: {
+    label: "Admin review",
+    style: "bg-[#ffd6dd] text-[#811b3b] border border-[#e56879]",
+  },
+  studentChange: {
+    label: "Awaiting student",
+    style: "bg-[#e5ddff] text-[#49347e] border border-[#a58ae6]",
+  },
 };
 
 export const legendGroups = [

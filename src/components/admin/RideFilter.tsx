@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { DropdownMenu } from "radix-ui";
 import BogIcon from "@/components/BogIcon/BogIcon";
-import styles from "./ridesTable.module.css";
 
 export default function RideFilter({
   label,
@@ -31,12 +30,17 @@ export default function RideFilter({
       <DropdownMenu.Trigger asChild>
         <button
           type="button"
-          className={styles.filterButton}
+          className="inline-flex min-h-[3.8rem] cursor-pointer items-center justify-center gap-[0.8rem] rounded-[0.4rem] border
+            border-grey-text-strong bg-solid-bg-base px-[1.2rem] py-[0.8rem] font-paragraph text-[1.6rem] leading-8
+            font-semibold text-grey-text-strong focus-visible:[outline:2px_solid_var(--color-brand-stroke-strong)]
+            focus-visible:outline-offset-2 data-[active='true']:border-transparent data-[active='true']:bg-[#dedbdb]"
           data-active={selected.length > 0}
           aria-label={`${label} filter${selected.length ? `, ${selected.length} selected` : ""}`}
         >
           {selected.length > 0 && (
-            <span className={styles.filterCount}>{selected.length}</span>
+            <span className="h-[1.8rem] min-w-[1.8rem] rounded-[999rem] bg-white px-[0.4rem] py-0 text-[1.2rem] leading-[1.8rem]">
+              {selected.length}
+            </span>
           )}
           {label}
           <BogIcon name="chevron-down" size={20} />
@@ -44,17 +48,21 @@ export default function RideFilter({
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
-          className={styles.filterMenu}
+          className="z-50 max-h-(--radix-dropdown-menu-content-available-height) max-w-[min(36rem,calc(100vw-3.2rem))] min-w-88
+            overflow-y-auto rounded-[0.4rem] border border-grey-stroke-weak bg-solid-bg-base p-[0.4rem] font-paragraph
+            text-[1.4rem] text-grey-text-strong shadow-[0_8px_24px_rgb(0_0_0/12%)]"
           align="start"
           sideOffset={8}
         >
-          <DropdownMenu.Label className={styles.filterLabel}>
+          <DropdownMenu.Label className="p-[0.8rem] font-semibold">
             {label}
           </DropdownMenu.Label>
-          <div className={styles.filterSearchWrap}>
+          <div className="sticky top-[-0.4rem] z-1 bg-solid-bg-base p-[0.4rem_0.8rem_0.8rem]">
             <input
               type="search"
-              className={styles.filterSearch}
+              className="min-h-[3.6rem] w-full rounded-[0.4rem] border border-grey-stroke-weak bg-solid-bg-base px-[0.8rem] py-[0.6rem]
+                text-grey-text-strong focus-visible:[outline:2px_solid_var(--color-brand-stroke-strong)]
+                focus-visible:outline-offset-1"
               placeholder={`Search ${label.toLowerCase()}...`}
               aria-label={`Search ${label.toLowerCase()} options`}
               value={query}
@@ -65,7 +73,7 @@ export default function RideFilter({
           {filteredOptions.map((option) => (
             <DropdownMenu.CheckboxItem
               key={option.value}
-              className={styles.filterItem}
+              className="flex min-h-16 cursor-pointer items-center gap-[0.8rem] rounded-[0.4rem] p-[0.8rem] outline-none data-disabled:cursor-default data-disabled:opacity-40 data-highlighted:bg-admin-bg"
               checked={selected.includes(option.value)}
               onSelect={(event) => event.preventDefault()}
               onCheckedChange={(checked) =>
@@ -76,7 +84,7 @@ export default function RideFilter({
                 )
               }
             >
-              <span className={styles.filterCheckbox}>
+              <span className="flex size-[1.6rem] shrink-0 items-center justify-center rounded-[0.2rem] border border-grey-stroke-strong">
                 <DropdownMenu.ItemIndicator>
                   <BogIcon name="check" size={14} />
                 </DropdownMenu.ItemIndicator>
@@ -85,13 +93,13 @@ export default function RideFilter({
             </DropdownMenu.CheckboxItem>
           ))}
           {filteredOptions.length === 0 && (
-            <div className={styles.filterLabel}>
+            <div className="p-[0.8rem] font-semibold">
               {options.length === 0 ? "No options available" : "No matches"}
             </div>
           )}
-          <DropdownMenu.Separator className={styles.filterSeparator} />
+          <DropdownMenu.Separator className="mx-0 my-[0.4rem] h-px bg-grey-stroke-weak" />
           <DropdownMenu.Item
-            className={styles.filterItem}
+            className="flex min-h-16 cursor-pointer items-center gap-[0.8rem] rounded-[0.4rem] p-[0.8rem] outline-none data-disabled:cursor-default data-disabled:opacity-40 data-highlighted:bg-admin-bg"
             disabled={!selected.length}
             onSelect={() => onChange([])}
           >

@@ -19,7 +19,8 @@ import { formatMinutes, formatMinuteRange } from "@/utils/rideTiming";
 
 import ReviewValue from "@/components/ReviewValue/ReviewValue";
 import RideStatusChip from "./RideStatusChip";
-import styles from "./schedule.module.css";
+
+import ScheduleStatusChip from "./ScheduleStatusChip";
 
 export const ScheduleReviewContext = createContext<{
   disabled: boolean;
@@ -104,7 +105,9 @@ export default function ScheduleRidePreview({
       <Popover.Portal>
         <Popover.Content
           ref={content}
-          className={styles.ridePreview}
+          className="z-50 max-h-(--radix-popover-content-available-height) w-[min(38rem,100vw-2.4rem)] overflow-auto
+            rounded-[0.8rem] border border-grey-stroke-weak bg-solid-bg-base p-8 font-paragraph text-mobile-paragraph-2
+            font-normal wrap-anywhere text-grey-text-strong shadow-(--shadow-popover)"
           side={side}
           sideOffset={8}
           collisionPadding={12}
@@ -117,26 +120,27 @@ export default function ScheduleRidePreview({
           onPointerEnter={() => window.clearTimeout(timer.current)}
           onPointerLeave={leave}
         >
-          <div className={styles.previewHeader}>
-            <h4>{ride.studentName}</h4>
-            <Popover.Close aria-label="Close ride preview">
+          <div className="mb-[0.6rem] flex items-center justify-between gap-4">
+            <h4 className="font-heading text-desktop-heading-4 font-bold">
+              {ride.studentName}
+            </h4>
+            <Popover.Close
+              className="cursor-pointer p-[0.4rem] text-grey-text-weak"
+              aria-label="Close ride preview"
+            >
               <XIcon size={18} />
             </Popover.Close>
           </div>
           {ride.changeRequest ? (
             <RideStatusChip status={ride.changeRequest.status} />
           ) : (
-            <span className={`${styles.chip} ${styles[ride.kind]}`}>
-              {ride.kind === "existing"
-                ? "Scheduled"
-                : ride.kind === "proposed"
-                  ? "Proposed"
-                  : "Requested"}
-            </span>
+            <ScheduleStatusChip kind={ride.kind} />
           )}
-          <div className={styles.itinerary}>
-            <div>
-              <small>Pickup</small>
+          <div className="mx-0 my-[1.6rem] grid grid-cols-2 gap-[0.4rem_1.6rem]">
+            <div className="flex flex-col gap-[0.2rem] last:text-right">
+              <small className="text-desktop-small text-grey-text-weak">
+                Pickup
+              </small>
               <ReviewValue
                 compact
                 time
@@ -151,8 +155,10 @@ export default function ScheduleRidePreview({
                 proposed={proposed.pickupName}
               />
             </div>
-            <div>
-              <small>Est. drop-off</small>
+            <div className="flex flex-col gap-[0.2rem] last:text-right">
+              <small className="text-desktop-small text-grey-text-weak">
+                Est. drop-off
+              </small>
               <ReviewValue
                 compact
                 time
@@ -168,9 +174,9 @@ export default function ScheduleRidePreview({
               />
             </div>
           </div>
-          <dl className={styles.rideFacts}>
-            <dt>Trip window</dt>
-            <dd>
+          <dl className="grid grid-cols-[auto_1fr] gap-[0.6rem_1.6rem] border-t border-t-grey-stroke-weak pt-[1.2rem]">
+            <dt className="text-grey-text-weak">Trip window</dt>
+            <dd className={detail}>
               <ReviewValue
                 compact
                 label="trip window"
@@ -184,8 +190,8 @@ export default function ScheduleRidePreview({
             {(ride.end !== ride.estimatedDropoff ||
               proposed.end !== proposed.estimatedDropoff) && (
               <>
-                <dt>Reserved until</dt>
-                <dd>
+                <dt className="text-grey-text-weak">Reserved until</dt>
+                <dd className={detail}>
                   <ReviewValue
                     compact
                     label="reserved until"
@@ -195,31 +201,31 @@ export default function ScheduleRidePreview({
                 </dd>
               </>
             )}
-            <dt>Driver</dt>
-            <dd>
+            <dt className="text-grey-text-weak">Driver</dt>
+            <dd className={detail}>
               {ride.kind === "unassigned" ? "Unassigned" : ride.driverName}
             </dd>
             {ride.vehicleLabel && (
               <>
-                <dt>Vehicle</dt>
-                <dd>{ride.vehicleLabel}</dd>
+                <dt className="text-grey-text-weak">Vehicle</dt>
+                <dd className={detail}>{ride.vehicleLabel}</dd>
               </>
             )}
             {ride.accommodations.length > 0 && (
               <>
-                <dt>Accommodations</dt>
-                <dd>{ride.accommodations.join(", ")}</dd>
+                <dt className="text-grey-text-weak">Accommodations</dt>
+                <dd className={detail}>{ride.accommodations.join(", ")}</dd>
               </>
             )}
           </dl>
           {ride.needsReview && ride.reason && (
-            <p className={styles.reason}>{ride.reason}</p>
+            <p className="text-status-red-text">{ride.reason}</p>
           )}
           {ride.changeRequest?.status ===
           RouteStatus.ActionRequiredByStudent ? (
             ride.changeRequest.local && review ? (
               <button
-                className={styles.btnSecondary}
+                className={`cursor-pointer rounded-[0.4rem] border border-brand-stroke-strong bg-solid-bg-base px-[1.6rem] py-[0.9rem] font-paragraph text-desktop-paragraph-2 font-semibold whitespace-nowrap text-brand-text enabled:hover:bg-brand-fill disabled:cursor-not-allowed disabled:opacity-50 ${fullWidth}`}
                 onClick={() => {
                   close();
                   review.undoTime(ride.id);
@@ -228,15 +234,15 @@ export default function ScheduleRidePreview({
                 Undo request
               </button>
             ) : (
-              <p className={styles.help}>
+              <p className="m-0 text-mobile-paragraph-2 text-grey-text-weak">
                 Waiting for the student to review these changes.
               </p>
             )
           ) : requested && ride.changeRequest?.id && review ? (
-            <div className={styles.reviewActions}>
+            <div className="mt-[1.6rem] grid grid-cols-2 gap-[1.2rem]">
               <button
                 disabled={review.disabled}
-                className={styles.btnSecondary}
+                className={`cursor-pointer rounded-[0.4rem] border border-brand-stroke-strong bg-solid-bg-base px-[1.6rem] py-[0.9rem] font-paragraph text-desktop-paragraph-2 font-semibold whitespace-nowrap text-brand-text enabled:hover:bg-brand-fill disabled:cursor-not-allowed disabled:opacity-50 ${action}`}
                 onClick={() => {
                   close();
                   review.requestReview(ride, "decline_keep");
@@ -246,7 +252,7 @@ export default function ScheduleRidePreview({
               </button>
               <button
                 disabled={review.disabled}
-                className={styles.btnPrimary}
+                className={`cursor-pointer rounded-[0.4rem] border border-brand-text bg-brand-text px-[1.6rem] py-[0.9rem] font-paragraph text-desktop-paragraph-2 font-semibold whitespace-nowrap text-solid-bg-base enabled:hover:bg-brand-pressed disabled:cursor-not-allowed disabled:opacity-50 ${action}`}
                 onClick={() => {
                   close();
                   review.requestReview(ride, "accept");
@@ -256,7 +262,7 @@ export default function ScheduleRidePreview({
               </button>
               <button
                 disabled={review.disabled}
-                className={`${styles.btnSecondary} ${styles.btnDanger}`}
+                className={`cursor-pointer rounded-[0.4rem] border border-brand-stroke-strong bg-solid-bg-base px-[1.6rem] py-[0.9rem] font-paragraph text-desktop-paragraph-2 font-semibold whitespace-nowrap text-brand-text enabled:hover:bg-brand-fill disabled:cursor-not-allowed disabled:opacity-50 ${action} border-current! text-status-red-text!`}
                 onClick={() => {
                   close();
                   review.requestReview(ride, "decline");
@@ -266,7 +272,7 @@ export default function ScheduleRidePreview({
               </button>
               <Link
                 prefetch={false}
-                className={styles.btnSecondary}
+                className={`cursor-pointer rounded-[0.4rem] border border-brand-stroke-strong bg-solid-bg-base px-[1.6rem] py-[0.9rem] font-paragraph text-desktop-paragraph-2 font-semibold whitespace-nowrap text-brand-text enabled:hover:bg-brand-fill disabled:cursor-not-allowed disabled:opacity-50 ${action}`}
                 href={`/rides/${ride.id}/edit`}
                 onClick={close}
               >
@@ -276,14 +282,14 @@ export default function ScheduleRidePreview({
           ) : ride.changeRequest ? (
             <Link
               prefetch={false}
-              className={styles.btnPrimary}
+              className={`cursor-pointer rounded-[0.4rem] border border-brand-text bg-brand-text px-[1.6rem] py-[0.9rem] font-paragraph text-desktop-paragraph-2 font-semibold whitespace-nowrap text-solid-bg-base enabled:hover:bg-brand-pressed disabled:cursor-not-allowed disabled:opacity-50 ${fullWidth}`}
               href={`/rides/${ride.id}${requested ? "/review" : ""}`}
             >
               {requested ? "Review changes" : "View ride"}
             </Link>
           ) : (
             <Popover.Close
-              className={styles.btnSecondary}
+              className={`cursor-pointer rounded-[0.4rem] border border-brand-stroke-strong bg-solid-bg-base px-[1.6rem] py-[0.9rem] font-paragraph text-desktop-paragraph-2 font-semibold whitespace-nowrap text-brand-text enabled:hover:bg-brand-fill disabled:cursor-not-allowed disabled:opacity-50 ${fullWidth}`}
               onClick={onViewAssignment}
             >
               View assignment
@@ -294,3 +300,7 @@ export default function ScheduleRidePreview({
     </Popover.Root>
   );
 }
+
+const detail = "flex flex-col gap-[0.2rem] text-right";
+const action = "flex items-center justify-center text-center";
+const fullWidth = "mt-[1.6rem] block w-full text-center";

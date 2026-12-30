@@ -19,129 +19,66 @@ export default function RideDetails({
   oldPickupTime,
   oldDropoffTime,
 }: RideDetailsProps) {
+  const timeClass = `m-0 font-bold text-[18px] leading-[24px] ${oldPickupTime || oldDropoffTime ? "text-[#C73A3A]" : ""}`;
+
   return (
-    <Section className="border border-solid border-[#DEDADB] p-[16px] mb-[16px]">
+    <Section className="mb-4 border border-solid border-[#DEDADB] p-4">
       <Row className="m-0">
         <Column align="left">
-          <Text
-            className="m-0 font-bold"
-            style={{ fontSize: "14px", lineHeight: "20px" }}
-          >
+          <Text className="m-0 text-mobile-paragraph-2 leading-5 font-bold">
             {date}
           </Text>
         </Column>
       </Row>
 
-      <Row className="m-0 mt-[12px]">
+      <Row className="m-0 mt-3">
         <Column className="w-1/2" align="left">
-          <Text
-            className="m-0"
-            style={{
-              fontSize: "12px",
-              lineHeight: "18px",
-              color: "#22070B80",
-            }}
-          >
+          <Text className="m-0 text-desktop-small leading-[18px] text-grey-stroke-strong">
             Pickup
           </Text>
         </Column>
         <Column className="w-1/2" align="right">
-          <Text
-            className="m-0"
-            style={{
-              fontSize: "12px",
-              lineHeight: "18px",
-              color: "#22070B80",
-            }}
-          >
+          <Text className="m-0 text-desktop-small leading-[18px] text-grey-stroke-strong">
             Dropoff
           </Text>
         </Column>
       </Row>
 
-      <Row className="m-0 mt-[4px]">
+      <Row className="m-0 mt-1">
         <Column className="w-1/3" align="left">
-          <Text
-            className="m-0 font-bold"
-            style={{
-              fontSize: "18px",
-              lineHeight: "24px",
-              color: oldPickupTime || oldDropoffTime ? "#C73A3A" : undefined,
-            }}
-          >
-            {pickupTime}
-          </Text>
+          <Text className={timeClass}>{pickupTime}</Text>
         </Column>
         <Column className="w-1/3" align="center">
-          <Hr className="border border-solid border-[#22070B26]" />
+          <Hr className="border border-solid border-grey-off-state" />
         </Column>
         <Column className="w-1/3" align="right">
-          <Text
-            className="m-0 font-bold"
-            style={{
-              fontSize: "18px",
-              lineHeight: "24px",
-              color: oldPickupTime || oldDropoffTime ? "#C73A3A" : undefined,
-            }}
-          >
-            {dropoffTime}
-          </Text>
+          <Text className={timeClass}>{dropoffTime}</Text>
         </Column>
       </Row>
 
       {(oldPickupTime || oldDropoffTime) && (
-        <Row className="m-0 mt-[4px]">
+        <Row className="m-0 mt-1">
           <Column className="w-1/2" align="left">
-            <Text
-              className="m-0"
-              style={{
-                fontSize: "14px",
-                lineHeight: "24px",
-                textDecoration: "line-through",
-                color: "#22070BB2",
-              }}
-            >
+            <Text className="m-0 text-mobile-paragraph-2 leading-6 text-grey-text-weak [text-decoration:line-through]">
               {oldPickupTime}
             </Text>
           </Column>
           <Column className="w-1/2" align="right">
-            <Text
-              className="m-0"
-              style={{
-                fontSize: "14px",
-                lineHeight: "24px",
-                textDecoration: "line-through",
-                color: "#22070BB2",
-              }}
-            >
+            <Text className="m-0 text-mobile-paragraph-2 leading-6 text-grey-text-weak [text-decoration:line-through]">
               {oldDropoffTime}
             </Text>
           </Column>
         </Row>
       )}
 
-      <Row className="m-0 mt-[4px]">
+      <Row className="m-0 mt-1">
         <Column className="w-1/2" align="left">
-          <Text
-            className="m-0"
-            style={{
-              fontSize: "14px",
-              lineHeight: "20px",
-              color: "#22070B",
-            }}
-          >
+          <Text className="m-0 text-mobile-paragraph-2 leading-5 text-grey-text-strong">
             {pickupLocation}
           </Text>
         </Column>
         <Column className="w-1/2" align="right">
-          <Text
-            className="m-0"
-            style={{
-              fontSize: "14px",
-              lineHeight: "20px",
-              color: "#22070B",
-            }}
-          >
+          <Text className="m-0 text-mobile-paragraph-2 leading-5 text-grey-text-strong">
             {destination}
           </Text>
         </Column>

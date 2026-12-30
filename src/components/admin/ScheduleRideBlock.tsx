@@ -10,7 +10,6 @@ import type { ScheduleRide } from "@/types/autoSchedule";
 
 import { rideTiles } from "./scheduleTiles";
 import ScheduleRidePreview from "./ScheduleRidePreview";
-import styles from "./schedule.module.css";
 
 interface ScheduleRideBlockProps {
   ride: ScheduleRide;
@@ -61,7 +60,12 @@ export default function ScheduleRideBlock({
     >
       <button
         aria-describedby={draggable ? "schedule-drag-help" : undefined}
-        className={`${styles.ride} ${tileStyle} ${preview ? styles.requestedSlot : ""} ${!preview && ride.needsReview && ride.kind !== "unassigned" ? styles.conflict : ""} ${dragging ? styles.dragging : ""}`}
+        data-schedule-ride
+        className={`@container absolute z-2 flex h-[6.4rem] min-w-[0.4rem] cursor-pointer flex-col justify-center rounded-[0.7rem] px-[0.2rem] py-[0.4rem] text-left text-desktop-small font-medium shadow-[0_0_0_1px_var(--color-solid-bg-base),0_1px_2px_rgb(24_55_119/10%)] hover:shadow-[0_0_0_0.2rem_var(--color-brand-stroke-strong)] data-[state=open]:shadow-[0_0_0_0.2rem_var(--color-brand-stroke-strong)] ${draggable ? "cursor-grab touch-none select-none active:cursor-grabbing" : ""} ${tileStyle ?? ""} ${preview ? "border-2! bg-transparent!" : ""} ${
+          !preview && ride.needsReview && ride.kind !== "unassigned"
+            ? "[outline:0.2rem_solid_var(--color-status-red-text)] -outline-offset-2"
+            : ""
+        } ${dragging ? "opacity-50" : ""}`}
         data-movable={draggable ? "" : undefined}
         onPointerDown={(event) => {
           if (draggable) onMoveStart(event, ride);
@@ -73,12 +77,20 @@ export default function ScheduleRideBlock({
         }}
         aria-label={`${ride.studentName}, ${formatMinutes(start)}, ${preview ? "Requested time" : ride.changeRequest ? routeStatusLabels[ride.changeRequest.status] : ride.kind === "existing" ? "scheduled" : ride.kind}. Preview ride`}
       >
-        <span className={styles.initials} aria-hidden>
+        <span
+          className="hidden text-center text-[1.3rem] leading-[1.8rem] font-bold @max-[10rem]:block
+            @max-[2.4rem]:self-center @max-[2.4rem]:text-[1.1rem] @max-[2.4rem]:[text-orientation:upright] @max-[2.4rem]:[writing-mode:vertical-rl]"
+          aria-hidden
+        >
           {studentInitials(ride.studentName)}
         </span>
-        <strong className={styles.tileName}>{ride.studentName}</strong>
-        <span className={styles.tileTime}>{formatMinutes(start)}</span>
-        <small className={styles.tileDetail}>
+        <strong className="mx-[clamp(0rem,5cqi,0.6rem)] truncate text-[1.3rem] leading-[1.8rem] @max-[10rem]:hidden">
+          {ride.studentName}
+        </strong>
+        <span className="mx-[clamp(0rem,5cqi,0.6rem)] truncate text-desktop-small tabular-nums @max-[10rem]:mx-0 @max-[10rem]:text-center @max-[5.6rem]:hidden">
+          {formatMinutes(start)}
+        </span>
+        <small className="mx-[clamp(0rem,5cqi,0.6rem)] mt-[0.2rem] truncate text-desktop-small opacity-84 @max-[10rem]:hidden">
           {preview
             ? "Requested time"
             : ride.changeRequest

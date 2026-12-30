@@ -69,39 +69,22 @@ export default function ConfirmActionModal({
       modal
       openState={{ open, setOpen }}
       trigger={
-        <button
-          type="button"
-          aria-hidden
-          tabIndex={-1}
-          style={{ display: "none" }}
-        />
+        <button type="button" aria-hidden tabIndex={-1} className="hidden" />
       }
       contentProps={{
-        style: {
-          width: "60rem",
-          maxWidth: "90vw",
-          padding: "4.8rem 2.88rem",
-          borderRadius: "0.8rem",
-          gap: "2rem",
-          boxShadow: "0 0.72rem 3.012rem -0.24rem rgba(0, 0, 0, 0.16)",
-        },
+        className:
+          "w-240! py-[4.8rem]! px-[2.88rem]! rounded-[0.8rem]! gap-8! shadow-[0_0.72rem_3.012rem_-0.24rem_rgba(0,0,0,0.16)]!",
       }}
       closeButton={<BogIcon name="x" size={36} />}
       title={
-        <h3
-          style={{
-            fontSize: "3.2rem",
-            lineHeight: "4rem",
-            color: "var(--color-grey-text-strong)",
-          }}
-        >
+        <h3 className="text-[3.2rem] leading-16 text-grey-text-strong">
           {title}
         </h3>
       }
     >
       <div className="flex flex-col gap-[4.8rem]">
         {description && (
-          <p className="m-0 text-paragraph-1 text-[var(--color-grey-text-weak)]">
+          <p className="m-0 font-paragraph text-mobile-paragraph-1 text-grey-text-weak desktop:text-desktop-paragraph-1">
             {description}
           </p>
         )}
@@ -116,7 +99,7 @@ export default function ConfirmActionModal({
               size="large"
               disabled={confirming}
               onClick={() => setOpen(false)}
-              style={{ fontWeight: 600 }}
+              className="font-semibold"
             >
               {cancelLabel}
             </BogButton>
@@ -126,16 +109,11 @@ export default function ConfirmActionModal({
             size="large"
             disabled={confirming || confirmDisabled}
             onClick={() => void onConfirm()}
-            style={{
-              fontWeight: 600,
-              ...(variant === "destructive"
-                ? {
-                    "--color-brand-text": "var(--color-status-red-text)",
-                    "--color-brand-hover":
-                      "var(--color-status-red-stroke-strong)",
-                  }
-                : {}),
-            }}
+            className={
+              variant === "destructive"
+                ? "font-semibold [--color-brand-hover:var(--color-status-red-stroke-strong)] [--color-brand-text:var(--color-status-red-text)]"
+                : "font-semibold"
+            }
           >
             {confirming ? (confirmingLabel ?? confirmLabel) : confirmLabel}
           </BogButton>

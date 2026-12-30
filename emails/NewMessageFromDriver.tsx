@@ -45,28 +45,16 @@ export default function NewMessageFromDriverEmail({
         />
       </Head>
       <Tailwind>
-        <Heading
-          as="h3"
-          style={{
-            fontSize: "20px",
-            lineHeight: "28px",
-          }}
-        >
+        <Heading as="h3" className="text-desktop-heading-4 leading-7">
           There&apos;s a new message about your scheduled ride on {date} at{" "}
           {pickupTime}
         </Heading>
-        <Text
-          style={{
-            fontSize: "14px",
-            lineHeight: "28px",
-          }}
-          className="m-0"
-        >
+        <Text className="m-0 text-mobile-paragraph-2 leading-7">
           Chat History
         </Text>
-        <Section style={{ border: "1px solid #DEDADB", marginBottom: "16px" }}>
+        <Section className="mb-4 [border:1px_solid_#DEDADB]">
           <Row>
-            <Column style={{ padding: "16px" }}>
+            <Column className="p-4">
               <Row className="m-0">
                 <Column width={40} valign="top">
                   <table
@@ -79,12 +67,7 @@ export default function NewMessageFromDriverEmail({
                       <tr>
                         <td
                           align="center"
-                          style={{
-                            border: "1px solid #DEDADB",
-                            padding: "4px",
-                            fontSize: "12px",
-                            lineHeight: "16px",
-                          }}
+                          className="p-1 text-desktop-small leading-4 [border:1px_solid_#DEDADB]"
                         >
                           D
                         </td>
@@ -103,7 +86,7 @@ export default function NewMessageFromDriverEmail({
                     >
                       <tbody>
                         <tr>
-                          <td style={{ paddingTop: index > 0 ? "10px" : "0" }}>
+                          <td className={index > 0 ? "pt-[10px]" : "pt-0"}>
                             <table
                               role="presentation"
                               cellPadding={0}
@@ -112,19 +95,8 @@ export default function NewMessageFromDriverEmail({
                             >
                               <tbody>
                                 <tr>
-                                  <td
-                                    style={{
-                                      backgroundColor: "#EFEDED",
-                                      padding: "12px",
-                                    }}
-                                  >
-                                    <Text
-                                      className="m-0"
-                                      style={{
-                                        fontSize: "14px",
-                                        lineHeight: "20px",
-                                      }}
-                                    >
+                                  <td className="bg-status-grey p-3">
+                                    <Text className="m-0 text-mobile-paragraph-2 leading-5">
                                       {message}
                                     </Text>
                                   </td>
@@ -142,13 +114,7 @@ export default function NewMessageFromDriverEmail({
           </Row>
         </Section>
 
-        <Text
-          style={{
-            fontSize: "14px",
-            lineHeight: "28px",
-          }}
-          className="m-0"
-        >
+        <Text className="m-0 text-mobile-paragraph-2 leading-7">
           Ride Details
         </Text>
         <RideDetails
@@ -156,10 +122,10 @@ export default function NewMessageFromDriverEmail({
         />
 
         <Row>
-          <Column width="50%" valign="top" style={{ paddingRight: "8px" }}>
+          <Column width="50%" valign="top" className="pr-2">
             <EmailButton href={chatUrl}>Chat with driver</EmailButton>
           </Column>
-          <Column width="50%" valign="top" style={{ paddingLeft: "8px" }}>
+          <Column width="50%" valign="top" className="pl-2">
             <EmailButton href={rideUrl} secondary>
               View ride details
             </EmailButton>

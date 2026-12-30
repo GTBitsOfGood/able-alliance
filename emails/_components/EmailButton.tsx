@@ -10,36 +10,23 @@ export default function EmailButton({
   children: ReactNode;
   secondary?: boolean;
 }) {
-  const background = secondary ? "#FFFFFF" : "#183777";
   return (
     <table role="presentation" cellPadding={0} cellSpacing={0} width="100%">
       <tbody>
         <tr>
           <td
             align="center"
-            style={{
-              backgroundColor: background,
-              border: `1px solid ${secondary ? "#416EBC" : background}`,
-            }}
+            className={
+              secondary
+                ? "border border-solid border-[#416EBC] bg-white"
+                : "border border-solid border-brand-text bg-brand-text"
+            }
           >
             <a
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              style={{
-                display: "block",
-                backgroundColor: background,
-                color: secondary ? "#183777" : "#FFFFFF",
-                borderTop: `12px solid ${background}`,
-                borderBottom: `12px solid ${background}`,
-                borderLeft: `12px solid ${background}`,
-                borderRight: `12px solid ${background}`,
-                fontSize: "12px",
-                lineHeight: "20px",
-                fontWeight: 700,
-                textAlign: "center",
-                textDecoration: "none",
-              }}
+              className={`block border-12 border-solid text-center text-desktop-small leading-5 font-bold no-underline ${secondary ? "border-white bg-white text-brand-text" : "border-brand-text bg-brand-text text-white"}`}
             >
               {children}
             </a>

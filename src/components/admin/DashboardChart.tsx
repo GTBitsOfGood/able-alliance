@@ -21,8 +21,6 @@ import {
   SERVICE_START_MINUTES,
 } from "@/utils/rideTiming";
 
-import styles from "./dashboard.module.css";
-
 Chart.register(
   ArcElement,
   BarController,
@@ -36,7 +34,8 @@ Chart.register(
   Tooltip,
 );
 
-const outcomeColors = ["completed", "cancelled", "missing", "open"] as const;
+const outcomeLabel =
+  "max-w-48 text-(length:--text-mobile-paragraph-2) leading-tight text-grey-text-weak";
 
 interface ChartPoint {
   label: string;
@@ -47,7 +46,11 @@ interface ChartPoint {
 type DashboardChartProps =
   | { variant: "volume"; points: ChartPoint[] }
   | { variant: "distribution"; points: ChartPoint[] }
-  | { variant: "outcomes"; points: ChartPoint[]; valueLabel: string | null }
+  | {
+      variant: "outcomes";
+      points: (ChartPoint & { color: string })[];
+      valueLabel: string | null;
+    }
   | {
       variant: "hours";
       points: (ChartPoint & { minuteOfDay: number })[];
@@ -77,11 +80,11 @@ export default function DashboardChart(props: DashboardChartProps) {
     const options = {
       animation: false as const,
       maintainAspectRatio: false,
-      color: color("--chart-text"),
+      color: color("--color-grey-text-weak"),
     };
     const y = {
       beginAtZero: true,
-      grid: { color: color("--chart-grid") },
+      grid: { color: color("--color-grey-stroke-weak") },
       ticks: { precision: 0 },
     };
 
@@ -94,7 +97,7 @@ export default function DashboardChart(props: DashboardChartProps) {
             label,
             data: points.map(({ counts }) => counts[index]),
             backgroundColor: color(props.seriesColors[index]),
-            hoverBorderColor: color("--chart-text"),
+            hoverBorderColor: color("--color-grey-text-weak"),
             hoverBorderWidth: props.interactive === false ? 0 : 2,
             ...(props.interactive === false && {
               hoverBackgroundColor: color(props.seriesColors[index]),
@@ -130,7 +133,7 @@ export default function DashboardChart(props: DashboardChartProps) {
                 autoSkip: false,
                 color: (context) =>
                   points[context.tick.value]?.id === props.selectedId
-                    ? color("--chart-ranking-primary")
+                    ? color("--color-brand-text")
                     : options.color,
                 font: (context) => ({
                   weight:
@@ -163,8 +166,8 @@ export default function DashboardChart(props: DashboardChartProps) {
               backgroundColor: points.map(({ count }) =>
                 color(
                   count > 0 && count === peak
-                    ? "--chart-hours"
-                    : "--chart-volume",
+                    ? "--color-brand-text"
+                    : "--color-brand-accent",
                 ),
               ),
               borderRadius: 4,
@@ -211,8 +214,8 @@ export default function DashboardChart(props: DashboardChartProps) {
                 x: minuteOfDay,
                 y: count,
               })),
-              borderColor: color("--chart-hours"),
-              backgroundColor: color("--chart-hours"),
+              borderColor: color("--color-brand-text"),
+              backgroundColor: color("--color-brand-text"),
               cubicInterpolationMode: "monotone",
               pointRadius: 2,
               pointHoverRadius: 5,
@@ -259,10 +262,8 @@ export default function DashboardChart(props: DashboardChartProps) {
               datasets: [
                 {
                   data,
-                  backgroundColor: outcomeColors.map((name) =>
-                    color(`--chart-${name}`),
-                  ),
-                  borderColor: color("--chart-surface"),
+                  backgroundColor: points.map((point) => color(point.color)),
+                  borderColor: color("--color-solid-bg-base"),
                   borderWidth: 2,
                 },
               ],
@@ -277,8 +278,8 @@ export default function DashboardChart(props: DashboardChartProps) {
                 {
                   label: "Rides",
                   data,
-                  backgroundColor: color("--chart-volume"),
-                  hoverBackgroundColor: color("--chart-hours"),
+                  backgroundColor: color("--color-brand-accent"),
+                  hoverBackgroundColor: color("--color-brand-text"),
                   borderRadius: 4,
                   maxBarThickness: 44,
                 },
@@ -326,10 +327,10 @@ export default function DashboardChart(props: DashboardChartProps) {
     <div
       className={
         variant === "outcomes"
-          ? styles.donut
+          ? "relative aspect-[1] w-[min(100%,19rem)] min-w-0 self-center"
           : variant === "ranking"
-            ? styles.rankingChart
-            : styles.chart
+            ? "relative min-w-0"
+            : "relative h-[clamp(24rem,28vw,34rem)] min-w-0"
       }
       style={
         variant === "ranking"
@@ -339,8 +340,10 @@ export default function DashboardChart(props: DashboardChartProps) {
     >
       <canvas
         ref={ref}
-        data-interactive={
-          (variant === "ranking" && props.interactive !== false) || undefined
+        className={
+          variant === "ranking" && props.interactive !== false
+            ? "cursor-pointer"
+            : undefined
         }
         onClick={
           variant === "ranking" && props.interactive !== false
@@ -369,14 +372,16 @@ export default function DashboardChart(props: DashboardChartProps) {
         }
       />
       {variant === "outcomes" && (
-        <div className={styles.donutCenter}>
+        <div className="pointer-events-none absolute inset-0 grid place-content-center justify-items-center gap-[0.3rem] text-center">
           {props.valueLabel ? (
             <>
-              <strong>{props.valueLabel}</strong>
-              <span>of closed rides completed</span>
+              <strong className="font-heading text-(length:--text-desktop-heading-2) leading-[120%] text-brand-text tabular-nums">
+                {props.valueLabel}
+              </strong>
+              <span className={outcomeLabel}>of closed rides completed</span>
             </>
           ) : (
-            <span>No closed rides</span>
+            <span className={outcomeLabel}>No closed rides</span>
           )}
         </div>
       )}

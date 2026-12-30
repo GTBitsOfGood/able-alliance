@@ -24,8 +24,6 @@ import {
   parseCalendarDate,
 } from "@/utils/dateEst";
 
-import styles from "./styles.module.css";
-
 export default function DatePicker({
   weekOffset = 0,
   onWeekChange,
@@ -137,12 +135,18 @@ export default function DatePicker({
             { label: `Next ${periodName}`, date: shift(current, 1) },
           ];
 
+  const weekButton = `group flex cursor-pointer items-center justify-center border-grey-stroke-weak enabled:hover:bg-grey-fill-weak disabled:cursor-default ${focusStyle ?? ""} ${compact ? "p-[0.6rem]" : "p-[1.2rem] max-tablet:p-[0.6rem]"}`;
+
   return (
     <nav
       className={
         appearance === "date"
-          ? styles.datePicker
-          : `${styles.weekNavigator} ${compact ? styles.compact : ""}`
+          ? "flex items-center gap-4 font-paragraph text-mobile-paragraph-2 text-grey-text-strong"
+          : `grid rounded-[0.8rem] bg-status-grey ${
+              compact
+                ? "min-h-[5.6rem] w-2xl max-w-full shrink-0 grid-cols-[4.4rem_minmax(0,1fr)_4.4rem]"
+                : "min-h-32 grid-cols-[4.8rem_minmax(0,1fr)_4.8rem] tablet:min-h-[9.2rem] tablet:grid-cols-[8.4rem_minmax(0,1fr)_8.4rem]"
+            }`
       }
       aria-label={
         appearance === "date"
@@ -155,7 +159,7 @@ export default function DatePicker({
       {appearance === "week" && (
         <button
           type="button"
-          className={styles.weekButton}
+          className={`${weekButton ?? ""} rounded-l-[0.8rem] border-r`}
           aria-label="Previous week"
           disabled={
             !ready ||
@@ -164,7 +168,11 @@ export default function DatePicker({
           }
           onClick={() => changePeriod(-1)}
         >
-          <BogIcon name="chevron-left" size={32} />
+          <BogIcon
+            name="chevron-left"
+            size={32}
+            className="group-disabled:opacity-15"
+          />
         </button>
       )}
       {appearance === "date" && <span>Date</span>}
@@ -172,9 +180,15 @@ export default function DatePicker({
         <Popover.Trigger asChild>
           <button
             type="button"
-            className={
-              appearance === "date" ? styles.dateTrigger : styles.weekLabel
-            }
+            className={`cursor-pointer items-center enabled:hover:bg-grey-fill-weak ${focusStyle ?? ""} ${
+              appearance === "date"
+                ? "inline-flex justify-between gap-8 rounded-[0.4rem] border border-grey-stroke-weak bg-solid-bg-sunken p-[0.8rem] disabled:cursor-not-allowed disabled:opacity-50"
+                : `flex min-w-0 flex-col justify-center text-center font-paragraph text-grey-text-weak ${
+                    compact
+                      ? "gap-[0.2rem] px-[1.2rem] py-[0.6rem] text-desktop-small"
+                      : "gap-[0.4rem] px-[0.8rem] py-[1.2rem] text-mobile-paragraph-1 tablet:px-[1.2rem] tablet:text-desktop-paragraph-1"
+                  }`
+            }`}
             disabled={!ready || disabled}
             aria-label={
               appearance === "date"
@@ -197,7 +211,11 @@ export default function DatePicker({
                       : "Week of"}
                 </span>
                 <span
-                  className={styles.weekDates}
+                  className={`font-heading font-normal text-grey-text-strong max-tablet:text-balance ${
+                    compact
+                      ? "text-desktop-paragraph-2"
+                      : "text-desktop-heading-4 tablet:text-desktop-heading-2"
+                  }`}
                   aria-live="polite"
                   aria-atomic="true"
                 >
@@ -228,7 +246,7 @@ export default function DatePicker({
       {appearance === "week" && (
         <button
           type="button"
-          className={styles.weekButton}
+          className={`${weekButton ?? ""} rounded-r-[0.8rem] border-l`}
           aria-label="Next week"
           disabled={
             !ready ||
@@ -237,9 +255,16 @@ export default function DatePicker({
           }
           onClick={() => changePeriod(1)}
         >
-          <BogIcon name="chevron-right" size={32} />
+          <BogIcon
+            name="chevron-right"
+            size={32}
+            className="group-disabled:opacity-15"
+          />
         </button>
       )}
     </nav>
   );
 }
+
+const focusStyle =
+  "focus-visible:outline-2 focus-visible:outline-offset-[0.3rem] focus-visible:outline-brand-text";

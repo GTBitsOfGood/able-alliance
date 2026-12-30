@@ -7,7 +7,6 @@ import { Dialog } from "radix-ui";
 import BogModal from "@/components/BogModal/BogModal";
 import BogButton from "@/components/BogButton/BogButton";
 import { actorName, entryTime, fieldLabel, summaryValue } from "./auditLog";
-import styles from "./auditHistoryModal.module.css";
 
 type AuditHistoryModalProps = {
   entry: AuditEntry;
@@ -63,42 +62,53 @@ export default function AuditHistoryModal({
       trigger={<button hidden tabIndex={-1} />}
       title={<h3>Change history</h3>}
       contentProps={{
-        style: { width: "72rem", maxHeight: "88dvh", overflowY: "auto" },
+        className: "w-6xl! max-h-[88dvh] overflow-y-auto",
         onCloseAutoFocus,
       }}
     >
-      <div className={styles.history} aria-busy={loading}>
-        <Dialog.Description className={styles.entity}>
+      <div
+        className="flex flex-col gap-[2.4rem] text-mobile-paragraph-2"
+        aria-busy={loading}
+      >
+        <Dialog.Description className="text-mobile-paragraph-2 wrap-anywhere">
           {entry.entityType} · {entry.entityId}
         </Dialog.Description>
         {entries.map((item) => (
           <section key={item.id}>
-            <div className={styles.meta}>
-              <strong>
+            <div className="mb-[0.8rem] flex flex-wrap justify-between gap-[0.8rem]">
+              <strong className="text-grey-text-strong">
                 {item.action} · {actorName(item)}
               </strong>
               <time dateTime={item.createdAt}>{entryTime(item)}</time>
             </div>
             {Object.keys(item.changes).length ? (
-              <table className={styles.changes}>
+              <table className="w-full table-fixed border-collapse text-left">
                 <caption className="sr-only">
                   {item.action} by {actorName(item)} at {entryTime(item)}
                 </caption>
-                <thead>
+                <thead className="bg-admin-bg text-grey-text-strong">
                   <tr>
-                    <th scope="col">Field</th>
-                    <th scope="col">Before</th>
-                    <th scope="col">After</th>
+                    <th className={cell} scope="col">
+                      Field
+                    </th>
+                    <th className={cell} scope="col">
+                      Before
+                    </th>
+                    <th className={cell} scope="col">
+                      After
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {Object.entries(item.changes).map(([field, change]) => (
                     <tr key={field}>
-                      <th scope="row">{fieldLabel(field)}</th>
-                      <td>
+                      <th className={`${cell} font-medium`} scope="row">
+                        {fieldLabel(field)}
+                      </th>
+                      <td className={cell}>
                         {summaryValue(field, change.before, item.entityType)}
                       </td>
-                      <td>
+                      <td className={cell}>
                         {summaryValue(field, change.after, item.entityType)}
                       </td>
                     </tr>
@@ -106,14 +116,20 @@ export default function AuditHistoryModal({
                 </tbody>
               </table>
             ) : (
-              <p>No field changes recorded.</p>
+              <p className="text-mobile-paragraph-2">
+                No field changes recorded.
+              </p>
             )}
           </section>
         ))}
-        {loading && <p role="status">Loading…</p>}
+        {loading && (
+          <p className="text-mobile-paragraph-2" role="status">
+            Loading…
+          </p>
+        )}
         {error && (
           <div role="alert">
-            <p>Unable to load history.</p>
+            <p className="text-mobile-paragraph-2">Unable to load history.</p>
             <BogButton
               size="small"
               variant="secondary"
@@ -128,7 +144,7 @@ export default function AuditHistoryModal({
           </div>
         )}
         {!loading && !error && entries.length === 0 && (
-          <p>No changes recorded.</p>
+          <p className="text-mobile-paragraph-2">No changes recorded.</p>
         )}
         {!loading && !error && entries.length < total && (
           <BogButton
@@ -146,3 +162,6 @@ export default function AuditHistoryModal({
     </BogModal>
   );
 }
+
+const cell =
+  "border-b border-grey-fill-weak p-[0.8rem] align-top wrap-anywhere whitespace-pre-wrap";

@@ -1,9 +1,10 @@
-import styles from "./styles.module.css";
-import React, { useState } from "react";
+import React, { useId } from "react";
 import type { IconProps } from "@/utils/design-system/types/types";
 import BogIcon from "@/components/BogIcon/BogIcon";
 
 interface BogTextInputProps {
+  id?: string;
+  "aria-label"?: string;
   /** Whether or not the text input has multiple lines. */
   multiline?: boolean;
   /** The type of text the input stores. */
@@ -18,7 +19,7 @@ interface BogTextInputProps {
   required?: boolean;
   /** Whether or not the text input is disabled. */
   disabled?: boolean;
-  /** Additional class names to apply styles to the text input. These can be tailwind classes or custom CSS classes. */
+  /** Additional class names to apply styles to the text input. Use Tailwind utility classes. */
   className?: string;
   /** Additional CSS styles to apply to the text input. */
   style?: React.CSSProperties;
@@ -35,6 +36,8 @@ interface BogTextInputProps {
 }
 
 export default function BogTextInput({
+  id,
+  "aria-label": ariaLabel,
   type = "text",
   name,
   label,
@@ -49,69 +52,53 @@ export default function BogTextInput({
   defaultValue,
   onChange,
 }: BogTextInputProps) {
-  const [internalValue, setInternalValue] = useState<string>(
-    defaultValue ?? "",
-  );
-  const isControlled = value !== undefined;
-  const currentValue = isControlled ? value : internalValue;
-
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
-  ) => {
-    if (!isControlled) setInternalValue(e.target.value);
-    onChange?.(e);
+  const generatedId = useId();
+  const inputProps = {
+    id: id ?? generatedId,
+    "aria-label": ariaLabel,
+    name,
+    required,
+    disabled,
+    placeholder,
+    value,
+    defaultValue: value === undefined ? defaultValue : undefined,
+    onChange,
+    className: `w-full rounded-[0.4rem] border border-grey-stroke-weak bg-solid-bg-sunken px-2 py-3 disabled:cursor-not-allowed disabled:border-grey-off-state disabled:text-grey-off-state disabled:opacity-85 focus:placeholder:text-transparent focus-visible:outline-brand-text ${iconProps ? (iconProps.position === "right" ? "pr-10" : "pl-10") : ""}`,
   };
 
   return (
     <div
-      className={`${styles.container} ${className} text-paragraph-2`}
+      className={`flex flex-col gap-[0.8rem] font-paragraph text-mobile-paragraph-2 desktop:text-desktop-paragraph-2 ${className ?? ""}`}
       style={style}
     >
       {(label !== undefined || required) && (
-        <span style={{ display: "inline-flex" }}>
+        <label
+          htmlFor={inputProps.id}
+          className="inline-flex font-paragraph text-mobile-paragraph-1 desktop:text-desktop-paragraph-1"
+        >
           {label}
           &nbsp;
-          {required && (
-            <span style={{ color: "var(--color-status-red-text)" }}>*</span>
-          )}
-        </span>
+          {required && <span className="text-status-red-text">*</span>}
+        </label>
       )}
-      <div
-        className={`${styles.inputWrapper} ${
-          iconProps &&
-          (iconProps.position === "right" ? styles.iconRight : styles.iconLeft)
-        }`}
-      >
+      <div className="relative flex items-center">
         {multiline ? (
-          <textarea
-            name={name}
-            required={required}
-            disabled={disabled}
-            rows={4}
-            placeholder={placeholder}
-            className={`${styles.input} placeholder:text-paragraph-2 ${styles.multiline}`}
-            value={currentValue}
-            onChange={handleChange}
-          />
+          <textarea rows={4} {...inputProps} />
         ) : (
-          <input
-            name={name}
-            type={type}
-            required={required}
-            disabled={disabled}
-            placeholder={placeholder}
-            className={`${styles.input} placeholder:text-paragraph-2 `}
-            value={currentValue}
-            onChange={handleChange}
-          />
+          <input type={type} {...inputProps} />
         )}
-
         {iconProps && (
           <div
-            className={`${styles.iconContainer} ${iconProps.onClick ? styles.clickable : ""}`}
-            onClick={(e) => {
-              if (iconProps.onClick) iconProps.onClick(e);
-            }}
+            className={`absolute inline-flex h-full items-center justify-center text-grey-stroke-strong ${
+              iconProps.position === "right"
+                ? "right-[0.6rem]"
+                : "left-[0.6rem]"
+            } ${
+              iconProps.onClick
+                ? "cursor-pointer hover:text-brand-stroke-strong"
+                : "pointer-events-none"
+            }`}
+            onClick={iconProps.onClick}
           >
             <BogIcon {...iconProps.iconProps} />
           </div>

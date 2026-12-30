@@ -1,0 +1,120 @@
+/* Always emit these tokens: Mapbox reads route paint values from JavaScript. */
+@theme static {
+  --color-map-pickup: #eb2525;
+  --color-map-dropoff: #16a34a;
+  --color-map-route: #2563eb;
+  --map-route-width: 5;
+  --map-route-opacity: 0.8;
+}
+
+@theme static {
+  --breakpoint-mobile: 640px;
+  --breakpoint-tablet: 768px;
+  --breakpoint-desktop: 1024px;
+
+  --color-brand-text: #183777;
+  --color-brand-pressed: #152d55;
+  --color-brand-stroke-strong: #416ebccc;
+  --color-brand-stroke-weak: #416ebc33;
+  --color-brand-hover: #416ebc80;
+  --color-brand-fill: #416ebc0d;
+  --color-brand-surface: #dcecf8;
+  --color-brand-accent: #416ebc;
+  --color-map-pin: #416ebc;
+  --color-map-location-fill: #a7d0ed;
+  --color-grey-text-strong: #22070b;
+  --color-grey-text-weak: #22070bb2;
+  --color-grey-stroke-strong: #22070b80;
+  --color-grey-off-state: #22070b26;
+  --color-grey-stroke-weak: #22070b1a;
+  --color-grey-fill-weak: #22070b0d;
+  --color-grey-fill-weaker: #22070b06;
+  --color-status-blue-text: #325ce8;
+  --color-status-blue-stroke-strong: #325ce8cc;
+  --color-status-blue-stroke-weak: #325ce833;
+  --color-status-blue-fill: #325ce80d;
+  --color-status-green-stroke-strong: #0a7b40cc;
+  --color-status-green-stroke-weak: #0a7b4033;
+  --color-status-green-fill: #0a7b400d;
+  --color-status-amber-icon: #dfa300;
+  --color-status-amber-text: #8f6c1a;
+  --color-status-amber-stroke-strong: #8f6c1acc;
+  --color-status-amber-stroke-weak: #8f6c1a33;
+  --color-status-amber-fill: #8f6c1a0d;
+  --color-status-red-text: #c73a3a;
+  --color-status-red-stroke-strong: #c73a3acc;
+  --color-status-red-stroke-weak: #c73a3a33;
+  --color-status-red-fill: #c73a3a0d;
+  --color-solid-bg-sunken: #f9f9f9;
+  --color-solid-bg-base: #ffffff;
+  --color-overlay: rgb(0 0 0 / 30%);
+  --color-shadow: rgb(34 7 11 / 16%);
+  --shadow-popover:
+    0 0.8rem 0.8rem -0.4rem rgb(0 0 0 / 4%),
+    0 2rem 2.4rem -0.4rem rgb(0 0 0 / 8%);
+
+  --color-checkbox-checked: #183777;
+  --color-checkbox-border: #416ebc;
+  --color-admin-bg: #a7d0ed66;
+
+  /* Ride status chips */
+  --color-status-yellow: #ffd17f;
+  --color-status-green: #bbf7d0;
+  --color-status-green-text: #14532d;
+  --color-status-pink: #f4a0a0;
+  --color-status-grey: #efeded;
+
+  --text-desktop-display: 48px;
+  --text-desktop-heading-1: 40px;
+  --text-desktop-heading-2: 32px;
+  --text-desktop-heading-3: 24px;
+  --text-desktop-heading-4: 20px;
+  --text-mobile-display: 32px;
+  --text-mobile-heading-1: 28px;
+  --text-mobile-heading-2: 24px;
+  --text-mobile-heading-3: 20px;
+  --text-mobile-heading-4: 18px;
+  --text-desktop-paragraph-1: 18px;
+  --text-desktop-paragraph-2: 16px;
+  --text-desktop-small: 12px;
+  --text-label: 16px;
+  --text-mobile-paragraph-1: 16px;
+  --text-mobile-paragraph-2: 14px;
+  --text-mobile-small: 12px;
+
+  --text-desktop-display--line-height: 56px;
+  --text-desktop-heading-1--line-height: 48px;
+  --text-desktop-heading-2--line-height: 40px;
+  --text-desktop-heading-3--line-height: 32px;
+  --text-desktop-heading-4--line-height: 28px;
+  --text-mobile-display--line-height: 40px;
+  --text-mobile-heading-1--line-height: 36px;
+  --text-mobile-heading-2--line-height: 32px;
+  --text-mobile-heading-3--line-height: 28px;
+  --text-mobile-heading-4--line-height: 24px;
+  --text-desktop-paragraph-1--line-height: 24px;
+  --text-desktop-paragraph-2--line-height: 20px;
+  --text-desktop-small--line-height: 18px;
+  --text-label--line-height: 28px;
+  --text-mobile-paragraph-1--line-height: 24px;
+  --text-mobile-paragraph-2--line-height: 22px;
+  --text-mobile-small--line-height: 18px;
+
+  --font-heading:
+    Visby Bold, Visby Extra Bold, ui-sans-serif, system-ui, sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-heading-display:
+    Visby Extra Bold, ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
+    "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-paragraph:
+    Open Sans Regular, ui-sans-serif, system-ui, sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+
+  --animate-fade-in: fade-in 0.25s ease-out;
+  --animate-fade-out: fade-out 0.25s ease-out;
+
+  --layout-content-max: 100rem;
+  --layout-content-pad-x: 3.2rem;
+  --layout-content-pad-y: 3.2rem;
+  --layout-admin-pad-x: 5.6rem;
+}

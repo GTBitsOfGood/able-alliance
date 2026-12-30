@@ -4,8 +4,6 @@ import { format } from "date-fns";
 
 import { parseCalendarDate } from "@/utils/dateEst";
 
-import styles from "./schedule.module.css";
-
 interface ScheduleSummaryProps {
   date: string;
   hasPlan: boolean;
@@ -38,10 +36,15 @@ export default function ScheduleSummary({
   onRefresh,
 }: ScheduleSummaryProps) {
   return (
-    <section className={styles.dayHeader} aria-label="Daily summary">
+    <section
+      className="flex items-center justify-between gap-[1.6rem] max-tablet:flex-wrap max-tablet:items-start"
+      aria-label="Daily summary"
+    >
       <div>
-        <h2>{format(parseCalendarDate(date), "EEEE, MMMM d")}</h2>
-        <p>
+        <h2 className="font-heading text-desktop-heading-3 font-bold">
+          {format(parseCalendarDate(date), "EEEE, MMMM d")}
+        </h2>
+        <p className="mt-[0.4rem] text-grey-text-weak">
           {hasPlan
             ? `${rideCount} rides · ${requestedCount} ${generated ? "requested" : "need assignments"} · ${driverCount} drivers on shift`
             : loading
@@ -49,12 +52,14 @@ export default function ScheduleSummary({
               : "Schedule unavailable"}
         </p>
       </div>
-      <div className={styles.generateControls}>
+      <div className="flex flex-wrap items-center justify-end gap-[1.6rem] max-tablet:w-full max-tablet:justify-start">
         {generatedAt && (
-          <small>Generated at {format(generatedAt, "h:mm a")}</small>
+          <small className="text-desktop-small text-grey-text-weak">
+            Generated at {format(generatedAt, "h:mm a")}
+          </small>
         )}
         <button
-          className={styles.btnSecondary}
+          className="cursor-pointer rounded-[0.4rem] border border-brand-stroke-strong bg-solid-bg-base px-[1.6rem] py-[0.9rem] font-paragraph text-desktop-paragraph-2 font-semibold whitespace-nowrap text-brand-text enabled:hover:bg-brand-fill disabled:cursor-not-allowed disabled:opacity-50"
           disabled={busy || !isAdmin}
           onClick={onGenerate}
         >
@@ -66,7 +71,7 @@ export default function ScheduleSummary({
         </button>
         {!generated && (
           <button
-            className={styles.iconButton}
+            className="inline-flex min-h-[3.6rem] min-w-[3.6rem] shrink-0 cursor-pointer items-center justify-center rounded-[0.4rem] border-none bg-transparent p-[0.6rem] text-desktop-heading-4 enabled:hover:bg-grey-fill-weak"
             aria-label="Refresh schedule"
             disabled={busy}
             onClick={onRefresh}

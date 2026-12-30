@@ -10,7 +10,6 @@ import BogDropdown from "@/components/BogDropdown/BogDropdown";
 import InvitationTypes from "@/components/InvitationTypes";
 import { baseUserSchema, studentSchema } from "@/schemas/user";
 import type { UserType } from "@db/generated/enums";
-import styles from "./inviteUser.module.css";
 
 export default function InviteUserPage() {
   const { data: session } = useSession();
@@ -92,13 +91,24 @@ export default function InviteUserPage() {
   if (!session?.user) return null;
 
   return (
-    <div className={styles.page}>
-      <Link href="/admin/directory/students" className={styles.back}>
+    <div className="max-w-400 px-(--layout-admin-pad-x) py-(--layout-content-pad-y) font-paragraph text-[1.6rem] text-grey-text-strong max-mobile:px-[1.6rem] max-mobile:py-[2.4rem]">
+      <Link
+        href="/admin/directory/students"
+        className="mb-[1.2rem] inline-block"
+      >
         Back to directory
       </Link>
-      <h1 className="text-display m-0">Invite user</h1>
-      <form onSubmit={invite} className={styles.form}>
-        <fieldset disabled={submitting} className={styles.fields}>
+      <h1 className="m-0 font-heading text-mobile-display desktop:text-desktop-display">
+        Invite user
+      </h1>
+      <form
+        onSubmit={invite}
+        className="rounded-[0.8rem] border border-grey-off-state px-[3.2rem] py-[2.4rem] max-mobile:px-[1.6rem] max-mobile:py-8"
+      >
+        <fieldset
+          disabled={submitting}
+          className="m-0 flex min-w-0 flex-col gap-[2.4rem] border-0 p-0"
+        >
           <div className={styles.row}>
             <BogTextInput
               name="firstName"
@@ -141,7 +151,7 @@ export default function InviteUserPage() {
           />
           {isStudent && (
             <section
-              className={styles.student}
+              className="flex flex-col gap-[1.6rem] border-t border-t-grey-off-state pt-[2.4rem] [&_h2]:m-0 [&_h2]:font-heading [&_h2]:text-[2rem]"
               aria-labelledby="student-details-title"
             >
               <h2 id="student-details-title">Student details</h2>
@@ -169,11 +179,11 @@ export default function InviteUserPage() {
           )}
         </fieldset>
         {error && (
-          <p className={styles.error} role="alert">
+          <p className="mt-8 text-status-red-text" role="alert">
             {error}
           </p>
         )}
-        <div className={styles.actions}>
+        <div className="mt-[2.4rem] flex items-center gap-[2.4rem]">
           <BogButton type="submit" disabled={submitting || types.length === 0}>
             {submitting ? "Inviting…" : "Invite user"}
           </BogButton>
@@ -183,3 +193,7 @@ export default function InviteUserPage() {
     </div>
   );
 }
+
+const styles = {
+  row: "grid grid-cols-2 gap-[3.2rem] *:min-w-0 max-mobile:grid-cols-[minmax(0,1fr)] max-mobile:gap-[2.4rem]",
+};

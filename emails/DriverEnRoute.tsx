@@ -5,7 +5,7 @@ import { Text } from "react-email";
 export default function DriverEnRouteEmail(props: RideEmailProps) {
   return (
     <RideEmail {...props} heading={`${props.name}, your driver is on the way`}>
-      <Text style={{ fontSize: "14px", lineHeight: "20px" }}>
+      <Text className="text-mobile-paragraph-2 leading-5">
         Please be ready at your pickup location at {props.pickupTime}.
       </Text>
     </RideEmail>

@@ -7,7 +7,7 @@ import BogButton from "@/components/BogButton/BogButton";
 import { Shifts } from "./Shifts";
 import ConfirmActionModal from "@/components/ConfirmActionModal/ConfirmActionModal";
 import { ProfileRidesTab } from "./ProfileRidesTab";
-import styles from "./profile.module.css";
+
 import type { UserType } from "@/utils/authUser";
 import BogSwitch from "@/components/BogSwitch/BogSwitch";
 import type { DriverProfileResponse } from "@/server/actions/UserAction";
@@ -20,14 +20,14 @@ type ProfileUserResponse = UserResponse | DriverProfileResponse;
 function avatarClass(type: UserType): string {
   switch (type) {
     case "Student":
-      return styles.profileAvatarStudent;
+      return "bg-[#ffcb14]";
     case "Driver":
-      return styles.profileAvatarDriver;
+      return "bg-status-green-text";
     case "Admin":
     case "SuperAdmin":
-      return styles.profileAvatarAdmin;
+      return "bg-status-red-text";
     default:
-      return styles.profileAvatarStudent;
+      return "bg-[#ffcb14]";
   }
 }
 
@@ -235,28 +235,30 @@ export function ProfileView({
     (viewerType === "Admin" || viewerType === "SuperAdmin");
 
   return (
-    <div className={styles.profilePage}>
-      <div className={styles.profileInner}>
+    <div className="box-border min-h-screen bg-solid-bg-base px-(--layout-content-pad-x) py-(--layout-content-pad-y)">
+      <div className="mx-auto w-full max-w-(--layout-content-max)">
         {/* Header */}
-        <header className={styles.profileHeader}>
+        <header className="mb-8 flex max-w-6xl items-center gap-8">
           <div
-            className={`${styles.profileAvatar} ${avatarClass(isOwnProfile ? viewerType : displayUser.types[0])}`}
+            className={`flex size-40 shrink-0 items-center justify-center rounded-[9999px] text-(length:--text-desktop-display) font-medium text-solid-bg-base ${avatarClass(isOwnProfile ? viewerType : displayUser.types[0]) ?? ""}`}
           >
             {avatarLetter}
           </div>
-          <div className={styles.profileNameBlock}>
-            <h1 className={styles.profileDisplayName}>{displayName}</h1>
-            <span className={styles.profileRole}>
+          <div className="flex flex-col gap-[0.3rem]">
+            <h1 className="m-0 text-desktop-heading-2 text-grey-text-strong">
+              {displayName}
+            </h1>
+            <span className="font-paragraph text-desktop-paragraph-1 font-semibold text-grey-stroke-strong">
               {displayUser.types.map(userTypeLabel).join(" · ")}
             </span>
           </div>
         </header>
 
         {/* Tabs */}
-        <div className={styles.tabBar}>
+        <div className="mb-[2.4rem] flex max-w-6xl gap-0 border-b border-b-grey-stroke-weak">
           <button
             type="button"
-            className={`${styles.tab} ${activeTab === "profile" ? styles.tabActive : ""}`}
+            className={`relative -mb-px cursor-pointer border-b-[3px] border-b-transparent bg-transparent px-[2.4rem] py-[1.2rem] font-paragraph text-[1.6rem] font-normal text-grey-text-weak [transition:color_0.15s] hover:text-grey-text-strong ${activeTab === "profile" ? "border-b-2! border-b-grey-text-strong! font-semibold text-grey-text-strong!" : ""}`}
             onClick={() => setActiveTab("profile")}
           >
             Profile
@@ -264,7 +266,7 @@ export function ProfileView({
           {showRidesTab && (
             <button
               type="button"
-              className={`${styles.tab} ${activeTab === "rides" ? styles.tabActive : ""}`}
+              className={`relative -mb-px cursor-pointer border-b-[3px] border-b-transparent bg-transparent px-[2.4rem] py-[1.2rem] font-paragraph text-[1.6rem] font-normal text-grey-text-weak [transition:color_0.15s] hover:text-grey-text-strong ${activeTab === "rides" ? "border-b-2! border-b-grey-text-strong! font-semibold text-grey-text-strong!" : ""}`}
               onClick={() => setActiveTab("rides")}
             >
               Rides
@@ -273,7 +275,7 @@ export function ProfileView({
           {showShiftsTab && (
             <button
               type="button"
-              className={`${styles.tab} ${activeTab === "shifts" ? styles.tabActive : ""}`}
+              className={`relative -mb-px cursor-pointer border-b-[3px] border-b-transparent bg-transparent px-[2.4rem] py-[1.2rem] font-paragraph text-[1.6rem] font-normal text-grey-text-weak [transition:color_0.15s] hover:text-grey-text-strong ${activeTab === "shifts" ? "border-b-2! border-b-grey-text-strong! font-semibold text-grey-text-strong!" : ""}`}
               onClick={() => setActiveTab("shifts")}
             >
               Shifts
@@ -282,7 +284,7 @@ export function ProfileView({
           {showSettingsTab && (
             <button
               type="button"
-              className={`${styles.tab} ${activeTab === "settings" ? styles.tabActive : ""}`}
+              className={`relative -mb-px cursor-pointer border-b-[3px] border-b-transparent bg-transparent px-[2.4rem] py-[1.2rem] font-paragraph text-[1.6rem] font-normal text-grey-text-weak [transition:color_0.15s] hover:text-grey-text-strong ${activeTab === "settings" ? "border-b-2! border-b-grey-text-strong! font-semibold text-grey-text-strong!" : ""}`}
               onClick={() => setActiveTab("settings")}
             >
               Settings
@@ -302,12 +304,14 @@ export function ProfileView({
 
         {/* Card */}
         {activeTab === "profile" && (
-          <section className={styles.profileCard}>
+          <section className="max-w-6xl rounded-[0.8rem] border border-grey-off-state bg-solid-bg-base p-[3.2rem]">
             {/* Card header */}
-            <div className={styles.profileCardHeader}>
-              <h2 className={styles.sectionTitle}>Personal Information</h2>
+            <div className="mb-[2.8rem] flex items-center justify-between gap-4">
+              <h2 className="m-0 font-heading text-desktop-heading-4 text-grey-text-strong">
+                Personal Information
+              </h2>
               {editing ? (
-                <div className={styles.editActions}>
+                <div className="flex items-center gap-4">
                   <BogButton
                     variant="secondary"
                     size="medium"
@@ -339,41 +343,48 @@ export function ProfileView({
             </div>
 
             {saveError && (
-              <p className={styles.saveError} role="alert">
+              <p
+                className="mb-[1.6rem] text-[1.3rem] text-status-red-text"
+                role="alert"
+              >
                 {saveError}
               </p>
             )}
 
             {/* Personal info fields */}
-            <div className={styles.profileFieldRows}>
+            <div className="flex flex-col gap-[2.4rem]">
               {/* Row 1: First + Last name */}
-              <div className={styles.profileFieldRow}>
-                <div className={styles.profileField}>
-                  <span className={styles.fieldLabel}>First Name</span>
+              <div className="flex gap-12">
+                <div className="flex flex-1 flex-col gap-[0.4rem]">
+                  <span className="font-paragraph text-desktop-paragraph-1 text-grey-text-weak">
+                    First Name
+                  </span>
                   {editing ? (
                     <input
-                      className={styles.inlineInputDisabled}
+                      className="box-border w-full cursor-not-allowed rounded-[0.4rem] border border-grey-stroke-weak bg-solid-bg-sunken px-4 py-3 font-paragraph text-(length:--text-desktop-paragraph-2) text-grey-text-weak outline-none"
                       value={displayUser.firstName || ""}
                       disabled
                       readOnly
                     />
                   ) : (
-                    <span className={styles.fieldValue}>
+                    <span className="font-paragraph text-desktop-paragraph-1 text-grey-text-strong">
                       {displayUser.firstName || "-"}
                     </span>
                   )}
                 </div>
-                <div className={styles.profileField}>
-                  <span className={styles.fieldLabel}>Last Name</span>
+                <div className="flex flex-1 flex-col gap-[0.4rem]">
+                  <span className="font-paragraph text-desktop-paragraph-1 text-grey-text-weak">
+                    Last Name
+                  </span>
                   {editing ? (
                     <input
-                      className={styles.inlineInputDisabled}
+                      className="box-border w-full cursor-not-allowed rounded-[0.4rem] border border-grey-stroke-weak bg-solid-bg-sunken px-4 py-3 font-paragraph text-(length:--text-desktop-paragraph-2) text-grey-text-weak outline-none"
                       value={displayUser.lastName || ""}
                       disabled
                       readOnly
                     />
                   ) : (
-                    <span className={styles.fieldValue}>
+                    <span className="font-paragraph text-desktop-paragraph-1 text-grey-text-strong">
                       {displayUser.lastName || "-"}
                     </span>
                   )}
@@ -381,18 +392,21 @@ export function ProfileView({
               </div>
 
               {/* Row 2: Preferred name */}
-              <div className={styles.profileFieldRow}>
-                <div className={styles.profileFieldHalf}>
-                  <span className={styles.fieldLabel}>Preferred Name</span>
+              <div className="flex gap-12">
+                <div className="flex max-w-[calc(50%-1.5rem)] flex-[0_0_calc(50%-1.5rem)] flex-col gap-[0.4rem]">
+                  <span className="font-paragraph text-desktop-paragraph-1 text-grey-text-weak">
+                    Preferred Name
+                  </span>
                   {editing ? (
                     <input
-                      className={styles.inlineInputEditable}
+                      className="box-border w-full rounded-[0.4rem] border border-grey-stroke-weak bg-solid-bg-base px-4 py-3 font-paragraph
+                        text-(length:--text-desktop-paragraph-2) text-grey-text-strong outline-none focus:border-brand-accent"
                       value={draftPreferredName}
                       onChange={(e) => setDraftPreferredName(e.target.value)}
                       placeholder="Optional"
                     />
                   ) : (
-                    <span className={styles.fieldValue}>
+                    <span className="font-paragraph text-desktop-paragraph-1 text-grey-text-strong">
                       {displayUser.preferredName?.trim() || "-"}
                     </span>
                   )}
@@ -400,18 +414,20 @@ export function ProfileView({
               </div>
 
               {"email" in displayUser && (
-                <div className={styles.profileFieldRow}>
-                  <div className={styles.profileFieldHalf}>
-                    <span className={styles.fieldLabel}>GT Email</span>
+                <div className="flex gap-12">
+                  <div className="flex max-w-[calc(50%-1.5rem)] flex-[0_0_calc(50%-1.5rem)] flex-col gap-[0.4rem]">
+                    <span className="font-paragraph text-desktop-paragraph-1 text-grey-text-weak">
+                      GT Email
+                    </span>
                     {editing ? (
                       <input
-                        className={styles.inlineInputDisabled}
+                        className="box-border w-full cursor-not-allowed rounded-[0.4rem] border border-grey-stroke-weak bg-solid-bg-sunken px-4 py-3 font-paragraph text-(length:--text-desktop-paragraph-2) text-grey-text-weak outline-none"
                         value={displayUser.email}
                         disabled
                         readOnly
                       />
                     ) : (
-                      <span className={styles.fieldValue}>
+                      <span className="font-paragraph text-desktop-paragraph-1 text-grey-text-strong">
                         {displayUser.email}
                       </span>
                     )}
@@ -421,24 +437,19 @@ export function ProfileView({
             </div>
             {/* Accommodations section */}
             {showAccommodations && (
-              <section className={styles.profileSection}>
-                <h3 className={styles.sectionSubtitle}>Accommodations</h3>
-                <div className={styles.sectionBody}>
+              <section className="mt-[3.2rem] border-t border-t-grey-stroke-weak pt-[3.2rem]">
+                <h3 className="m-[0_0_2rem_0] font-heading text-desktop-heading-4 text-grey-text-strong">
+                  Accommodations
+                </h3>
+                <div className="flex flex-col gap-8">
                   {/* Accommodations field */}
-                  <div className={styles.sectionRow}>
-                    <span className={styles.sectionRowLabel}>
+                  <div className="flex flex-col gap-[0.6rem]">
+                    <span className="font-paragraph text-(length:--text-desktop-paragraph-2) text-grey-text-weak">
                       Accommodations
                     </span>
                     {editing ? (
-                      <div
-                        className={styles.accommodationField}
-                        style={{
-                          display: "flex",
-                          flexDirection: "column",
-                          gap: "0.8rem",
-                        }}
-                      >
-                        <div style={{ position: "relative" }}>
+                      <div className="flex max-w-[38.4rem] flex-col gap-[0.8rem]">
+                        <div className="relative">
                           <select
                             value=""
                             onChange={(e) => {
@@ -450,20 +461,7 @@ export function ProfileView({
                                 ]);
                               }
                             }}
-                            style={{
-                              width: "100%",
-                              padding: "0.75rem 1rem",
-                              paddingRight: "2.4rem",
-                              appearance: "none",
-                              border: "1px solid var(--color-grey-stroke-weak)",
-                              borderRadius: "0.4rem",
-                              fontSize: "1.4rem",
-                              fontFamily: "var(--font-paragraph)",
-                              color: "var(--color-grey-text-weak)",
-                              background: "var(--color-solid-bg-sunken)",
-                              cursor: "pointer",
-                              outline: "none",
-                            }}
+                            className="w-full cursor-pointer appearance-none rounded-[0.4rem] border border-grey-stroke-weak bg-solid-bg-sunken px-4 py-3 pr-[2.4rem] font-paragraph text-[1.4rem] text-grey-text-weak outline-none"
                           >
                             <option value="" disabled>
                               Select from list
@@ -478,46 +476,14 @@ export function ProfileView({
                                 </option>
                               ))}
                           </select>
-                          <span
-                            style={{
-                              position: "absolute",
-                              right: "1rem",
-                              top: "50%",
-                              transform: "translateY(-50%)",
-                              pointerEvents: "none",
-                              width: "1.2rem",
-                              height: "1.2rem",
-                              display: "inline-block",
-                              backgroundColor: "var(--color-grey-text-weak)",
-                              clipPath:
-                                "polygon(20% 35%, 50% 65%, 80% 35%, 90% 45%, 50% 80%, 10% 45%)",
-                            }}
-                          />
+                          <span className="pointer-events-none absolute top-1/2 right-4 inline-block size-[1.2rem] transform-[translateY(-50%)] bg-grey-text-weak [clip-path:polygon(20%_35%,50%_65%,80%_35%,90%_45%,50%_80%,10%_45%)]" />
                         </div>
                         {draftAccessibility.length > 0 && (
-                          <div
-                            style={{
-                              display: "flex",
-                              flexWrap: "wrap",
-                              gap: "0.8rem",
-                            }}
-                          >
+                          <div className="flex flex-wrap gap-[0.8rem]">
                             {draftAccessibility.map((opt) => (
                               <span
                                 key={opt}
-                                style={{
-                                  display: "inline-flex",
-                                  alignItems: "center",
-                                  gap: "0.6rem",
-                                  padding: "0.5rem 1rem",
-                                  border:
-                                    "1px solid var(--color-grey-stroke-weak)",
-                                  borderRadius: "0.4rem",
-                                  fontSize: "1.4rem",
-                                  fontFamily: "var(--font-paragraph)",
-                                  background: "var(--color-solid-bg-sunken)",
-                                  color: "var(--color-grey-text-strong)",
-                                }}
+                                className="inline-flex items-center gap-[0.6rem] rounded-[0.4rem] border border-grey-stroke-weak bg-solid-bg-sunken px-4 py-2 font-paragraph text-[1.4rem] text-grey-text-strong"
                               >
                                 {opt}
                                 <button
@@ -529,15 +495,7 @@ export function ProfileView({
                                       ),
                                     )
                                   }
-                                  style={{
-                                    border: "none",
-                                    background: "none",
-                                    cursor: "pointer",
-                                    fontSize: "1.5rem",
-                                    lineHeight: 1,
-                                    padding: 0,
-                                    color: "var(--color-grey-text-strong)",
-                                  }}
+                                  className="cursor-pointer border-none bg-transparent p-0 text-2xl leading-none text-grey-text-strong"
                                 >
                                   ×
                                 </button>
@@ -547,13 +505,7 @@ export function ProfileView({
                         )}
                       </div>
                     ) : (
-                      <div
-                        style={{
-                          display: "flex",
-                          flexDirection: "column",
-                          gap: "0.2rem",
-                        }}
-                      >
+                      <div className="flex flex-col gap-[0.2rem]">
                         {(displayUser.studentInfo?.accessibilityNeeds ?? [])
                           .length > 0 ? (
                           (
@@ -561,33 +513,37 @@ export function ProfileView({
                           ).map((need) => (
                             <span
                               key={need.label}
-                              className={styles.sectionRowValue}
+                              className="font-paragraph text-(length:--text-desktop-paragraph-2) text-grey-text-strong"
                             >
                               {need.label}
                             </span>
                           ))
                         ) : (
-                          <span className={styles.sectionRowValue}>-</span>
+                          <span className="font-paragraph text-(length:--text-desktop-paragraph-2) text-grey-text-strong">
+                            -
+                          </span>
                         )}
                       </div>
                     )}
                   </div>
 
                   {/* Additional Comments field */}
-                  <div className={styles.sectionRow}>
-                    <span className={styles.sectionRowLabel}>
+                  <div className="flex flex-col gap-[0.6rem]">
+                    <span className="font-paragraph text-(length:--text-desktop-paragraph-2) text-grey-text-weak">
                       Additional Comments
                     </span>
                     {editing ? (
                       <textarea
-                        className={styles.inlineTextarea}
+                        className="box-border w-full max-w-[38.4rem] resize-y rounded-[0.4rem] border border-grey-stroke-weak bg-solid-bg-base
+                          px-4 py-3 font-paragraph text-(length:--text-desktop-paragraph-2) leading-[160%] text-grey-text-strong
+                          outline-none focus:border-brand-accent"
                         placeholder="Enter any other comments you would like the driver to know about"
                         value={draftNotes}
                         onChange={(e) => setDraftNotes(e.target.value)}
                         rows={4}
                       />
                     ) : (
-                      <span className={styles.sectionRowValue}>
+                      <span className="font-paragraph text-(length:--text-desktop-paragraph-2) text-grey-text-strong">
                         {displayUser.studentInfo?.notes?.trim() || "-"}
                       </span>
                     )}
@@ -599,11 +555,13 @@ export function ProfileView({
         )}
 
         {activeTab === "settings" && showSettingsTab && (
-          <section className={styles.profileCard}>
-            <div className={styles.profileCardHeader}>
-              <h2 className={styles.sectionTitle}>Notifications</h2>
+          <section className="max-w-6xl rounded-[0.8rem] border border-grey-off-state bg-solid-bg-base p-[3.2rem]">
+            <div className="mb-[2.8rem] flex items-center justify-between gap-4">
+              <h2 className="m-0 font-heading text-desktop-heading-4 text-grey-text-strong">
+                Notifications
+              </h2>
               {editingNotifications ? (
-                <div className={styles.editActions}>
+                <div className="flex items-center gap-4">
                   <BogButton
                     variant="secondary"
                     size="medium"
@@ -633,12 +591,15 @@ export function ProfileView({
             </div>
 
             {notificationSaveError && (
-              <p className={styles.saveError} role="alert">
+              <p
+                className="mb-[1.6rem] text-[1.3rem] text-status-red-text"
+                role="alert"
+              >
                 {notificationSaveError}
               </p>
             )}
 
-            <div className={styles.notificationSettings}>
+            <div className="grid gap-[1.2rem]">
               {hasUserType(displayUser, "Student") && (
                 <>
                   <BogSwitch
@@ -730,7 +691,12 @@ export function ProfileView({
 
         {isOwnProfile && (
           // eslint-disable-next-line @next/next/no-html-link-for-pages
-          <a href="/api/auth/cas/logout" className={styles.logoutButton}>
+          <a
+            href="/api/auth/cas/logout"
+            className="mt-8 inline-flex cursor-pointer items-center gap-[0.6rem] rounded-[0.6rem] border border-status-red-text
+              bg-transparent px-[1.6rem] py-[0.8rem] font-paragraph text-[1.4rem] font-semibold text-status-red-text
+              no-underline [transition:background_0.15s] hover:bg-status-red-fill"
+          >
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="16"
@@ -752,15 +718,20 @@ export function ProfileView({
         )}
 
         {activeTab === "profile" && canDelete && (
-          <div className={styles.deleteSection}>
+          <div className="mt-8 flex flex-col items-start gap-[0.8rem]">
             {deleteError && (
-              <p className={styles.saveError} role="alert">
+              <p
+                className="mb-[1.6rem] text-[1.3rem] text-status-red-text"
+                role="alert"
+              >
                 {deleteError}
               </p>
             )}
             <button
               type="button"
-              className={styles.deleteButton}
+              className="inline-flex cursor-pointer items-center gap-[0.6rem] rounded-[0.6rem] border border-status-red-text
+                bg-transparent px-[1.6rem] py-[0.8rem] font-paragraph text-[1.4rem] font-semibold text-status-red-text
+                [transition:background_0.15s] hover:bg-status-red-fill"
               onClick={() => setShowDeleteModal(true)}
             >
               Delete user

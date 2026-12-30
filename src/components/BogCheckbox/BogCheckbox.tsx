@@ -1,7 +1,6 @@
 import React from "react";
 import * as Checkbox from "@radix-ui/react-checkbox";
 import { Cross2Icon, CheckIcon } from "@radix-ui/react-icons";
-import styles from "./styles.module.css";
 
 interface BogCheckboxProps extends React.ComponentProps<typeof Checkbox.Root> {
   /** The label text that appears to the right of the checkbox. */
@@ -14,7 +13,7 @@ interface BogCheckboxProps extends React.ComponentProps<typeof Checkbox.Root> {
   required?: boolean;
   /** The name of the data this checkbox represents for forms. */
   name: string;
-  /** Additional class names to apply styles to the checkbox. These can be tailwind classes or custom CSS classes. */
+  /** Additional class names to apply styles to the checkbox. Use Tailwind utility classes. */
   className?: string;
   /**
    * Additional CSS styles (applied to the wrapper). To change checkbox colors, pass CSS variables:
@@ -33,32 +32,43 @@ const BogCheckbox = ({
   name,
   style,
   className,
+  id,
   ...props
 }: BogCheckboxProps) => {
+  const generatedId = React.useId();
+  const controlId = id ?? generatedId;
+
   return (
     <div
       style={style}
-      className={`${styles.checkboxContainer} ${disabled ? styles.disabled : ""} ${checked === "indeterminate" ? styles.indeterminate : ""} ${className}`}
+      className={`flex items-center gap-[0.8rem] font-paragraph ${disabled || checked === "indeterminate" ? "cursor-not-allowed" : ""} ${className ?? ""}`}
     >
       <Checkbox.Root
-        className={`${styles.checkbox} ${disabled ? styles.disabled : ""}`}
+        id={controlId}
+        className="box-content flex size-[16px] min-h-[1.6rem] min-w-[1.6rem] cursor-pointer appearance-none items-center justify-center
+          rounded-[4px] border border-grey-off-state bg-white text-left enabled:not-data-[state=indeterminate]:hover:border-checkbox-border
+          disabled:cursor-not-allowed disabled:border-grey-off-state!
+          data-[state='checked']:border-checkbox-border
+          data-[state='checked']:bg-checkbox-checked data-[state='indeterminate']:border-brand-stroke-strong data-[state='indeterminate']:bg-brand-text
+          data-[state=indeterminate]:cursor-not-allowed"
         disabled={disabled}
         checked={checked}
         required={required}
         name={name}
         {...props}
       >
-        <Checkbox.Indicator className={styles.checkboxIndicator}>
+        <Checkbox.Indicator className="flex items-center justify-center text-white">
           {checked === "indeterminate" ? (
-            <Cross2Icon className={styles.checkboxIcon} />
+            <Cross2Icon className="size-[18px]" />
           ) : (
-            <CheckIcon className={styles.checkboxIcon} />
+            <CheckIcon className="size-[18px]" />
           )}
         </Checkbox.Indicator>
       </Checkbox.Root>
       {label && (
         <label
-          className={`${styles.checkboxLabel} ${disabled ? styles.disabled : ""} ${checked === "indeterminate" ? styles.indeterminate : ""}`}
+          htmlFor={controlId}
+          className={`text-mobile-paragraph-2 select-none ${disabled ? "text-grey-off-state" : "text-grey-text-strong"} ${disabled || checked === "indeterminate" ? "cursor-not-allowed" : ""}`}
         >
           {label}
         </label>

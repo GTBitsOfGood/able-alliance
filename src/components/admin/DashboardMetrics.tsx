@@ -1,6 +1,10 @@
 import { InfoIcon, type Icon } from "@phosphor-icons/react";
 
-import styles from "./dashboard.module.css";
+const tooltipTrigger =
+  "group relative inline-flex cursor-help items-center focus-visible:outline-2 focus-visible:outline-brand-text focus-visible:outline-offset-2";
+const tooltip = `pointer-events-none absolute top-[calc(100%+0.8rem)] right-0 z-10 hidden w-[min(24rem,65vw)]
+  rounded-[0.4rem] bg-brand-text px-[1.2rem] py-[0.8rem] text-desktop-small font-normal text-solid-bg-base
+  group-hover:block group-focus:block`;
 
 interface DashboardMetric {
   label: string;
@@ -32,34 +36,58 @@ export default function DashboardMetrics({
   compact?: boolean;
 }) {
   return (
-    <dl className={`${styles.metrics} ${compact ? styles.compactMetrics : ""}`}>
+    <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] gap-[1.6rem]">
       {metrics.map(
         ({ label, value, total, info, description, change, Icon }) => (
-          <div key={label} className={styles.metric}>
-            <Icon size={20} className={styles.metricIcon} aria-hidden="true" />
-            <dt>
-              <span className={styles.metricLabel}>
+          <div
+            key={label}
+            className={`grid min-w-0 items-center gap-[0.8rem] rounded-[0.6rem] border border-grey-stroke-weak bg-solid-bg-base ${
+              compact
+                ? "grid-cols-[auto_minmax(0,1fr)_auto] px-[1.6rem] py-[1.2rem]"
+                : "grid-cols-[auto_minmax(0,1fr)] p-[1.6rem]"
+            }`}
+          >
+            <Icon
+              size={20}
+              className="box-content block rounded-[0.6rem] bg-brand-fill p-[0.6rem] text-brand-text"
+              aria-hidden="true"
+            />
+            <dt className="text-(length:--text-mobile-paragraph-2) leading-[135%] font-semibold">
+              <span className="inline-flex items-center gap-[0.6rem]">
                 {label}
                 {info && (
                   <span
-                    className={styles.metricInfo}
+                    className={`${tooltipTrigger} shrink-0 leading-none`}
                     tabIndex={0}
                     aria-label={info}
                   >
                     <InfoIcon size={16} aria-hidden="true" />
-                    <span role="tooltip">{info}</span>
+                    <span className={tooltip} role="tooltip">
+                      {info}
+                    </span>
                   </span>
                 )}
               </span>
               {description && (
-                <span className={styles.metricDescription}>{description}</span>
+                <span className="mt-[0.2rem] block text-(length:--text-desktop-small) font-normal text-grey-text-weak">
+                  {description}
+                </span>
               )}
             </dt>
-            <dd>
+            <dd
+              className={`font-heading leading-[120%] text-brand-text tabular-nums ${
+                compact
+                  ? "text-(length:--text-desktop-heading-3)"
+                  : "col-2 text-(length:--text-desktop-heading-2)"
+              } ${change ? "flex flex-wrap items-center justify-end gap-[0.8rem]" : ""}`}
+            >
               {number.format(value)}
               {change && (
                 <span
-                  className={`${styles.metricInfo} ${styles.metricTrend}`}
+                  className={`${tooltipTrigger} rounded-[0.4rem] bg-grey-fill-weak px-[0.6rem] py-[0.3rem]
+                    font-paragraph text-desktop-small font-semibold text-grey-text-weak
+                    data-[tone=negative]:bg-status-red-fill data-[tone=negative]:text-status-red-text
+                    data-[tone=positive]:bg-status-green-fill data-[tone=positive]:text-status-green-text`}
                   data-tone={
                     change.value === 0
                       ? "neutral"
@@ -75,11 +103,13 @@ export default function DashboardMetrics({
                   aria-label={`${change.value === null ? "New" : percent.format(change.value)}. ${change.description}`}
                 >
                   {change.value === null ? "New" : percent.format(change.value)}
-                  <span role="tooltip">{change.description}</span>
+                  <span className={tooltip} role="tooltip">
+                    {change.description}
+                  </span>
                 </span>
               )}
               {total !== undefined && (
-                <small className={styles.metricTotal}>
+                <small className="font-paragraph text-(length:--text-mobile-paragraph-2) whitespace-nowrap text-grey-text-weak">
                   {" "}
                   / {number.format(total)}
                 </small>

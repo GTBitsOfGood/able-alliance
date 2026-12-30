@@ -142,12 +142,12 @@ export const dashboardRideStatuses = [
     statuses: Object.values(RouteStatus).filter(
       (status) => outcomeByStatus[status] === "Open",
     ),
-    color: "--chart-open",
+    color: "--color-brand-accent",
   },
   {
     label: routeStatusLabels.CancelledByStudent,
     statuses: [RouteStatus.CancelledByStudent],
-    color: "--chart-cancelled",
+    color: "--color-status-red-text",
   },
   {
     label: routeStatusLabels.CancelledByAdmin,
@@ -157,12 +157,12 @@ export const dashboardRideStatuses = [
   {
     label: routeStatusLabels.Missing,
     statuses: [RouteStatus.Missing],
-    color: "--chart-missing",
+    color: "--color-status-amber-text",
   },
   {
     label: routeStatusLabels.Completed,
     statuses: [RouteStatus.Completed],
-    color: "--chart-completed",
+    color: "--color-status-green-text",
   },
 ];
 

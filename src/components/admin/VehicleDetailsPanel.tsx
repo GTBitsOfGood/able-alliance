@@ -151,44 +151,21 @@ export default function VehicleDetailsPanel({
           size="medium"
           disabled={deleting}
           onClick={() => setShowDeleteConfirm(true)}
-          style={
-            {
-              "--color-brand-stroke-strong": "var(--color-status-red-text)",
-              "--color-brand-text": "var(--color-status-red-text)",
-              "--color-brand-hover": "#a02a2a",
-              borderRadius: "0.5rem",
-            } as React.CSSProperties
-          }
+          className="rounded-lg! [--color-brand-hover:#a02a2a] [--color-brand-stroke-strong:var(--color-status-red-text)] [--color-brand-text:var(--color-status-red-text)]"
         >
           {deleting ? "Archiving…" : "Archive vehicle"}
         </BogButton>
       </div>
 
       {/* Vehicle ID */}
-      <h2
-        style={{
-          fontFamily: "var(--font-heading)",
-          fontSize: "var(--text-desktop-heading-3)",
-          fontWeight: 700,
-          color: "var(--color-grey-text-strong)",
-        }}
-      >
+      <h2 className="font-heading text-(length:--text-desktop-heading-3) font-bold text-grey-text-strong">
         Vehicle ID {vehicle?.vehicleId ?? vehicle?.name}
       </h2>
 
       {/* Vehicle Information Card */}
-      <div
-        className="flex flex-col gap-[2.4rem] px-[3.2rem] py-[2.4rem] border rounded-[0.8rem]"
-        style={{ borderColor: "var(--color-grey-off-state)" }}
-      >
+      <div className="flex flex-col gap-[2.4rem] rounded-[0.8rem] border border-grey-off-state px-[3.2rem] py-[2.4rem]">
         <div className="flex items-center justify-between">
-          <span
-            style={{
-              fontFamily: "var(--font-heading)",
-              fontSize: "var(--text-desktop-paragraph-1)",
-              fontWeight: 700,
-            }}
-          >
+          <span className="font-heading text-(length:--text-desktop-paragraph-1) font-bold">
             Vehicle Information
           </span>
           {isEditing ? (
@@ -198,7 +175,7 @@ export default function VehicleDetailsPanel({
                 size="medium"
                 onClick={handleCancel}
                 disabled={saving}
-                style={{ borderRadius: "0.5rem" } as React.CSSProperties}
+                className="rounded-lg!"
               >
                 Cancel
               </BogButton>
@@ -207,12 +184,7 @@ export default function VehicleDetailsPanel({
                 size="medium"
                 onClick={handleSave}
                 disabled={saving}
-                style={
-                  {
-                    "--color-brand-hover": "#2a52a0",
-                    borderRadius: "0.5rem",
-                  } as React.CSSProperties
-                }
+                className="rounded-lg! [--color-brand-hover:#2a52a0]"
               >
                 {saving ? "Saving…" : "Save changes"}
               </BogButton>
@@ -222,7 +194,7 @@ export default function VehicleDetailsPanel({
               variant="secondary"
               size="medium"
               onClick={() => setIsEditing(true)}
-              style={{ borderRadius: "0.5rem" } as React.CSSProperties}
+              className="rounded-lg!"
             >
               Edit information
             </BogButton>
@@ -237,7 +209,7 @@ export default function VehicleDetailsPanel({
                 label="Vehicle Number"
                 value={name}
                 onChange={(e) => setName((e.target as HTMLInputElement).value)}
-                className="flex-1 basis-[20rem] max-w-[35rem] gap-3"
+                className="max-w-140 flex-1 basis-xs gap-3"
               />
               <BogTextInput
                 name="licensePlate"
@@ -246,7 +218,7 @@ export default function VehicleDetailsPanel({
                 onChange={(e) =>
                   setLicensePlate((e.target as HTMLInputElement).value)
                 }
-                className="flex-1 basis-[20rem] max-w-[35rem] gap-3"
+                className="max-w-140 flex-1 basis-xs gap-3"
               />
             </div>
 
@@ -258,7 +230,7 @@ export default function VehicleDetailsPanel({
                 onChange={(e) =>
                   setDescription((e.target as HTMLInputElement).value)
                 }
-                className="flex-1 basis-[20rem] max-w-[35rem] gap-3"
+                className="max-w-140 flex-1 basis-xs gap-3"
               />
               <BogTextInput
                 name="seatCount"
@@ -267,7 +239,7 @@ export default function VehicleDetailsPanel({
                 onChange={(e) =>
                   setSeatCount((e.target as HTMLInputElement).value)
                 }
-                className="flex-1 basis-[20rem] max-w-[35rem] gap-3"
+                className="max-w-140 flex-1 basis-xs gap-3"
               />
             </div>
 
@@ -285,7 +257,7 @@ export default function VehicleDetailsPanel({
                       : ((v[0] ?? "None") as Vehicle["accessibility"]),
                   )
                 }
-                className="flex-1 basis-[20rem] max-w-[35rem]"
+                className="max-w-140 flex-1 basis-xs"
               />
             </div>
 
@@ -294,74 +266,49 @@ export default function VehicleDetailsPanel({
         ) : (
           <>
             <div className="flex flex-row flex-wrap gap-[5.8rem]">
-              <div className="flex flex-col gap-1 flex-1 basis-[20rem] max-w-[35rem]">
-                <span
-                  style={{
-                    fontSize: "var(--text-desktop-paragraph-2)",
-                    color: "var(--color-grey-text-weak)",
-                  }}
-                >
+              <div className="flex max-w-140 flex-1 basis-xs flex-col gap-1">
+                <span className="text-(length:--text-desktop-paragraph-2) text-grey-text-weak">
                   Vehicle Number
                 </span>
-                <span style={{ fontSize: "var(--text-desktop-paragraph-1)" }}>
+                <span className="text-(length:--text-desktop-paragraph-1)">
                   {vehicle?.name || "—"}
                 </span>
               </div>
-              <div className="flex flex-col gap-1 flex-1 basis-[20rem] max-w-[35rem]">
-                <span
-                  style={{
-                    fontSize: "var(--text-desktop-paragraph-2)",
-                    color: "var(--color-grey-text-weak)",
-                  }}
-                >
+              <div className="flex max-w-140 flex-1 basis-xs flex-col gap-1">
+                <span className="text-(length:--text-desktop-paragraph-2) text-grey-text-weak">
                   License Plate
                 </span>
-                <span style={{ fontSize: "var(--text-desktop-paragraph-1)" }}>
+                <span className="text-(length:--text-desktop-paragraph-1)">
                   {vehicle?.licensePlate || "—"}
                 </span>
               </div>
             </div>
 
             <div className="flex flex-row flex-wrap gap-[5.8rem]">
-              <div className="flex flex-col gap-1 flex-1 basis-[20rem] max-w-[35rem]">
-                <span
-                  style={{
-                    fontSize: "var(--text-desktop-paragraph-2)",
-                    color: "var(--color-grey-text-weak)",
-                  }}
-                >
+              <div className="flex max-w-140 flex-1 basis-xs flex-col gap-1">
+                <span className="text-(length:--text-desktop-paragraph-2) text-grey-text-weak">
                   Description
                 </span>
-                <span style={{ fontSize: "var(--text-desktop-paragraph-1)" }}>
+                <span className="text-(length:--text-desktop-paragraph-1)">
                   {vehicle?.description || "—"}
                 </span>
               </div>
-              <div className="flex flex-col gap-1 flex-1 basis-[20rem] max-w-[35rem]">
-                <span
-                  style={{
-                    fontSize: "var(--text-desktop-paragraph-2)",
-                    color: "var(--color-grey-text-weak)",
-                  }}
-                >
+              <div className="flex max-w-140 flex-1 basis-xs flex-col gap-1">
+                <span className="text-(length:--text-desktop-paragraph-2) text-grey-text-weak">
                   Seat Capacity
                 </span>
-                <span style={{ fontSize: "var(--text-desktop-paragraph-1)" }}>
+                <span className="text-(length:--text-desktop-paragraph-1)">
                   {vehicle?.seatCount ?? "—"}
                 </span>
               </div>
             </div>
 
             <div className="flex flex-row flex-wrap gap-[5.8rem]">
-              <div className="flex flex-col gap-1 flex-1 basis-[20rem] max-w-[35rem]">
-                <span
-                  style={{
-                    fontSize: "var(--text-desktop-paragraph-2)",
-                    color: "var(--color-grey-text-weak)",
-                  }}
-                >
+              <div className="flex max-w-140 flex-1 basis-xs flex-col gap-1">
+                <span className="text-(length:--text-desktop-paragraph-2) text-grey-text-weak">
                   Accommodations
                 </span>
-                <span style={{ fontSize: "var(--text-desktop-paragraph-1)" }}>
+                <span className="text-(length:--text-desktop-paragraph-1)">
                   {vehicle?.accessibility || "—"}
                 </span>
               </div>
@@ -372,13 +319,7 @@ export default function VehicleDetailsPanel({
 
       {/* Assigned Rides */}
       <div className="flex flex-col gap-[0.8rem]">
-        <h2
-          style={{
-            fontFamily: "var(--font-heading)",
-            fontSize: "var(--text-desktop-heading-3)",
-            fontWeight: 700,
-          }}
-        >
+        <h2 className="font-heading text-(length:--text-desktop-heading-3) font-bold">
           Assigned Rides
         </h2>
         <ProfileRidesTab userId={vehicleId} userType="Vehicle" />

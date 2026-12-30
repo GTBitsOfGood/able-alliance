@@ -2,8 +2,6 @@ import type { ReactNode } from "react";
 
 import BogButton from "@/components/BogButton/BogButton";
 
-import styles from "./dashboard.module.css";
-
 export default function DashboardReportState({
   loading,
   error,
@@ -19,7 +17,10 @@ export default function DashboardReportState({
 }) {
   if (loading) {
     return (
-      <div className={`${styles.panel} ${styles.empty}`} role="status">
+      <div
+        className="grid min-w-0 scroll-mt-(--layout-content-pad-y) justify-items-center gap-[1.6rem] rounded-[0.6rem] border border-grey-stroke-weak bg-solid-bg-base px-[1.6rem] py-16 text-center max-tablet:py-[1.6rem]"
+        role="status"
+      >
         Loading ride statistics…
       </div>
     );
@@ -27,7 +28,7 @@ export default function DashboardReportState({
 
   if (error) {
     return (
-      <div className={`${styles.panel} ${styles.empty}`}>
+      <div className="grid min-w-0 scroll-mt-(--layout-content-pad-y) justify-items-center gap-[1.6rem] rounded-[0.6rem] border border-grey-stroke-weak bg-solid-bg-base px-[1.6rem] py-16 text-center max-tablet:py-[1.6rem]">
         <p role="alert">Unable to load ride statistics.</p>
         <BogButton
           type="button"
@@ -44,7 +45,10 @@ export default function DashboardReportState({
   return (
     <>
       {refreshError && (
-        <p role="status" className={styles.refreshNotice}>
+        <p
+          role="status"
+          className="m-0 text-(length:--text-mobile-paragraph-2) text-grey-text-weak"
+        >
           {refreshError}
         </p>
       )}

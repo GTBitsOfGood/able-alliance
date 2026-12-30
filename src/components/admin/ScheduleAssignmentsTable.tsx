@@ -9,7 +9,8 @@ import type { VehicleEntry } from "@/types/admin";
 
 import RideStatusChip from "./RideStatusChip";
 import ScheduleRidePreview from "./ScheduleRidePreview";
-import styles from "./schedule.module.css";
+
+import ScheduleStatusChip from "./ScheduleStatusChip";
 
 interface ScheduleAssignmentsTableProps {
   rideRows: ScheduleRide[];
@@ -36,18 +37,25 @@ export default function ScheduleAssignmentsTable({
   onAssignmentChange,
 }: ScheduleAssignmentsTableProps) {
   return (
-    <section className={styles.section} aria-label="Ride assignments">
-      <h3>{generated ? "Review Assignments" : "Ride Assignments"}</h3>
+    <section
+      className="flex min-w-0 flex-col gap-[1.2rem] last:pb-[3.2rem]"
+      aria-label="Ride assignments"
+    >
+      <h3 className="font-heading text-desktop-heading-4 font-bold">
+        {generated ? "Review Assignments" : "Ride Assignments"}
+      </h3>
       {!rideRows.length ? (
-        <p className={styles.empty}>No ride requests for this day.</p>
+        <p className="rounded-[0.4rem] border border-grey-stroke-weak px-8 py-16 text-center text-grey-text-weak">
+          No ride requests for this day.
+        </p>
       ) : (
         <div
-          className={styles.tableScroll}
+          className="max-w-full overflow-auto"
           tabIndex={0}
           role="region"
           aria-label="Scrollable assignments table"
         >
-          <table className={styles.table}>
+          <table className="w-full min-w-400 border-collapse text-mobile-paragraph-2">
             <thead>
               <tr>
                 {[
@@ -58,7 +66,11 @@ export default function ScheduleAssignmentsTable({
                   "Pickup",
                   "Dropoff",
                 ].map((heading) => (
-                  <th key={heading} scope="col">
+                  <th
+                    className="bg-brand-surface p-[1.6rem] text-left text-mobile-paragraph-2 text-grey-text-strong"
+                    key={heading}
+                    scope="col"
+                  >
                     {heading}
                   </th>
                 ))}
@@ -67,6 +79,7 @@ export default function ScheduleAssignmentsTable({
             <tbody>
               {rideRows.map((ride) => (
                 <tr
+                  className="focus:bg-brand-fill focus:outline-2 focus:outline-offset-2 focus:outline-brand-text"
                   key={ride.id}
                   tabIndex={-1}
                   ref={(node) => {
@@ -77,41 +90,48 @@ export default function ScheduleAssignmentsTable({
                     }
                   }}
                 >
-                  <td>
+                  <td className={cell}>
                     {ride.changeRequest ? (
                       <ScheduleRidePreview ride={ride}>
-                        <button className={styles.statusButton}>
+                        <button className="cursor-pointer rounded-[99rem] data-[state='open']:shadow-[0_0_0_0.2rem_var(--color-brand-stroke-strong)]">
                           <RideStatusChip status={ride.changeRequest.status} />
                         </button>
                       </ScheduleRidePreview>
                     ) : (
-                      <span
-                        className={`${styles.chip} ${styles[ride.needsReview ? "unassigned" : ride.kind]}`}
-                      >
-                        {ride.needsReview
-                          ? "Needs Review"
-                          : ride.kind === "existing"
-                            ? "Scheduled"
-                            : ride.kind === "proposed"
-                              ? "Proposed"
-                              : "Requested"}
-                      </span>
+                      <ScheduleStatusChip
+                        kind={ride.kind}
+                        needsReview={ride.needsReview}
+                      />
                     )}
                   </td>
-                  <td>
-                    <Link href={`/rides/${ride.id}`}>{ride.studentName}</Link>
+                  <td className={cell}>
+                    <Link
+                      className="text-grey-text-strong no-underline hover:underline"
+                      href={`/rides/${ride.id}`}
+                    >
+                      {ride.studentName}
+                    </Link>
                     {ride.accommodations.length > 0 && (
-                      <small>{ride.accommodations.join(", ")}</small>
+                      <small className={note}>
+                        {ride.accommodations.join(", ")}
+                      </small>
                     )}
                     {ride.reason && (
-                      <small className={ride.needsReview ? styles.reason : ""}>
+                      <small
+                        className={
+                          ride.needsReview
+                            ? `${note} text-status-red-text`
+                            : note
+                        }
+                      >
                         {ride.reason}
                       </small>
                     )}
                   </td>
-                  <td>
+                  <td className={cell}>
                     {ride.kind === "proposed" ? (
                       <select
+                        className="w-full max-w-2xs min-w-0 rounded-[0.4rem] border border-grey-stroke-weak bg-solid-bg-sunken p-[0.8rem] text-desktop-small text-grey-text-strong"
                         aria-label={`Driver for ${ride.studentName}`}
                         value={ride.driverId}
                         disabled={busy || stale}
@@ -133,10 +153,10 @@ export default function ScheduleAssignmentsTable({
                       ride.driverName
                     )}
                   </td>
-                  <td>{ride.vehicleLabel || "—"}</td>
-                  <td>
+                  <td className={cell}>{ride.vehicleLabel || "—"}</td>
+                  <td className={cell}>
                     {formatMinutes(ride.start)} @ {ride.pickupName}
-                    <small>
+                    <small className={note}>
                       Trip Window{" "}
                       {formatMinuteRange(
                         ride.tripWindowStart,
@@ -144,12 +164,12 @@ export default function ScheduleAssignmentsTable({
                       )}
                     </small>
                   </td>
-                  <td>
+                  <td className={cell}>
                     {ride.estimatedDropoff != null
                       ? `${formatMinutes(ride.estimatedDropoff)} @ `
                       : ""}
                     {ride.dropoffName}
-                    <small>
+                    <small className={note}>
                       {ride.estimatedDropoff != null
                         ? "Estimated dropoff"
                         : "No dropoff estimate"}
@@ -164,3 +184,7 @@ export default function ScheduleAssignmentsTable({
     </section>
   );
 }
+
+const cell =
+  "border-b border-grey-fill-weak px-[1.6rem] py-[1.4rem] align-middle text-grey-text-weak first:pl-[0.4rem]";
+const note = "mt-[0.4rem] block text-desktop-small";

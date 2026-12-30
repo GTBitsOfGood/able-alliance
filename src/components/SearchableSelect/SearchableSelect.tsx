@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
-import styles from "./styles.module.css";
+
 import BogIcon from "@/components/BogIcon/BogIcon";
 
 export type SearchableSelectOption = { value: string; label: string };
@@ -121,7 +121,7 @@ export function SearchableSelect({
   }, [highlighted, open]);
 
   return (
-    <div className={`${styles.wrapper} ${className ?? ""}`}>
+    <div className={`relative flex items-center gap-2 ${className ?? ""}`}>
       <input
         id={id}
         aria-label={ariaLabel}
@@ -130,7 +130,7 @@ export function SearchableSelect({
         placeholder={placeholder}
         value={open ? draft : selectedLabel}
         required={required}
-        className={`${styles.input} ${inputClassName ?? ""}`}
+        className={`box-border w-full min-w-0 flex-1 ${inputClassName ?? ""}`}
         onFocus={handleFocus}
         onFocusCapture={onFocusCapture}
         onChange={handleChange}
@@ -140,7 +140,7 @@ export function SearchableSelect({
       {value && (
         <button
           type="button"
-          className={styles.clearButton}
+          className="flex shrink-0 cursor-pointer items-center justify-center border-none bg-transparent p-0 text-grey-text-weak hover:text-grey-text-strong"
           aria-label={
             ariaLabel ? `Clear ${ariaLabel.toLowerCase()}` : "Clear selection"
           }
@@ -152,13 +152,19 @@ export function SearchableSelect({
         </button>
       )}
       {open && filtered.length > 0 && (
-        <ul ref={listRef} className={styles.dropdown} role="listbox">
+        <ul
+          ref={listRef}
+          className="absolute top-[calc(100%+0.4rem)] left-0 z-200 m-0 max-h-80 min-w-full list-none overflow-x-hidden
+            overflow-y-auto rounded-lg border border-grey-stroke-weak bg-solid-bg-base px-0
+            py-[0.4rem] shadow-[0_0.4rem_1.2rem_rgba(0,0,0,0.12)]"
+          role="listbox"
+        >
           {filtered.map((option, i) => (
             <li
               key={option.value}
               role="option"
               aria-selected={i === highlighted}
-              className={`${styles.option} ${i === highlighted ? styles.optionHighlighted : ""}`}
+              className={`cursor-pointer px-[1.4rem] py-[0.8rem] font-paragraph text-2xl wrap-anywhere whitespace-normal text-grey-text-strong ${i === highlighted ? "bg-grey-fill-weak" : ""}`}
               onMouseDown={(e) => {
                 e.preventDefault();
                 commit(option);

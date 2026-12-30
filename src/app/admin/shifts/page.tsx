@@ -7,7 +7,7 @@ import { useSession } from "next-auth/react";
 import { format } from "date-fns";
 import { toast } from "react-toast";
 import { TimeInput } from "@/components/TimeInput/TimeInput";
-import scheduleStyles from "@/components/admin/schedule.module.css";
+
 import BogButton from "@/components/BogButton/BogButton";
 import BogDropdown from "@/components/BogDropdown/BogDropdown";
 import DatePicker from "@/components/DatePicker/DatePicker";
@@ -34,7 +34,12 @@ import {
 import { nextServiceDate } from "@/utils/rideTiming";
 import { SERVICE_START_TIME, SERVICE_END_TIME } from "@/utils/consts";
 import type { CalendarShift, ShiftInput, ShiftPlanner } from "@/types/shifts";
-import styles from "./styles.module.css";
+
+const toolbarButton =
+  "inline-flex min-h-[4.4rem] items-center justify-center gap-[0.6rem]";
+const fieldLabel = "flex min-w-0 flex-1 flex-col gap-[0.6rem]";
+const fieldInput =
+  "w-full min-w-0 rounded-[0.4rem] border border-grey-stroke-weak bg-solid-bg-base p-[0.8rem] text-grey-text-strong";
 
 const driverHues = [215, 158, 270, 37, 186, 315, 90, 239, 172, 290, 52, 201];
 
@@ -336,7 +341,7 @@ export default function ShiftsPage() {
     return (
       <>
         <span
-          className={styles.driverDot}
+          className="mr-[0.6rem] inline-block size-4 flex-none self-center rounded-full align-middle"
           style={{ backgroundColor: data?.colors.get(id) }}
         />
         {person.firstName} {person.lastName}
@@ -348,20 +353,33 @@ export default function ShiftsPage() {
   if (status === "loading" || !isAdmin) return null;
 
   return (
-    <div className={`${scheduleStyles.page} ${styles.page}`}>
-      <header className={styles.heading}>
-        <h1 className="text-heading-1">Shifts</h1>
+    <div className="@container flex min-w-0 flex-1 flex-col gap-[1.8rem]! px-(--layout-admin-pad-x) pt-(--layout-content-pad-y) pb-[2.4rem] font-paragraph text-mobile-paragraph-2 text-grey-text-strong max-tablet:gap-8 [&_:is(button,input,select,a):focus-visible]:[outline:0.2rem_solid_var(--color-brand-text)] [&_:is(button,input,select,a):focus-visible]:outline-offset-2 [&_button:disabled]:cursor-not-allowed [&_button:disabled]:opacity-50 [@media(max-width:700px)]:px-[1.6rem]">
+      <header className="flex flex-wrap items-center justify-between gap-[1.2rem]">
+        <h1 className="m-0 font-heading text-mobile-heading-1 desktop:text-desktop-heading-1">
+          Shifts
+        </h1>
         {notices.length > 0 && (
-          <div className={styles.notices}>
+          <div className="flex flex-wrap items-center gap-[0.6rem] text-[1.4rem] text-grey-text-weak">
             <span>Next 2 weeks</span>
             {notices.map(({ kind, label }) => (
               <button
                 key={kind}
-                className={styles[kind]}
+                className={`flex cursor-pointer items-center gap-[0.6rem] rounded-[0.6rem] bg-transparent px-[0.8rem] py-[0.6rem] font-semibold hover:bg-grey-fill-weak aria-expanded:bg-grey-fill-weak ${
+                  kind === "partial"
+                    ? "text-status-amber-text"
+                    : "text-status-red-text"
+                }`}
                 aria-expanded={expanded === kind}
                 onClick={() => setExpanded(expanded === kind ? null : kind)}
               >
-                <WarningIcon weight="fill" size={18} aria-hidden="true" />
+                <WarningIcon
+                  className={
+                    kind === "partial" ? "text-status-amber-icon" : undefined
+                  }
+                  weight="fill"
+                  size={18}
+                  aria-hidden="true"
+                />
                 {label}
                 <BogIcon
                   name={expanded === kind ? "chevron-up" : "chevron-down"}
@@ -374,10 +392,11 @@ export default function ShiftsPage() {
       </header>
 
       {expandedDays.length > 0 && (
-        <div className={styles.dayLinks}>
+        <div className="flex flex-wrap items-center gap-[0.8rem]">
           {expandedDays.map((day) => (
             <button
               key={day}
+              className="cursor-pointer border-b border-grey-stroke-weak bg-transparent px-[0.8rem] py-[0.6rem] text-brand-text hover:bg-brand-fill"
               disabled={saving}
               onClick={() => {
                 changeWeek(day);
@@ -390,7 +409,12 @@ export default function ShiftsPage() {
         </div>
       )}
 
-      <div className={styles.toolbar} role="group" aria-label="Shift actions">
+      <div
+        className="flex flex-wrap items-center justify-end gap-4 [&>nav]:w-[min(35rem,100%)] [@container(max-width:49rem)]:justify-between
+          [@container(max-width:49rem)]:gap-2 [@container(max-width:78rem)]:[&>nav]:w-full"
+        role="group"
+        aria-label="Shift actions"
+      >
         <DatePicker
           mode="week"
           compact
@@ -402,7 +426,7 @@ export default function ShiftsPage() {
         />
         <BogDropdown
           name="driverFilter"
-          className={styles.driverFilter}
+          className="mr-auto h-[4.4rem] w-[clamp(16rem,19cqi,23rem)] min-w-0! [&>button]:rounded-[0.4rem] [&>button]:px-[1.2rem] [&>button]:text-grey-text-strong [@container(max-width:49rem)]:w-full"
           aria-label="Filter by driver"
           placeholder="All drivers"
           disabled={busy}
@@ -414,7 +438,7 @@ export default function ShiftsPage() {
           }}
         />
         <button
-          className={scheduleStyles.btnSecondary}
+          className={`cursor-pointer rounded-[0.4rem] border border-brand-stroke-strong bg-solid-bg-base px-[1.6rem] py-[0.9rem] font-paragraph text-desktop-paragraph-2 font-semibold whitespace-nowrap text-brand-text enabled:hover:bg-brand-fill disabled:cursor-not-allowed disabled:opacity-50 ${toolbarButton ?? ""} [@container(max-width:98rem)]:px-[0.8rem]`}
           aria-label="Copy previous week"
           title="Copy previous week"
           disabled={busy}
@@ -424,10 +448,12 @@ export default function ShiftsPage() {
           }}
         >
           <CopyIcon size={18} />
-          <span className={styles.copyLabel}>Copy previous week</span>
+          <span className="[@container(max-width:98rem)]:hidden">
+            Copy previous week
+          </span>
         </button>
         <button
-          className={scheduleStyles.btnPrimary}
+          className={`cursor-pointer rounded-[0.4rem] border border-brand-text bg-brand-text px-[1.6rem] py-[0.9rem] font-paragraph text-desktop-paragraph-2 font-semibold whitespace-nowrap text-solid-bg-base enabled:hover:bg-brand-pressed disabled:cursor-not-allowed disabled:opacity-50 ${toolbarButton ?? ""} [@container(max-width:49rem)]:px-[0.6rem]`}
           disabled={
             busy || !current?.drivers.length || !current?.vehicles.length
           }
@@ -436,7 +462,7 @@ export default function ShiftsPage() {
           <BogIcon name="plus" size={18} /> Add shift
         </button>
         <button
-          className={scheduleStyles.iconButton}
+          className="inline-flex min-h-[4.4rem] min-w-[3.6rem] shrink-0 cursor-pointer items-center justify-center rounded-[0.4rem] border-none bg-transparent p-[0.6rem] text-desktop-heading-4 enabled:hover:bg-grey-fill-weak [@container(max-width:98rem)]:px-[0.8rem]"
           aria-label="Refresh shifts"
           title="Refresh shifts"
           disabled={busy}
@@ -448,17 +474,23 @@ export default function ShiftsPage() {
         </button>
       </div>
 
-      <section className={scheduleStyles.section} aria-label="Weekly shifts">
+      <section
+        className="flex min-w-0 flex-col gap-[1.2rem] last:pb-[3.2rem]"
+        aria-label="Weekly shifts"
+      >
         {loading && !current && (
-          <div className={scheduleStyles.empty} role="status">
+          <div
+            className="rounded-[0.4rem] border border-grey-stroke-weak px-8 py-16 text-center text-grey-text-weak"
+            role="status"
+          >
             Loading shifts…
           </div>
         )}
         {!loading && !current && (
-          <div className={scheduleStyles.empty}>
+          <div className="rounded-[0.4rem] border border-grey-stroke-weak px-8 py-16 text-center text-grey-text-weak">
             <p>Unable to load shifts.</p>
             <button
-              className={scheduleStyles.btnSecondary}
+              className="cursor-pointer rounded-[0.4rem] border border-brand-stroke-strong bg-solid-bg-base px-[1.6rem] py-[0.9rem] font-paragraph text-desktop-paragraph-2 font-semibold whitespace-nowrap text-brand-text enabled:hover:bg-brand-fill disabled:cursor-not-allowed disabled:opacity-50"
               onClick={() => void load()}
             >
               Try again
@@ -468,7 +500,7 @@ export default function ShiftsPage() {
         {current && (
           <>
             {(!current.drivers.length || !current.vehicles.length) && (
-              <p className={scheduleStyles.help}>
+              <p className="m-0 text-mobile-paragraph-2 text-grey-text-weak">
                 Add active drivers and vehicles in the directory before
                 scheduling shifts.
               </p>
@@ -509,7 +541,7 @@ export default function ShiftsPage() {
               type="button"
               variant="secondary"
               size="large"
-              className={styles.delete}
+              className="font-semibold [--color-brand-hover:var(--color-status-red-stroke-strong)] [--color-brand-stroke-strong:var(--color-status-red-stroke-strong)] [--color-brand-text:var(--color-status-red-text)]"
               disabled={saving}
               onClick={() => setDeleting(true)}
             >
@@ -541,7 +573,7 @@ export default function ShiftsPage() {
         }}
       >
         {editor && (
-          <div className={styles.form}>
+          <div className="flex flex-col gap-[1.6rem] font-paragraph text-desktop-paragraph-2 font-normal">
             {locked && <p>Past shifts cannot be changed.</p>}
             {!locked && itineraryLocked && (
               <p>Only the driver can change once rides are assigned.</p>
@@ -552,7 +584,10 @@ export default function ShiftsPage() {
                 {label(editor.date)}.
               </p>
             ) : (
-              <fieldset disabled={saving || locked} className={styles.fields}>
+              <fieldset
+                disabled={saving || locked}
+                className="m-0 flex min-w-0 flex-col gap-[1.6rem] border-0 p-0"
+              >
                 <BogDropdown
                   name="driver"
                   label="Driver"
@@ -587,9 +622,10 @@ export default function ShiftsPage() {
                       setEditor({ ...editor, vehicleId: value });
                   }}
                 />
-                <label>
+                <label className={fieldLabel}>
                   Date
                   <input
+                    className={fieldInput}
                     type="date"
                     disabled={itineraryLocked}
                     required
@@ -599,10 +635,11 @@ export default function ShiftsPage() {
                     }
                   />
                 </label>
-                <div className={styles.formRow}>
-                  <label>
+                <div className="flex gap-[1.2rem] [@media(max-width:700px)]:flex-wrap">
+                  <label className={fieldLabel}>
                     Start time
                     <TimeInput
+                      inputClassName={fieldInput}
                       value={editor.start}
                       min={SERVICE_START_TIME}
                       max={
@@ -615,9 +652,10 @@ export default function ShiftsPage() {
                       aria-label="Start time"
                     />
                   </label>
-                  <label>
+                  <label className={fieldLabel}>
                     End time
                     <TimeInput
+                      inputClassName={fieldInput}
                       value={editor.end}
                       min={
                         editor.start && editor.start > SERVICE_START_TIME
@@ -631,7 +669,10 @@ export default function ShiftsPage() {
                     />
                   </label>
                 </div>
-                <div className={styles.conflictList} role="status">
+                <div
+                  className="text-[1.4rem] leading-8 text-status-red-text empty:hidden"
+                  role="status"
+                >
                   {editorConflicts.map(({ id, message }) => (
                     <div key={id}>{message}</div>
                   ))}
@@ -672,14 +713,18 @@ export default function ShiftsPage() {
             setCopyOpen(false);
         }}
       >
-        <div className={styles.copyList}>
+        <div className="max-h-[35vh] overflow-y-auto font-paragraph text-desktop-paragraph-2 font-normal">
           {!copyCandidates.length && <p>No shifts available to copy.</p>}
           {copyCandidates.map((s) => {
             const copied = copyShift(s);
 
             return (
-              <label className={styles.copyItem} key={s.id}>
+              <label
+                className="flex items-start gap-4 border-b border-b-grey-stroke-weak py-4"
+                key={s.id}
+              >
                 <input
+                  className="mt-[0.6rem]"
                   type="checkbox"
                   disabled={saving}
                   checked={selected.has(s.id)}
@@ -698,7 +743,7 @@ export default function ShiftsPage() {
                   <strong>
                     {s.driver.firstName} {s.driver.lastName}
                   </strong>
-                  <small>
+                  <small className="block text-[1.4rem] text-grey-text-weak">
                     {label(estDateKey(new Date(copied.startsAt)))} ·{" "}
                     {shiftTime(copied.startsAt)}–{shiftTime(copied.endsAt)} ·{" "}
                     {s.vehicle.name}

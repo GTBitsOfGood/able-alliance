@@ -3,7 +3,6 @@
 import { RouteStatus } from "@db/generated/enums";
 
 import { routeStatusLabels } from "@/utils/route-status";
-import styles from "./rideStatusChip.module.css";
 
 /**
  * The status pill in the admin rides table. Requested and Scheduled come
@@ -50,3 +49,14 @@ function toneFor(status: RouteStatus): Tone {
       return "cancelled";
   }
 }
+
+const styles = {
+  chip: "inline-flex h-[2.6rem] items-center justify-center rounded-[10000rem] px-[1.2rem] py-0 font-paragraph text-(length:--text-desktop-small) leading-[1.6rem] font-normal whitespace-nowrap",
+  actionRequired: "bg-[#ffa5a5] text-grey-text-strong",
+  progress: "bg-[#99c0ff] text-grey-text-strong",
+  requested: "bg-[#432c30] text-solid-bg-base",
+  scheduled: "bg-status-yellow text-grey-text-strong",
+  complete: "bg-status-green text-status-green-text",
+  missing: "bg-status-pink text-grey-text-strong",
+  cancelled: "bg-status-grey text-grey-text-strong",
+};

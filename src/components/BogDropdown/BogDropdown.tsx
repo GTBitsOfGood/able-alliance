@@ -1,6 +1,6 @@
 import React, { useState, useRef } from "react";
 import { DropdownMenu } from "radix-ui";
-import styles from "./styles.module.css";
+
 import BogIcon from "@/components/BogIcon/BogIcon";
 import BogCheckbox from "@/components/BogCheckbox/BogCheckbox";
 import BogRadioItem from "@/components/BogRadioItem/BogRadioItem";
@@ -32,7 +32,7 @@ interface BogDropdownProps extends React.HTMLAttributes<HTMLDivElement> {
   disabled?: boolean;
   /** Function that is called when the selection is changed. */
   onSelectionChange?: (selection: string | string[]) => void;
-  /** Additional class names to apply styles to the dropdown. These can be tailwind classes or custom CSS classes. */
+  /** Additional class names to apply styles to the dropdown. Use Tailwind utility classes. */
   className?: string;
   /** Additional CSS styles to apply to the dropdown. */
   style?: React.CSSProperties;
@@ -205,15 +205,16 @@ export default function BogDropdown({
   };
 
   return (
-    <div className={`${styles.dropdownContainer} ${className}`} style={style}>
+    <div
+      className={`flex min-w-[35%] flex-col gap-1 font-paragraph text-mobile-paragraph-2 desktop:text-desktop-paragraph-2 ${className ?? ""}`}
+      style={style}
+    >
       {(label || required) && (
-        <label className={styles.label}>
-          <span style={{ display: "inline-flex" }}>
+        <label className="text-grey-text-strong">
+          <span className="inline-flex">
             {label}
             &nbsp;
-            {required && (
-              <span style={{ color: "var(--color-status-red-text)" }}>*</span>
-            )}
+            {required && <span className="text-status-red-text">*</span>}
           </span>
         </label>
       )}
@@ -221,7 +222,7 @@ export default function BogDropdown({
         <DropdownMenu.Trigger
           ref={triggerRef}
           aria-label={ariaLabel}
-          className={styles.trigger}
+          className={`group flex size-full min-w-0 items-center justify-between gap-[0.8rem] rounded-sm border border-grey-stroke-weak bg-solid-bg-sunken px-2 text-grey-stroke-strong focus-visible:outline-brand-text enabled:cursor-pointer enabled:hover:border-brand-stroke-strong disabled:cursor-not-allowed disabled:text-grey-off-state disabled:hover:border-grey-off-state data-[state=open]:border-brand-stroke-strong ${type !== "search" ? "py-3" : ""}`}
           data-disabled={disabled}
           disabled={disabled}
           onClick={() => openInput()}
@@ -240,16 +241,16 @@ export default function BogDropdown({
                       : selected
                     : placeholder
                 }
-                className={styles.searchInput}
+                className="size-full min-w-0 px-0 py-3 text-grey-stroke-strong [outline:0] placeholder:text-grey-stroke-strong"
                 onKeyDown={(e) => e.stopPropagation()}
                 onChange={(e) => {
                   setFilter(e.target.value);
                 }}
               />
-              <div className={styles.iconHolder}>
+              <div className="flex shrink-0 flex-row gap-2">
                 {hasValues() && (
                   <span onClick={handleClear} role="button">
-                    <BogIcon name="x" size={14} className={styles.clearIcon} />
+                    <BogIcon name="x" size={14} />
                   </span>
                 )}
                 <BogIcon name="search" size={16} className={styles.icon} />
@@ -257,7 +258,7 @@ export default function BogDropdown({
             </>
           ) : (
             <>
-              <span className={styles.selectedText}>
+              <span className="min-w-0 truncate">
                 {selected.length > 0
                   ? Array.isArray(selected)
                     ? selected.join(", ")
@@ -266,14 +267,14 @@ export default function BogDropdown({
                       : selected
                   : placeholder}
               </span>
-              <div className={styles.iconHolder}>
+              <div className="flex shrink-0 flex-row gap-2">
                 {hasValues() && (
                   <span
                     onClick={handleClear}
                     role="button"
                     aria-label="Clear selection"
                   >
-                    <BogIcon name="x" size={14} className={styles.clearIcon} />
+                    <BogIcon name="x" size={14} />
                   </span>
                 )}
                 {isOpen ? (
@@ -298,7 +299,10 @@ export default function BogDropdown({
           <DropdownMenu.Content
             align="start"
             sideOffset={4}
-            className={styles.dropdownContent}
+            className="z-1001 flex max-h-[min(28rem,var(--radix-dropdown-menu-content-available-height,calc(100dvh-4rem)))]
+              w-(--radix-dropdown-menu-trigger-width) max-w-(--radix-dropdown-menu-content-available-width) flex-col
+              overflow-x-hidden overflow-y-auto overscroll-contain rounded-sm border border-grey-stroke-weak bg-solid-bg-sunken
+              p-1 font-paragraph text-mobile-paragraph-2 transition-none desktop:text-desktop-paragraph-2"
             collisionPadding={16}
           >
             {type === "radio" ? (
@@ -317,3 +321,9 @@ export default function BogDropdown({
     </div>
   );
 }
+
+const styles = {
+  icon: "text-grey-stroke-strong group-disabled:text-grey-off-state",
+  dropdownItem:
+    "shrink-0 flex gap-2 py-3 px-2 cursor-pointer wrap-anywhere min-w-0 hover:bg-brand-fill data-highlighted:bg-brand-fill data-highlighted:outline-none",
+};

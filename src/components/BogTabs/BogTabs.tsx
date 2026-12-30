@@ -1,6 +1,6 @@
 import * as Tabs from "@radix-ui/react-tabs";
 import React from "react";
-import styles from "./styles.module.css";
+
 import { useResponsive } from "@/utils/design-system/hooks/useResponsive";
 
 export type BogTab = {
@@ -24,7 +24,7 @@ export interface BogTabsProps extends React.ComponentProps<typeof Tabs.Root> {
 }
 
 function getTabsSizeClass(size: 1 | 2) {
-  return size === 2 ? styles["bog-tabs-desktop"] : styles["bog-tabs-mobile"];
+  return size === 2 ? "text-desktop-paragraph-1" : "text-mobile-paragraph-1";
 }
 
 export const BogTabs: React.FC<BogTabsProps> = ({
@@ -39,9 +39,8 @@ export const BogTabs: React.FC<BogTabsProps> = ({
   // Map responsive breakpoint to size if not provided
   const responsiveSize = size ?? (breakpoint === "desktop" ? 2 : 1);
 
-  const rootClass = `${styles["bog-tabs-root"]} ${className}`.trim();
-  const listClass =
-    `${styles["bog-tabs-list"]} ${getTabsSizeClass(responsiveSize)}`.trim();
+  const rootClass = `w-full flex flex-col font-paragraph ${className}`.trim();
+  const listClass = `flex justify-between gap-2 border-b border-b-grey-stroke-weak bg-transparent ${getTabsSizeClass(responsiveSize) ?? ""}`;
   return (
     <Tabs.Root
       defaultValue={defaultValue}
@@ -54,17 +53,20 @@ export const BogTabs: React.FC<BogTabsProps> = ({
           <Tabs.Trigger
             key={value}
             value={value}
-            className={`${styles["bog-tabs-trigger"]} ${href ? "" : styles["bog-tabs-label-wrapper"]}`}
+            className={`group relative flex cursor-pointer justify-center border-b-2 border-transparent bg-transparent font-normal
+                text-grey-text-weak data-[state='active']:border-b-grey-stroke-strong data-[state='active']:font-semibold
+                data-[state='active']:text-grey-text-strong ${!href ? "px-5 py-2" : ""}`}
           >
             {href ? (
-              <a
-                href={href}
-                className={`${styles["bog-tabs-href"]} ${styles["bog-tabs-label-wrapper"]}`}
-              >
-                <div className={styles["bog-tabs-label"]}>{label}</div>
+              <a href={href} className="flex w-full justify-center px-5 py-2">
+                <div className="rounded-sm p-1 group-hover:bg-grey-fill-weak">
+                  {label}
+                </div>
               </a>
             ) : (
-              <div className={styles["bog-tabs-label"]}>{label}</div>
+              <div className="rounded-sm p-1 group-hover:bg-grey-fill-weak">
+                {label}
+              </div>
             )}
           </Tabs.Trigger>
         ))}
@@ -74,11 +76,7 @@ export const BogTabs: React.FC<BogTabsProps> = ({
       {Object.entries(tabContents)
         .filter(([, tab]) => !tab.href)
         .map(([value, { content }]) => (
-          <Tabs.Content
-            key={value}
-            value={value}
-            className={styles["bog-tabs-content"]}
-          >
+          <Tabs.Content key={value} value={value} className="mt-4">
             {content}
           </Tabs.Content>
         ))}
