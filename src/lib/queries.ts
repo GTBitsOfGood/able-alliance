@@ -1,6 +1,6 @@
 import type { Prisma } from "@db/generated/client";
 import type { UserType } from "@db/generated/browser";
-import { isAdmin } from "@/utils/authUser";
+import { isAdmin } from "@/utils/userTypes";
 
 export const userInclude = {
   settings: true,

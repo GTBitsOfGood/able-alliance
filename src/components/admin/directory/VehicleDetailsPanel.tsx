@@ -1,5 +1,7 @@
 "use client";
 
+import { apiRequest, apiRequestJson } from "@/lib/apiClient";
+
 import { ICON_SIZES } from "@/utils/iconSizes";
 
 import { ArrowLeftIcon } from "@phosphor-icons/react";
@@ -48,8 +50,7 @@ export default function VehicleDetailsPanel({
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   useEffect(() => {
-    fetch(`/api/vehicles/${vehicleId}`)
-      .then((r) => r.json())
+    apiRequestJson<Vehicle>(`/api/vehicles/${vehicleId}`)
       .then((v: Vehicle) => {
         setVehicle(v);
         setName(v.name);
@@ -89,22 +90,20 @@ export default function VehicleDetailsPanel({
     setSaving(true);
     setSaveError(null);
     try {
-      const res = await fetch(`/api/vehicles/${vehicleId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: name.trim(),
-          licensePlate: licensePlate.trim(),
-          description: description.trim() || undefined,
-          accessibility,
-          seatCount: count,
-        }),
-      });
-      if (!res.ok) {
-        const body = await res.json();
-        throw new Error(body.error ?? res.statusText);
-      }
-      const updated: Vehicle = await res.json();
+      const updated = await apiRequestJson<Vehicle>(
+        `/api/vehicles/${vehicleId}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: name.trim(),
+            licensePlate: licensePlate.trim(),
+            description: description.trim() || undefined,
+            accessibility,
+            seatCount: count,
+          }),
+        },
+      );
       setVehicle(updated);
       setIsEditing(false);
       onSaved?.();
@@ -118,13 +117,9 @@ export default function VehicleDetailsPanel({
   const handleDelete = async () => {
     setDeleting(true);
     try {
-      const res = await fetch(`/api/vehicles/${vehicleId}`, {
+      await apiRequest(`/api/vehicles/${vehicleId}`, {
         method: "DELETE",
       });
-      if (!res.ok) {
-        const body = await res.json();
-        throw new Error(body.error ?? res.statusText);
-      }
       onDeleted();
     } catch {
       setDeleting(false);

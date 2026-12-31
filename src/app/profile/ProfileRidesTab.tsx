@@ -1,5 +1,7 @@
 "use client";
 
+import { apiRequestJson } from "@/lib/apiClient";
+
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
 
 import { RouteStatus } from "@db/generated/enums";
@@ -100,9 +102,9 @@ export function ProfileRidesTab({
             ? `vehicle=${userId}`
             : `student=${userId}`;
       try {
-        const routesRes = await fetch(`/api/routes?${param}`);
-        if (!routesRes.ok) throw new Error("Request failed");
-        const routesData = await routesRes.json();
+        const routesData = await apiRequestJson<Route[]>(
+          `/api/routes?${param}`,
+        );
         if (!isLatest()) return;
         setRoutes(Array.isArray(routesData) ? routesData : []);
         setError(null);

@@ -1,5 +1,7 @@
 "use client";
 
+import { apiRequestJson } from "@/lib/apiClient";
+
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
 
 import { useEffect, useMemo, useState } from "react";
@@ -622,9 +624,9 @@ function useDashboardDirectory(
     const controller = new AbortController();
     async function load(endpoint: string) {
       try {
-        const response = await fetch(endpoint, { signal: controller.signal });
-        if (!response.ok) throw new Error("Unable to load the directory.");
-        const records = await response.json();
+        const records = await apiRequestJson(endpoint, {
+          signal: controller.signal,
+        });
         const entities =
           section === "students"
             ? (records as DriverEntry[]).map(userEntity)

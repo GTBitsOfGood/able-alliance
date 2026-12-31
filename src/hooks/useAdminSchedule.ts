@@ -1,5 +1,7 @@
 "use client";
 
+import { apiRequest, apiRequestJson } from "@/lib/apiClient";
+import { HttpError } from "@/utils/errors";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RouteStatus } from "@db/generated/enums";
 import type { TimeRequest } from "@/hooks/useScheduleDrag";
@@ -10,22 +12,15 @@ import { useAdminRides } from "@/hooks/useAdminRides";
 import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 import { estDateKey } from "@/utils/dateEst";
 import { isServiceDate, nextServiceDate } from "@/utils/rideTiming";
-import {
-  reviewRideChange,
-  type RideReviewAction,
-} from "@/utils/reviewRideChange";
+import type { RideReviewAction } from "@/types/api";
 import { buildScheduleRides } from "@/utils/adminSchedule";
 import type {
   AutoSchedulePlan,
+  ScheduleApplyResponse,
+  ScheduleValidationResponse,
   ScheduleAssignment,
   ScheduleRide,
 } from "@/types/autoSchedule";
-
-async function readJson(response: Response) {
-  return response
-    .json()
-    .catch(() => ({ error: `Server responded ${response.status}` }));
-}
 
 type PendingScheduleAction =
   { type: "changeDate"; date: string } | { type: "regenerate" };
@@ -76,17 +71,13 @@ export function useAdminSchedule() {
       try {
         while (!signal?.aborted && id === requestId.current) {
           const revision = routeRevision.current;
-          const response = await fetch(
+          const body = await apiRequestJson<AutoSchedulePlan>(
             `/api/routes/auto-schedule?date=${selectedDate}${generate ? "" : "&view=overview"}`,
+            { signal },
           );
-          const body = await readJson(response);
 
           if (id !== requestId.current || signal?.aborted) {
             return;
-          }
-
-          if (!response.ok) {
-            throw new Error(body.error ?? "Unable to load schedule.");
           }
 
           const changedDuringRequest = revision !== routeRevision.current;
@@ -96,7 +87,7 @@ export function useAdminSchedule() {
             continue;
           }
 
-          const next = body as AutoSchedulePlan;
+          const next = body;
           setPlan(next);
           setTimeEdits({});
           setDraft(next.assignments);
@@ -250,33 +241,15 @@ export function useAdminSchedule() {
 
     setApplying(true);
     try {
-      const response = await fetch("/api/routes/auto-schedule", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ date: plan.date, assignments: draft }),
-      });
-      const body = await readJson(response);
-
-      if (!response.ok && response.status !== 207) {
-        if (response.status === 409) {
-          setStale(true);
-        }
-
-        toast.error(
-          [
-            body.error ?? "Couldn't apply assignments.",
-            ...(body.details ?? []),
-          ].join(" "),
-        );
-
-        return;
-      }
-
-      const results = (body.results ?? []) as {
-        success: boolean;
-        studentName: string;
-        error?: string;
-      }[];
+      const body = await apiRequestJson<ScheduleApplyResponse>(
+        "/api/routes/auto-schedule",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ date: plan.date, assignments: draft }),
+        },
+      );
+      const results = body.results ?? [];
       const successes = results.filter((r) => r.success).length;
       const failures = results.filter((r) => !r.success);
       const summary = `${successes} of ${results.length} rides successfully scheduled${failures.length ? `; ${failures.length} need review.` : "!"}`;
@@ -289,7 +262,12 @@ export function useAdminSchedule() {
       );
       refreshRoutes();
       await load(date, false, true);
-    } catch {
+    } catch (error) {
+      if (error instanceof HttpError) {
+        if (error.statusCode === 409) setStale(true);
+        toast.error(error.message);
+        return;
+      }
       // The server may have booked rides before the connection was lost.
       setStale(true);
       toast.error(
@@ -319,7 +297,11 @@ export function useAdminSchedule() {
     reviewPending.current = true;
     setReviewing(true);
     try {
-      await reviewRideChange(ride.id, changeId, action);
+      await apiRequest(`/api/routes/${ride.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, changeId }),
+      });
       toast.success(
         action === "accept"
           ? "Ride changes accepted."
@@ -418,22 +400,24 @@ export function useAdminSchedule() {
     editPending.current = true;
     setValidating(true);
     try {
-      const response = await fetch("/api/routes/auto-schedule", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          date: plan.date,
-          assignments: next,
-          validateOnly: true,
-        }),
-      });
-      const body = await readJson(response);
+      const body = await apiRequestJson<ScheduleValidationResponse>(
+        "/api/routes/auto-schedule",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            date: plan.date,
+            assignments: next,
+            validateOnly: true,
+          }),
+        },
+      );
 
       if (version !== requestId.current) {
         return;
       }
 
-      if (!response.ok || body.valid !== true) {
+      if (body.valid !== true) {
         const details = body.details?.length
           ? body.details.join(" ")
           : (body.error ?? "Couldn't validate this change. Try again.");
@@ -451,8 +435,14 @@ export function useAdminSchedule() {
           ? `Moved ${ride.studentName} to ${driverName}`
           : `Updated ${ride.studentName}'s proposed vehicle`,
       );
-    } catch {
+    } catch (error) {
       if (version === requestId.current) {
+        if (error instanceof HttpError) {
+          toast.warn(
+            `Couldn't change ${ride.studentName}'s assignment. ${error.message} Your draft was kept.`,
+          );
+          return;
+        }
         toast.error(
           "Couldn't check this assignment. Your draft was kept. Check your connection and try again.",
         );

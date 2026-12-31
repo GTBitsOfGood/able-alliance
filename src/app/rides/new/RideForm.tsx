@@ -1,5 +1,7 @@
 "use client";
 
+import { apiRequest, apiRequestJson } from "@/lib/apiClient";
+
 import { ICON_SIZES } from "@/utils/iconSizes";
 
 import {
@@ -171,17 +173,13 @@ export function RideForm({
   useEffect(() => {
     async function fetchLocations() {
       try {
-        const res = await fetch("/api/locations");
-        if (!res.ok) throw new Error("Failed to fetch locations");
-        const data = (await res.json()) as Location[];
+        const data = await apiRequestJson<Location[]>("/api/locations");
         setLocations(data);
 
         if (editId) {
-          const rideRes = await fetch(`/api/routes/${editId}`);
-          const ride = (await rideRes.json()) as RouteResponse & {
-            error?: string;
-          };
-          if (!rideRes.ok) throw new Error(ride.error ?? "Unable to load ride");
+          const ride = await apiRequestJson<RouteResponse>(
+            `/api/routes/${editId}`,
+          );
           setOriginalRide(ride);
           const allowed = admin
             ? EDITABLE_RIDE_STATUSES.has(ride.status)
@@ -245,9 +243,7 @@ export function RideForm({
   // Pick up locations added or removed by an admin while this page is open.
   useLocationUpdates(async () => {
     try {
-      const res = await fetch("/api/locations");
-      if (!res.ok) return;
-      const data = (await res.json()) as Location[];
+      const data = await apiRequestJson<Location[]>("/api/locations");
       const names = new Set(data.map((l) => l.name));
       setLocations(data);
       setPickupLocationName((name) => (names.has(name) ? name : ""));
@@ -779,30 +775,19 @@ export function RideForm({
         );
       }
 
-      const res = await fetch(
-        editId ? `/api/routes/${editId}` : "/api/routes",
-        {
-          method: editId ? "PATCH" : "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            pickupLocation: pickupId,
-            dropoffLocation: dropoffId,
-            scheduledPickupTime,
-            tripWindowStart: tripWindowStart.toISOString(),
-            tripWindowEnd: tripWindowEnd.toISOString(),
-            // Omitted entirely for one-off rides so the API keeps its existing shape.
-            ...(!editId && isRecurring ? { recurring: recurrenceRequest } : {}),
-          }),
-        },
-      );
-
-      if (!res.ok) {
-        const errData = await res.json();
-        throw new Error(
-          errData.error ||
-            `Failed to ${editId ? "edit" : "create"} ride (${res.status})`,
-        );
-      }
+      await apiRequest(editId ? `/api/routes/${editId}` : "/api/routes", {
+        method: editId ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          pickupLocation: pickupId,
+          dropoffLocation: dropoffId,
+          scheduledPickupTime,
+          tripWindowStart: tripWindowStart.toISOString(),
+          tripWindowEnd: tripWindowEnd.toISOString(),
+          // Omitted entirely for one-off rides so the API keeps its existing shape.
+          ...(!editId && isRecurring ? { recurring: recurrenceRequest } : {}),
+        }),
+      });
 
       router.push(admin ? "/admin/rides" : "/rides");
     } catch (e) {

@@ -1,14 +1,13 @@
 import { NextResponse } from "next/server";
-import { getUserFromRequest, isAdmin } from "@/utils/authUser";
+import { errorResponse, authorizeRequest } from "@/lib/apiRoute";
+import { isAdmin } from "@/utils/userTypes";
 import { getAdminChatSummaries } from "@/services/messages";
-import { errorResponse } from "@/utils/errors";
 
 export async function GET() {
-  const user = await getUserFromRequest().catch(() => null);
-  if (!user)
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (!isAdmin(user.activeType))
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const { response } = await authorizeRequest((user) =>
+    isAdmin(user.activeType),
+  );
+  if (response) return response;
   try {
     return NextResponse.json(await getAdminChatSummaries());
   } catch (error) {

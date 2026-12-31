@@ -1,5 +1,7 @@
 "use client";
 
+import { apiRequest } from "@/lib/apiClient";
+
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
 
 import { RouteStatus } from "@db/generated/enums";
@@ -166,15 +168,11 @@ export default function AdminRidesPage() {
     setCanceling(true);
     setCancelError(null);
     try {
-      const res = await fetch("/api/routes/cancel", {
+      await apiRequest("/api/routes/cancel", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ routeId, scope: cancelScope }),
       });
-      if (!res.ok) {
-        const body = await res.json();
-        throw new Error(body.error ?? res.statusText);
-      }
       if (cancelScope === "series") refreshRoutes();
       else refreshRoute(routeId);
       setPendingCancel(null);

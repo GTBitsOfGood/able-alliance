@@ -110,3 +110,5 @@ export type ShiftInstanceResponse = { startTime: string; endTime: string } & {
 export type StudentDirectoryResponse = UserResponse & {
   latestRide: string | null;
 };
+
+export type RideReviewAction = "accept" | "decline" | "decline_keep";

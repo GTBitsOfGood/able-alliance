@@ -1,33 +1,23 @@
 import { editRouteSchema, rideReviewSchema } from "@/schemas/ride";
-import { ArgumentError } from "@/utils/errors";
+import { ArgumentError, HttpError } from "@/utils/errors";
 import { editOrAcceptRoute } from "@/services/routes";
 import { routeResponseForRole } from "@/lib/queries";
 import { NextRequest, NextResponse } from "next/server";
-import { getUserFromRequest, isAdmin } from "@/utils/authUser";
+import { errorResponse, authorizeRequest, readJsonBody } from "@/lib/apiRoute";
+import { isAdmin } from "@/utils/userTypes";
 import { isValidId } from "@/utils/ids";
 import { deleteRoute, getRouteById } from "@/services/routes";
 import { HTTP_STATUS_CODE } from "@/utils/consts";
-import { errorResponse } from "@/utils/errors";
 
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  let user;
-  try {
-    user = await getUserFromRequest();
-  } catch {
-    return NextResponse.json(
-      { error: "Unauthorized" },
-      { status: HTTP_STATUS_CODE.UNAUTHORIZED },
-    );
-  }
+  const { user, response } = await authorizeRequest();
+  if (response) return response;
   const { id } = await params;
   if (!isValidId(id)) {
-    return NextResponse.json(
-      { error: "Invalid route ID" },
-      { status: HTTP_STATUS_CODE.BAD_REQUEST },
-    );
+    return errorResponse(new ArgumentError("Invalid route ID"));
   }
   try {
     const route = await getRouteById(id, user.activeType);
@@ -39,9 +29,8 @@ export async function GET(
     ) {
       return NextResponse.json(route, { status: HTTP_STATUS_CODE.OK });
     }
-    return NextResponse.json(
-      { error: "Forbidden" },
-      { status: HTTP_STATUS_CODE.FORBIDDEN },
+    return errorResponse(
+      new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden"),
     );
   } catch (error) {
     return errorResponse(error);
@@ -52,27 +41,13 @@ export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  let user;
-  try {
-    user = await getUserFromRequest();
-  } catch {
-    return NextResponse.json(
-      { error: "Unauthorized" },
-      { status: HTTP_STATUS_CODE.UNAUTHORIZED },
-    );
-  }
-  if (!isAdmin(user.activeType)) {
-    return NextResponse.json(
-      { error: "Forbidden" },
-      { status: HTTP_STATUS_CODE.FORBIDDEN },
-    );
-  }
+  const { user, response } = await authorizeRequest((user) =>
+    isAdmin(user.activeType),
+  );
+  if (response) return response;
   const { id } = await params;
   if (!isValidId(id)) {
-    return NextResponse.json(
-      { error: "Invalid route ID" },
-      { status: HTTP_STATUS_CODE.BAD_REQUEST },
-    );
+    return errorResponse(new ArgumentError("Invalid route ID"));
   }
   try {
     await deleteRoute(id, user.userId);
@@ -89,21 +64,15 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  let user;
-  try {
-    user = await getUserFromRequest();
-  } catch {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const { user, response } = await authorizeRequest();
+  if (response) return response;
 
   const { id } = await params;
 
   if (!isValidId(id))
-    return NextResponse.json({ error: "Invalid route ID" }, { status: 400 });
+    return errorResponse(new ArgumentError("Invalid route ID"));
   try {
-    const body = await req.json().catch(() => {
-      throw new ArgumentError("Malformed request body");
-    });
+    const body = await readJsonBody(req, "Malformed request body");
 
     if (body && typeof body === "object" && "recurring" in body) {
       throw new ArgumentError(
@@ -117,8 +86,8 @@ export async function PATCH(
 
     const edit = !isReview ? editRouteSchema.safeParse(body) : null;
 
-    if ((review && !review.success) || (edit && !edit.success))
-      throw new ArgumentError("Invalid ride details.");
+    if (review && !review.success) return errorResponse(review.error);
+    if (edit && !edit.success) return errorResponse(edit.error);
 
     const route = await editOrAcceptRoute(
       id,

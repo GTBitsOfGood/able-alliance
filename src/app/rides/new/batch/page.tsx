@@ -1,5 +1,7 @@
 "use client";
 
+import { apiRequest, apiRequestJson } from "@/lib/apiClient";
+
 import { ICON_SIZES } from "@/utils/iconSizes";
 
 import { ArrowLeftIcon } from "@phosphor-icons/react";
@@ -108,11 +110,7 @@ export default function BatchRidePage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/locations")
-      .then(async (response) => {
-        if (!response.ok) throw new Error("Unable to load locations.");
-        return (await response.json()) as Location[];
-      })
+    apiRequestJson<Location[]>("/api/locations")
       .then((data) => {
         setLocations(data);
       })
@@ -220,7 +218,7 @@ export default function BatchRidePage() {
 
     setSubmitting(true);
     try {
-      const response = await fetch("/api/routes", {
+      await apiRequest("/api/routes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -252,10 +250,6 @@ export default function BatchRidePage() {
           }),
         }),
       });
-      if (!response.ok) {
-        const body = await response.json();
-        throw new Error(body.error || "Failed to request rides.");
-      }
       router.push("/rides");
     } catch (reason) {
       setError(

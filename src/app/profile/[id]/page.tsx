@@ -2,7 +2,7 @@ import { hasAdminType } from "@/utils/userTypes";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { driverProfileResponse, getUserById } from "@/services/users";
-import { isAdmin } from "@/utils/authUser";
+import { isAdmin } from "@/utils/userTypes";
 import { NotFoundError } from "@/utils/errors";
 import { ProfileView } from "@/app/profile/ProfileView";
 

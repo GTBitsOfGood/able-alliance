@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getUserFromRequest, isAdmin } from "@/utils/authUser";
+import { errorResponse, authorizeRequest } from "@/lib/apiRoute";
+import { isAdmin } from "@/utils/userTypes";
 import { HTTP_STATUS_CODE } from "@/utils/consts";
 import { scheduleRoute } from "@/services/routes";
 import { isValidId } from "@/utils/ids";
 import { z } from "zod";
-import { HttpError, errorResponse } from "@/utils/errors";
+
+import { HttpError, ArgumentError } from "@/utils/errors";
 
 const bulkAssignmentSchema = z
   .object({
@@ -22,60 +24,36 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ driverId: string }> },
 ) {
-  let user;
-  try {
-    user = await getUserFromRequest();
-  } catch {
-    return NextResponse.json(
-      { error: "Unauthorized" },
-      { status: HTTP_STATUS_CODE.UNAUTHORIZED },
-    );
-  }
-  if (!isAdmin(user.activeType)) {
-    return NextResponse.json(
-      { error: "Forbidden" },
-      { status: HTTP_STATUS_CODE.FORBIDDEN },
-    );
-  }
+  const { user, response } = await authorizeRequest((user) =>
+    isAdmin(user.activeType),
+  );
+  if (response) return response;
 
   const { driverId: rawDriverId } = await params;
   const driverId = rawDriverId.toLowerCase();
   if (!isValidId(driverId)) {
-    return NextResponse.json(
-      { error: "Invalid driver ID" },
-      { status: HTTP_STATUS_CODE.BAD_REQUEST },
-    );
+    return errorResponse(new ArgumentError("Invalid driver ID"));
   }
 
   let body: unknown;
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json(
-      { error: "Invalid JSON body" },
-      { status: HTTP_STATUS_CODE.BAD_REQUEST },
-    );
+    return errorResponse(new ArgumentError("Invalid JSON body"));
   }
 
   const parsedBody = bulkAssignmentSchema.safeParse(body);
   if (!parsedBody.success) {
-    return NextResponse.json(
-      { error: "rides array is required and must not be empty" },
-      { status: HTTP_STATUS_CODE.BAD_REQUEST },
-    );
+    return errorResponse(parsedBody.error);
   }
 
   for (const r of parsedBody.data.rides) {
     if (!isValidId(r.rideId)) {
-      return NextResponse.json(
-        { error: `Invalid rideId: ${r.rideId}` },
-        { status: HTTP_STATUS_CODE.BAD_REQUEST },
-      );
+      return errorResponse(new ArgumentError(`Invalid rideId: ${r.rideId}`));
     }
     if (r.vehicleId !== undefined && !isValidId(r.vehicleId)) {
-      return NextResponse.json(
-        { error: `Invalid vehicleId for ride ${r.rideId}` },
-        { status: HTTP_STATUS_CODE.BAD_REQUEST },
+      return errorResponse(
+        new ArgumentError(`Invalid vehicleId for ride ${r.rideId}`),
       );
     }
   }

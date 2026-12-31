@@ -1,3 +1,5 @@
+import { HttpError, NotFoundError } from "@/utils/errors";
+import { errorResponse } from "@/lib/apiRoute";
 import { after, NextRequest, NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
@@ -33,13 +35,13 @@ export async function POST(req: NextRequest) {
 
     userId = z.object({ userId: z.string() }).parse(claims).userId;
   } catch {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return errorResponse(new HttpError(401, "Unauthorized"));
   }
 
   const body = requestSchema.safeParse(await req.json().catch(() => null));
 
   if (!body.success) {
-    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+    return errorResponse(body.error);
   }
 
   const { routeId, messageId } = body.data;
@@ -48,11 +50,11 @@ export async function POST(req: NextRequest) {
     const route = await getEmailRoute(routeId);
 
     if (route?.driverId !== userId) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      return errorResponse(new HttpError(403, "Forbidden"));
     }
 
     if (!(await isUserActive(userId))) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      return errorResponse(new HttpError(403, "Forbidden"));
     }
 
     const message = await getRouteMessage(routeId, messageId);
@@ -62,7 +64,7 @@ export async function POST(req: NextRequest) {
       message.senderId !== userId ||
       message.senderType !== UserType.Driver
     ) {
-      return NextResponse.json({ error: "Message not found" }, { status: 404 });
+      return errorResponse(new NotFoundError("Message not found"));
     }
 
     // Start both deliveries independently. Track the toast after the response
@@ -80,9 +82,6 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error("Driver-message email failed:", error);
 
-    return NextResponse.json(
-      { error: "Email notification failed" },
-      { status: 500 },
-    );
+    return errorResponse(new HttpError(500, "Email notification failed"));
   }
 }

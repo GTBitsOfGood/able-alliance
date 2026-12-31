@@ -1,5 +1,7 @@
 "use client";
 
+import { apiRequest, apiRequestJson } from "@/lib/apiClient";
+
 import { ICON_SIZES } from "@/utils/iconSizes";
 
 import { SignOutIcon } from "@phosphor-icons/react";
@@ -12,7 +14,7 @@ import { Shifts } from "./Shifts";
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
 import { ProfileRidesTab } from "./ProfileRidesTab";
 
-import type { UserType } from "@/utils/authUser";
+import type { UserType } from "@db/generated/enums";
 import Switch from "@/components/ui/Switch";
 import type { DriverProfileResponse } from "@/services/users";
 
@@ -90,8 +92,7 @@ export function ProfileView({
 
   const fetchAccommodations = useCallback(() => {
     if (hasUserType(user, "Student")) {
-      fetch("/api/accommodations")
-        .then((r) => r.json())
+      apiRequestJson<{ label: string }[]>("/api/accommodations")
         .then((data: { label: string }[]) =>
           setAccommodationOptions(data.map((d) => d.label)),
         )
@@ -131,13 +132,9 @@ export function ProfileView({
     setDeleting(true);
     setDeleteError(null);
     try {
-      const res = await fetch(`/api/users/${displayUser.id}`, {
+      await apiRequest(`/api/users/${displayUser.id}`, {
         method: "DELETE",
       });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err?.error ?? "Failed to delete user");
-      }
       router.push("/admin/directory/students");
     } catch (e) {
       setDeleteError(e instanceof Error ? e.message : "Failed to delete user");
@@ -158,16 +155,14 @@ export function ProfileView({
         patchBody.accessibilityNeeds =
           draftAccessibility.length > 0 ? draftAccessibility : null;
       }
-      const res = await fetch(`/api/users/${displayUser.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(patchBody),
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err?.error ?? "Failed to save changes");
-      }
-      const updated: UserResponse = await res.json();
+      const updated = await apiRequestJson<UserResponse>(
+        `/api/users/${displayUser.id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(patchBody),
+        },
+      );
       setDisplayUser(updated);
       setEditing(false);
     } catch (e) {
@@ -201,20 +196,16 @@ export function ProfileView({
     setNotificationSaveError(null);
 
     try {
-      const res = await fetch(`/api/users/${displayUser.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          settings: draftNotifications,
-        }),
-      });
-
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err?.error ?? "Failed to update notification settings");
-      }
-
-      const updated: UserResponse = await res.json();
+      const updated = await apiRequestJson<UserResponse>(
+        `/api/users/${displayUser.id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            settings: draftNotifications,
+          }),
+        },
+      );
       setDisplayUser(updated);
       setNotifications(draftNotifications);
       setEditingNotifications(false);

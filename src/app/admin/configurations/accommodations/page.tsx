@@ -1,5 +1,7 @@
 "use client";
 
+import { apiRequest, apiRequestJson } from "@/lib/apiClient";
+
 import React, { useEffect, useState } from "react";
 
 import type { Accommodation } from "@db/generated/browser";
@@ -15,8 +17,7 @@ export default function AccommodationsPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/accommodations")
-      .then((r) => r.json())
+    apiRequestJson<Accommodation[]>("/api/accommodations")
       .then((data) => {
         setItems(data);
         setLoading(false);
@@ -70,38 +71,29 @@ export default function AccommodationsPage() {
 
       await Promise.all(
         toDelete.map((i) =>
-          fetch(`/api/accommodations/${i.id}`, { method: "DELETE" }).then(
-            (r) => {
-              if (!r.ok) throw new Error(`Failed to delete "${i.label}"`);
-            },
-          ),
+          apiRequest(`/api/accommodations/${i.id}`, { method: "DELETE" }),
         ),
       );
 
       for (const item of toRename) {
-        const res = await fetch(`/api/accommodations/${item.id}`, {
+        await apiRequest(`/api/accommodations/${item.id}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ label: item.label.trim() }),
         });
-        if (!res.ok) {
-          const body = await res.json().catch(() => ({}));
-          throw new Error(body.error ?? `Failed to rename "${item.label}"`);
-        }
       }
 
       const created: Accommodation[] = [];
       for (const label of allNew) {
-        const res = await fetch("/api/accommodations", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ label }),
-        });
-        if (!res.ok) {
-          const body = await res.json().catch(() => ({}));
-          throw new Error(body.error ?? `Failed to create "${label}"`);
-        }
-        created.push(await res.json());
+        const createdItem = await apiRequestJson<Accommodation>(
+          "/api/accommodations",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ label }),
+          },
+        );
+        created.push(createdItem);
       }
 
       setItems([

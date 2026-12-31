@@ -1,5 +1,7 @@
 "use client";
 
+import { apiRequest, apiRequestJson } from "@/lib/apiClient";
+
 import { ICON_SIZES } from "@/utils/iconSizes";
 
 import { XIcon } from "@phosphor-icons/react";
@@ -47,16 +49,12 @@ export default function AssignRideModal({
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch(`/api/routes/${route.id}/available-drivers`, {
-      signal: controller.signal,
-    })
-      .then(async (res) => {
-        if (!res.ok) {
-          const body = await res.json().catch(() => ({}));
-          throw new Error(body.error ?? "Unable to check driver availability.");
-        }
-        return res.json() as Promise<{ driverIds: string[] }>;
-      })
+    apiRequestJson<{ driverIds: string[] }>(
+      `/api/routes/${route.id}/available-drivers`,
+      {
+        signal: controller.signal,
+      },
+    )
       .then(({ driverIds }) => {
         if (controller.signal.aborted) return;
         setAvailability({
@@ -113,7 +111,7 @@ export default function AssignRideModal({
     setSubmitting(true);
     setError(null);
     try {
-      const res = await fetch("/api/routes/schedule", {
+      await apiRequest("/api/routes/schedule", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -121,10 +119,6 @@ export default function AssignRideModal({
           driverId: selectedDriver.id,
         }),
       });
-      if (!res.ok) {
-        const body = await res.json();
-        throw new Error(body.error ?? res.statusText);
-      }
       onAssigned(route.id);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Assignment failed.");

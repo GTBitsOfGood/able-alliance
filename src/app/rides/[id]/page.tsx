@@ -1,5 +1,8 @@
 "use client";
 
+import { apiRequest, apiRequestJson } from "@/lib/apiClient";
+import { HttpError } from "@/utils/errors";
+
 import { ICON_SIZES } from "@/utils/iconSizes";
 
 import { ArrowLeftIcon, ChatsCircleIcon } from "@phosphor-icons/react";
@@ -199,20 +202,9 @@ export default function RideDetailPage({
       let unavailable = false;
 
       try {
-        const res = await fetch(`/api/routes/${routeId}`);
-
-        if (!res.ok) {
-          if (res.status === 404) {
-            unavailable = true;
-            throw new Error("Route not found");
-          } else if (res.status === 403) {
-            unavailable = true;
-            throw new Error("You do not have access to this route");
-          }
-          throw new Error("Failed to fetch route");
-        }
-
-        const routeData: RouteData = await res.json();
+        const routeData = await apiRequestJson<RouteData>(
+          `/api/routes/${routeId}`,
+        );
         if (!isLatest()) return;
 
         unavailable = true;
@@ -236,6 +228,12 @@ export default function RideDetailPage({
         setRefreshError(null);
       } catch (e) {
         if (!isLatest()) return;
+        if (
+          e instanceof HttpError &&
+          (e.statusCode === 404 || e.statusCode === 403)
+        ) {
+          unavailable = true;
+        }
         if (options?.silent && !unavailable) {
           setRefreshError(
             "Couldn't refresh this ride. Showing the last loaded details.",
@@ -271,10 +269,10 @@ export default function RideDetailPage({
   useEffect(() => {
     if (!routeId || !route?.status || sessionStatus !== "authenticated") return;
     let cancelled = false;
-    void fetch(`/api/routes/${routeId}/messages`)
-      .then(async (response) => {
-        if (!response.ok) throw new Error("Unable to load ride chat history.");
-        const history: ChatMessageResponse[] = await response.json();
+    void apiRequestJson<ChatMessageResponse[]>(
+      `/api/routes/${routeId}/messages`,
+    )
+      .then((history) => {
         if (!cancelled) {
           setMessages((current) =>
             mergeChatMessages(
@@ -707,15 +705,11 @@ export default function RideDetailPage({
     if (!routeId) return;
     setCancellingRide(true);
     try {
-      const res = await fetch("/api/routes/cancel", {
+      await apiRequest("/api/routes/cancel", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ routeId, scope: cancelScope }),
       });
-      if (!res.ok) {
-        const body = await res.json();
-        throw new Error(body.error ?? res.statusText);
-      }
       socketRef.current?.emit("closeRouteRoom");
       setShowCancelModal(false);
       router.push("/rides");
@@ -732,16 +726,11 @@ export default function RideDetailPage({
       setDriverActionBusy(true);
       setDriverActionError(null);
       try {
-        const res = await fetch(endpoint, {
+        const updated = await apiRequestJson<RouteData>(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ routeId }),
         });
-        if (!res.ok) {
-          const body = await res.json();
-          throw new Error(body.error ?? res.statusText);
-        }
-        const updated: RouteData = await res.json();
         beginRequest();
         setRoute(updated);
         if (terminal) socketRef.current?.emit("closeRouteRoom");
@@ -787,16 +776,11 @@ export default function RideDetailPage({
     setMarkingMissing(true);
     setMissingError(null);
     try {
-      const res = await fetch("/api/routes/missing", {
+      const updated = await apiRequestJson<RouteData>("/api/routes/missing", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ routeId }),
       });
-      if (!res.ok) {
-        const body = await res.json();
-        throw new Error(body.error ?? res.statusText);
-      }
-      const updated: RouteData = await res.json();
       beginRequest();
       setRoute(updated);
       socketRef.current?.emit("closeRouteRoom");
@@ -818,16 +802,11 @@ export default function RideDetailPage({
       setDelayActionBusy(true);
       setDelayActionError(null);
       try {
-        const res = await fetch("/api/routes/delay", {
+        const updated = await apiRequestJson<RouteData>("/api/routes/delay", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ routeId, delayMinutes: minutes }),
         });
-        if (!res.ok) {
-          const body = await res.json();
-          throw new Error(body.error ?? res.statusText);
-        }
-        const updated: RouteData = await res.json();
         beginRequest();
         setRoute(updated);
         return true;

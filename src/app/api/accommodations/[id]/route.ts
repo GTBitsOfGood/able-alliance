@@ -1,48 +1,36 @@
+import { ArgumentError } from "@/utils/errors";
 import { NextRequest, NextResponse } from "next/server";
-import { getUserFromRequest, isAdmin } from "@/utils/authUser";
+import {
+  errorResponse,
+  authorizeRequest,
+  readJsonObjectBody,
+} from "@/lib/apiRoute";
+import { isAdmin } from "@/utils/userTypes";
 import {
   deleteAccommodation,
   renameAccommodation,
 } from "@/services/accommodations";
 import { HTTP_STATUS_CODE } from "@/utils/consts";
 import { isValidId } from "@/utils/ids";
-import { errorResponse } from "@/utils/errors";
 
 export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  let user;
-  try {
-    user = await getUserFromRequest();
-  } catch {
-    return NextResponse.json(
-      { error: "Unauthorized" },
-      { status: HTTP_STATUS_CODE.UNAUTHORIZED },
-    );
-  }
-  if (!isAdmin(user.activeType)) {
-    return NextResponse.json(
-      { error: "Forbidden" },
-      { status: HTTP_STATUS_CODE.FORBIDDEN },
-    );
-  }
+  const { user, response } = await authorizeRequest((user) =>
+    isAdmin(user.activeType),
+  );
+  if (response) return response;
   const { id } = await params;
   if (!isValidId(id)) {
-    return NextResponse.json(
-      { error: "Invalid accommodation ID" },
-      { status: HTTP_STATUS_CODE.BAD_REQUEST },
-    );
-  }
-  const body = await req.json().catch(() => ({}));
-  const newLabel = typeof body.label === "string" ? body.label.trim() : null;
-  if (!newLabel) {
-    return NextResponse.json(
-      { error: "label is required" },
-      { status: HTTP_STATUS_CODE.BAD_REQUEST },
-    );
+    return errorResponse(new ArgumentError("Invalid accommodation ID"));
   }
   try {
+    const body = await readJsonObjectBody(req);
+    const newLabel = typeof body.label === "string" ? body.label.trim() : null;
+    if (!newLabel) {
+      return errorResponse(new ArgumentError("label is required"));
+    }
     const updated = await renameAccommodation(id, newLabel, user.userId);
     return NextResponse.json(updated, { status: HTTP_STATUS_CODE.OK });
   } catch (error) {
@@ -54,27 +42,13 @@ export async function DELETE(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  let user;
-  try {
-    user = await getUserFromRequest();
-  } catch {
-    return NextResponse.json(
-      { error: "Unauthorized" },
-      { status: HTTP_STATUS_CODE.UNAUTHORIZED },
-    );
-  }
-  if (!isAdmin(user.activeType)) {
-    return NextResponse.json(
-      { error: "Forbidden" },
-      { status: HTTP_STATUS_CODE.FORBIDDEN },
-    );
-  }
+  const { user, response } = await authorizeRequest((user) =>
+    isAdmin(user.activeType),
+  );
+  if (response) return response;
   const { id } = await params;
   if (!isValidId(id)) {
-    return NextResponse.json(
-      { error: "Invalid accommodation ID" },
-      { status: HTTP_STATUS_CODE.BAD_REQUEST },
-    );
+    return errorResponse(new ArgumentError("Invalid accommodation ID"));
   }
   try {
     await deleteAccommodation(id, user.userId);

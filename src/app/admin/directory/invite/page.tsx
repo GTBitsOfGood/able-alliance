@@ -1,5 +1,7 @@
 "use client";
 
+import { apiRequestJson } from "@/lib/apiClient";
+
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -26,11 +28,11 @@ export default function InviteUserPage() {
   useEffect(() => {
     if (!isStudent) return;
     const controller = new AbortController();
-    fetch("/api/accommodations", { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok)
-          throw new Error("Unable to load accessibility options.");
-        const options: { label: string }[] = await response.json();
+    apiRequestJson<{ label: string }[]>("/api/accommodations", {
+      signal: controller.signal,
+    })
+      .then((options) => {
+        if (controller.signal.aborted) return;
         setAccommodations(options.map(({ label }) => label));
         setAccommodationError("");
       })
@@ -66,18 +68,12 @@ export default function InviteUserPage() {
     }
     setSubmitting(true);
     try {
-      const response = await fetch("/api/users", {
+      const result = await apiRequestJson<{ id: string }>("/api/users", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(parsed.data),
       });
-      const result = await response.json();
-      if (!response.ok)
-        throw new Error(
-          typeof result.error === "string"
-            ? result.error
-            : "Unable to invite this user. Check their details and try again.",
-        );
+
       router.push(`/profile/${result.id}`);
       router.refresh();
     } catch (cause) {

@@ -1,5 +1,7 @@
 "use client";
 
+import { apiRequest, apiRequestJson } from "@/lib/apiClient";
+
 import { ICON_SIZES } from "@/utils/iconSizes";
 
 import { ArrowLeftIcon, InfoIcon } from "@phosphor-icons/react";
@@ -13,12 +15,8 @@ import Button from "@/components/ui/Button";
 import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 import { useLatestRequest } from "@/hooks/useLatestRequest";
 import { formatEstDate, formatEstTime, isEstToday } from "@/utils/dateEst";
-import type { RouteResponse } from "@/types/api";
+import type { RouteResponse, RideReviewAction } from "@/types/api";
 import ReviewValue from "@/components/ReviewValue";
-import {
-  reviewRideChange,
-  type RideReviewAction,
-} from "@/utils/reviewRideChange";
 
 export default function RideReview({
   routeId,
@@ -46,11 +44,9 @@ export default function RideReview({
   const refresh = useCallback(async () => {
     const isLatest = beginRequest();
     try {
-      const response = await fetch(`/api/routes/${routeId}`);
-
-      const body = await response.json();
-
-      if (!response.ok) throw new Error(body.error ?? "Unable to load ride");
+      const body = await apiRequestJson<RouteResponse>(
+        `/api/routes/${routeId}`,
+      );
 
       if (isLatest()) {
         setRoute(body);
@@ -83,7 +79,11 @@ export default function RideReview({
 
     setError(null);
     try {
-      await reviewRideChange(routeId, change.id, action);
+      await apiRequest(`/api/routes/${routeId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, changeId: change.id }),
+      });
       router.push(back);
     } catch (error) {
       setError(

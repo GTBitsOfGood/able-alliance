@@ -1,5 +1,7 @@
 "use client";
 
+import { apiRequestJson } from "@/lib/apiClient";
+
 import { RouteStatus } from "@db/generated/enums";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -66,12 +68,9 @@ export default function AdminChatView({
     const loadMessages = async () => {
       setLoadError(null);
       try {
-        const response = await fetch(
+        const data = await apiRequestJson<ChatMessage[]>(
           `/api/routes/${encodeURIComponent(routeId)}/messages`,
         );
-        if (!response.ok)
-          throw new Error("Unable to load this ride transcript.");
-        const data = (await response.json()) as ChatMessage[];
         if (!cancelled) {
           setChatlog((current) => ({
             status: CLOSED_ROUTE_STATUSES.has(routeStatus)

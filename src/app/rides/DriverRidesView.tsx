@@ -1,5 +1,7 @@
 "use client";
 
+import { apiRequestJson } from "@/lib/apiClient";
+
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
 
 import React, {
@@ -144,9 +146,7 @@ export default function DriverRidesView({ userId }: { userId: string }) {
       driver: userId,
     });
     try {
-      const response = await fetch(`/api/routes?${params}`);
-      if (!response.ok) throw new Error("Failed to fetch upcoming rides");
-      const data: DriverRoute[] = await response.json();
+      const data = await apiRequestJson<DriverRoute[]>(`/api/routes?${params}`);
       if (!isLatest()) return;
       setUpNextRoutes(data);
       setUpNextError(null);
@@ -179,18 +179,13 @@ export default function DriverRidesView({ userId }: { userId: string }) {
         end_time: weekRange[1].toISOString(),
       });
 
-      const [routesRes, driverRes] = await Promise.all([
-        fetch(`/api/routes?${params}`),
-        fetch(
+      const [routesData, driverData] = await Promise.all([
+        apiRequestJson<DriverRoute[]>(`/api/routes?${params}`),
+        apiRequestJson<{ shifts: Shift[] }>(
           `/api/users/${userId}?shiftWeek=${estDateKey(weekRange[0])}`,
         ).catch(() => null),
       ]);
-      if (!routesRes.ok) throw new Error("Failed to fetch routes");
-
-      const routesData: DriverRoute[] = await routesRes.json();
-      const shiftsData: Shift[] = driverRes?.ok
-        ? ((await driverRes.json()).shifts ?? [])
-        : [];
+      const shiftsData = driverData?.shifts ?? [];
       if (!isLatest()) return;
       setRoutes(
         routesData.toSorted((a, b) =>
@@ -252,25 +247,25 @@ export default function DriverRidesView({ userId }: { userId: string }) {
       setBusyRoutes((prev) => new Map(prev).set(routeId, action.endpoint));
       setError(null);
       try {
-        const res = await fetch(`/api/routes/${action.endpoint}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ routeId }),
-        });
-        if (!res.ok) {
-          const data = await res.json();
-          setError(data.error ?? "Failed to update ride");
-          return;
-        }
-        const updated: DriverRoute = await res.json();
+        const updated = await apiRequestJson<DriverRoute>(
+          `/api/routes/${action.endpoint}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ routeId }),
+          },
+        );
+
         handleRouteUpdated(updated);
         setConfirmRoute(null);
         // The action may have started on a different week. Use the current
         // fetcher so any stale load is replaced, including its loading cleanup.
         void refreshRoutes.current();
         void refreshUpNextRoutes.current();
-      } catch {
-        setError("Failed to update ride");
+      } catch (error) {
+        setError(
+          error instanceof Error ? error.message : "Failed to update ride",
+        );
       } finally {
         pendingActions.current.delete(routeId);
         setBusyRoutes((prev) => {

@@ -1,5 +1,7 @@
 "use client";
 
+import { apiRequestJson } from "@/lib/apiClient";
+
 import type { AuditEntry, AuditResponse } from "@/types/audit";
 
 import { useEffect, useRef, useState } from "react";
@@ -39,11 +41,7 @@ export default function AuditLogPage() {
     const params = new URLSearchParams({ page: String(page), pageSize: "50" });
     entityTypes.forEach((type) => params.append("entityType", type));
     actions.forEach((action) => params.append("action", action));
-    fetch(`/api/audit-entries?${params}`)
-      .then((response) => {
-        if (!response.ok) throw new Error("Unable to load the audit log.");
-        return response.json() as Promise<AuditResponse>;
-      })
+    apiRequestJson<AuditResponse>(`/api/audit-entries?${params}`)
       .then((response) => {
         if (!cancelled) setData(response);
       })

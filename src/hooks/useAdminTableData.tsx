@@ -1,5 +1,6 @@
 "use client";
 
+import { apiRequest, apiRequestJson } from "@/lib/apiClient";
 import { formatDistanceToNow } from "date-fns";
 import type { StudentDirectoryResponse, UserResponse } from "@/types/api";
 import type { Vehicle, Location } from "@db/generated/browser";
@@ -255,9 +256,9 @@ export function useAdminTableData(tableType: AdminTableType) {
 
       try {
         if (tableType === "Students") {
-          const res = await fetch("/api/users?type=Student");
-          if (!res.ok) throw new Error(`API ${res.status}`);
-          const data = await res.json();
+          const data = await apiRequestJson<StudentDirectoryResponse[]>(
+            "/api/users?type=Student",
+          );
           if (cancelled) return;
 
           const ids = extractIds(data);
@@ -268,9 +269,9 @@ export function useAdminTableData(tableType: AdminTableType) {
           setRowIds(ids);
           setLoading(false);
         } else if (tableType === "Drivers") {
-          const res = await fetch("/api/users?type=Driver");
-          if (!res.ok) throw new Error(`API ${res.status}`);
-          const data = await res.json();
+          const data = await apiRequestJson<UserResponse[]>(
+            "/api/users?type=Driver",
+          );
           if (cancelled) return;
 
           const ids = extractIds(data);
@@ -282,14 +283,10 @@ export function useAdminTableData(tableType: AdminTableType) {
           setLoading(false);
         } else if (tableType === "Admins") {
           const responses = await Promise.all([
-            fetch("/api/users?type=SuperAdmin"),
-            fetch("/api/users?type=Admin"),
+            apiRequestJson<UserResponse[]>("/api/users?type=SuperAdmin"),
+            apiRequestJson<UserResponse[]>("/api/users?type=Admin"),
           ]);
-          const failed = responses.find((r) => !r.ok);
-          if (failed) throw new Error(`API ${failed.status}`);
-          const users: UserResponse[] = (
-            await Promise.all(responses.map((r) => r.json()))
-          ).flat();
+          const users = responses.flat();
           const data = [...new Map(users.map((u) => [u.id, u])).values()];
           if (cancelled) return;
 
@@ -301,9 +298,7 @@ export function useAdminTableData(tableType: AdminTableType) {
           protectSuperAdmins(data);
           setLoading(false);
         } else if (tableType === "Locations") {
-          const res = await fetch("/api/locations");
-          if (!res.ok) throw new Error(`API ${res.status}`);
-          const data = await res.json();
+          const data = await apiRequestJson<Location[]>("/api/locations");
           if (cancelled) return;
 
           const raw = adaptLocationsToRows(data);
@@ -315,9 +310,7 @@ export function useAdminTableData(tableType: AdminTableType) {
           setLoading(false);
         } else {
           // Vehicles
-          const res = await fetch("/api/vehicles");
-          if (!res.ok) throw new Error(`API ${res.status}`);
-          const data = await res.json();
+          const data = await apiRequestJson<Vehicle[]>("/api/vehicles");
           if (cancelled) return;
 
           const raw = adaptVehiclesToRows(data);
@@ -365,15 +358,13 @@ export function useAdminTableData(tableType: AdminTableType) {
       const id = rowIds[idx];
       if (!id || protectedIds.has(id)) continue;
       try {
-        const res = await fetch(`${endpoint}/${id}`, { method: "DELETE" });
-        if (res.ok) deleted++;
-        else {
-          const body = await res.json().catch(() => ({}));
-          deleteError ??=
-            body.error ?? `Unable to archive ${tableType.toLowerCase()}.`;
-        }
-      } catch {
-        deleteError ??= `Unable to archive ${tableType.toLowerCase()}.`;
+        await apiRequest(`${endpoint}/${id}`, { method: "DELETE" });
+        deleted++;
+      } catch (error) {
+        deleteError ??=
+          error instanceof Error
+            ? error.message
+            : `Unable to archive ${tableType.toLowerCase()}.`;
       }
     }
     if (deleted > 0) refresh();

@@ -1,5 +1,7 @@
 "use client";
 
+import { apiRequest } from "@/lib/apiClient";
+
 import { ICON_SIZES } from "@/utils/iconSizes";
 
 import { ArrowLeftIcon, PlusIcon } from "@phosphor-icons/react";
@@ -114,7 +116,7 @@ export default function AdminTableContent({
       return;
     }
 
-    fetch("/api/vehicles", {
+    apiRequest("/api/vehicles", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -126,15 +128,7 @@ export default function AdminTableContent({
         seatCount,
       }),
     })
-      .then((res) => {
-        if (!res.ok)
-          return res
-            .json()
-            .then((body) =>
-              Promise.reject(
-                new Error(body.error ?? body.message ?? res.statusText),
-              ),
-            );
+      .then(() => {
         refetch();
         setShowForm(false);
         form.reset();
@@ -162,20 +156,12 @@ export default function AdminTableContent({
     }
     const { latitude, longitude } = newLocationPoint;
 
-    fetch("/api/locations", {
+    apiRequest("/api/locations", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name, latitude, longitude }),
     })
-      .then((res) => {
-        if (!res.ok)
-          return res
-            .json()
-            .then((body) =>
-              Promise.reject(
-                new Error(body.error ?? body.message ?? res.statusText),
-              ),
-            );
+      .then(() => {
         refetch();
         setShowForm(false);
         setNewLocationPoint(null);

@@ -1,5 +1,7 @@
 "use client";
 
+import { apiRequestJson } from "@/lib/apiClient";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import AdminChatView from "@/components/admin/AdminChatView";
@@ -27,10 +29,10 @@ export default function AdminChatsPage() {
       if (sessionStatus !== "authenticated" || !isAuthorized) return;
       const current = ++requestId.current;
       try {
-        const response = await fetch("/api/chats", { signal });
-        if (!response.ok)
-          throw new Error("Unable to load chats. Please try again.");
-        const data: AdminChatSummaryResponse[] = await response.json();
+        const data = await apiRequestJson<AdminChatSummaryResponse[]>(
+          "/api/chats",
+          { signal },
+        );
         if (current !== requestId.current || signal?.aborted) return;
         setChats(data);
         setError(null);

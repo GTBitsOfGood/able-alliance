@@ -1,12 +1,14 @@
+import { ArgumentError, HttpError } from "@/utils/errors";
 import { hasAdminType, hasUserType } from "@/utils/userTypes";
 import { NextRequest, NextResponse } from "next/server";
-import { getUserFromRequest, isAdmin } from "@/utils/authUser";
+import { errorResponse, authorizeRequest } from "@/lib/apiRoute";
+import { isAdmin } from "@/utils/userTypes";
 import { shiftDay, shiftInstant } from "@/utils/shiftCalendar";
 import { isValidId } from "@/utils/ids";
 import { getUserById, archiveUser, updateUser } from "@/services/users";
 import { findInvalidAccommodations } from "@/services/accommodations";
 import { HTTP_STATUS_CODE } from "@/utils/consts";
-import { errorResponse } from "@/utils/errors";
+
 import { z } from "zod";
 import { notificationSettingsSchema } from "@/schemas/user";
 
@@ -14,29 +16,16 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  let authUser;
-  try {
-    authUser = await getUserFromRequest();
-  } catch {
-    return NextResponse.json(
-      { error: "Unauthorized" },
-      { status: HTTP_STATUS_CODE.UNAUTHORIZED },
-    );
-  }
+  const { user: authUser, response } = await authorizeRequest();
+  if (response) return response;
   const { id } = await params;
   if (!isValidId(id)) {
-    return NextResponse.json(
-      { error: "Invalid user ID" },
-      { status: HTTP_STATUS_CODE.BAD_REQUEST },
-    );
+    return errorResponse(new ArgumentError("Invalid user ID"));
   }
   try {
     const week = req.nextUrl.searchParams.get("shiftWeek");
     if (week !== null && !z.iso.date().safeParse(week).success)
-      return NextResponse.json(
-        { error: "Invalid shift week" },
-        { status: 400 },
-      );
+      return errorResponse(new ArgumentError("Invalid shift week"));
     const user = await getUserById(
       id,
       week
@@ -52,9 +41,8 @@ export async function GET(
     if (isAdmin(authUser.activeType) || user.id === authUser.userId) {
       return NextResponse.json(user, { status: HTTP_STATUS_CODE.OK });
     }
-    return NextResponse.json(
-      { error: "Forbidden" },
-      { status: HTTP_STATUS_CODE.FORBIDDEN },
+    return errorResponse(
+      new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden"),
     );
   } catch (error) {
     return errorResponse(error);
@@ -88,30 +76,21 @@ export async function PATCH(
   const { id } = await params;
 
   if (!isValidId(id)) {
-    return NextResponse.json(
-      { error: "Invalid user ID" },
-      { status: HTTP_STATUS_CODE.BAD_REQUEST },
-    );
+    return errorResponse(new ArgumentError("Invalid user ID"));
   }
 
-  const viewer = await getUserFromRequest().catch(() => null);
-  if (!viewer) {
-    return NextResponse.json(
-      { error: "Unauthorized" },
-      { status: HTTP_STATUS_CODE.UNAUTHORIZED },
-    );
-  }
+  const { user: viewer, response } = await authorizeRequest();
+  if (response) return response;
 
-  const viewerType = viewer.activeType as string;
-  const viewerId = viewer.userId as string;
+  const viewerType = viewer.activeType;
+  const viewerId = viewer.userId;
 
   const isSelf = viewerId === id;
   const viewerIsAdmin = isAdmin(viewerType);
 
   if (!isSelf && !viewerIsAdmin) {
-    return NextResponse.json(
-      { error: "Forbidden" },
-      { status: HTTP_STATUS_CODE.FORBIDDEN },
+    return errorResponse(
+      new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden"),
     );
   }
 
@@ -119,10 +98,7 @@ export async function PATCH(
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json(
-      { error: "Invalid JSON body" },
-      { status: HTTP_STATUS_CODE.BAD_REQUEST },
-    );
+    return errorResponse(new ArgumentError("Invalid JSON body"));
   }
 
   try {
@@ -146,26 +122,20 @@ export async function PATCH(
           ? "Student"
           : user.types[0];
     if (!hasUserType(user, profileRole)) {
-      return NextResponse.json(
-        { error: "User does not have this type" },
-        { status: 400 },
-      );
+      return errorResponse(new ArgumentError("User does not have this type"));
     }
     let parsed;
     if (profileRole === "Student") {
       parsed = studentInfoPatchSchema.safeParse(body);
       if (!parsed.success) {
-        return NextResponse.json(parsed.error.format(), {
-          status: HTTP_STATUS_CODE.BAD_REQUEST,
-        });
+        return errorResponse(parsed.error);
       }
       const { accessibilityNeeds } = parsed.data;
       if (accessibilityNeeds && accessibilityNeeds.length > 0) {
         const invalid = await findInvalidAccommodations(accessibilityNeeds);
         if (invalid.length > 0) {
-          return NextResponse.json(
-            { error: `Invalid accommodations: ${invalid.join(", ")}` },
-            { status: HTTP_STATUS_CODE.BAD_REQUEST },
+          return errorResponse(
+            new ArgumentError(`Invalid accommodations: ${invalid.join(", ")}`),
           );
         }
       }
@@ -179,30 +149,24 @@ export async function PATCH(
         body !== null &&
         "shifts" in body
       ) {
-        return NextResponse.json(
-          { error: "Only admins can update driver shifts" },
-          { status: HTTP_STATUS_CODE.FORBIDDEN },
+        return errorResponse(
+          new HttpError(
+            HTTP_STATUS_CODE.FORBIDDEN,
+            "Only admins can update driver shifts",
+          ),
         );
       }
       parsed = driverShiftsPatchSchema.safeParse(body);
       if (!parsed.success) {
-        return NextResponse.json(parsed.error.format(), {
-          status: HTTP_STATUS_CODE.BAD_REQUEST,
-        });
+        return errorResponse(parsed.error);
       }
       const updated = await updateUser(id, "Driver", parsed.data, viewerId);
       return NextResponse.json(updated, { status: HTTP_STATUS_CODE.OK });
     } else {
       if (!viewerIsAdmin)
-        return NextResponse.json(
-          { error: "Cannot update this user type" },
-          { status: HTTP_STATUS_CODE.BAD_REQUEST },
-        );
+        return errorResponse(new ArgumentError("Cannot update this user type"));
       const adminParsed = settingsPatchSchema.safeParse(body);
-      if (!adminParsed.success)
-        return NextResponse.json(adminParsed.error.format(), {
-          status: HTTP_STATUS_CODE.BAD_REQUEST,
-        });
+      if (!adminParsed.success) return errorResponse(adminParsed.error);
       const updated = await updateUser(
         id,
         profileRole,
@@ -220,21 +184,11 @@ export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  let authUser;
-  try {
-    authUser = await getUserFromRequest();
-  } catch {
-    return NextResponse.json(
-      { error: "Unauthorized" },
-      { status: HTTP_STATUS_CODE.UNAUTHORIZED },
-    );
-  }
+  const { user: authUser, response } = await authorizeRequest();
+  if (response) return response;
   const { id } = await params;
   if (!isValidId(id)) {
-    return NextResponse.json(
-      { error: "Invalid user ID" },
-      { status: HTTP_STATUS_CODE.BAD_REQUEST },
-    );
+    return errorResponse(new ArgumentError("Invalid user ID"));
   }
   try {
     const user = await getUserById(id);
@@ -242,15 +196,16 @@ export async function DELETE(
       !isAdmin(authUser.activeType) ||
       (hasAdminType(user) && authUser.activeType !== "SuperAdmin")
     ) {
-      return NextResponse.json(
-        { error: "Forbidden" },
-        { status: HTTP_STATUS_CODE.FORBIDDEN },
+      return errorResponse(
+        new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden"),
       );
     }
     if (hasUserType(user, "SuperAdmin")) {
-      return NextResponse.json(
-        { error: "Super admins cannot be archived" },
-        { status: HTTP_STATUS_CODE.FORBIDDEN },
+      return errorResponse(
+        new HttpError(
+          HTTP_STATUS_CODE.FORBIDDEN,
+          "Super admins cannot be archived",
+        ),
       );
     }
     await archiveUser(id, authUser.userId);

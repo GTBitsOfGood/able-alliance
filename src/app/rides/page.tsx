@@ -1,5 +1,7 @@
 "use client";
 
+import { apiRequest, apiRequestJson } from "@/lib/apiClient";
+
 import { ICON_SIZES } from "@/utils/iconSizes";
 
 import { CaretDownIcon, PlusIcon } from "@phosphor-icons/react";
@@ -109,9 +111,9 @@ export default function RidesPage() {
     if (!studentId) return;
     const isLatest = beginRequest();
     try {
-      const routesRes = await fetch(`/api/routes?student=${studentId}`);
-      if (!routesRes.ok) throw new Error("Failed to fetch routes");
-      const routesData = await routesRes.json();
+      const routesData = await apiRequestJson<Route[]>(
+        `/api/routes?student=${studentId}`,
+      );
       if (!isLatest()) return;
       setRoutes(routesData);
       setError(null);
@@ -139,15 +141,11 @@ export default function RidesPage() {
     async (routeId: string, scope: CancelScope) => {
       setCancellingId(routeId);
       try {
-        const res = await fetch("/api/routes/cancel", {
+        await apiRequest("/api/routes/cancel", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ routeId, scope }),
         });
-        if (!res.ok) {
-          const body = await res.json();
-          throw new Error(body.error ?? res.statusText);
-        }
         setCancelTargetId(null);
         void fetchRides();
       } catch (e) {
@@ -170,16 +168,11 @@ export default function RidesPage() {
     setDelaying(true);
     setDelayError(null);
     try {
-      const res = await fetch("/api/routes/delay", {
+      const updated = await apiRequestJson<Route>("/api/routes/delay", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ routeId: delayTargetId, delayMinutes: minutes }),
       });
-      if (!res.ok) {
-        const body = await res.json();
-        throw new Error(body.error ?? res.statusText);
-      }
-      const updated: Route = await res.json();
       beginRequest();
       setRoutes((prev) =>
         prev.map((route) => (route.id === updated.id ? updated : route)),

@@ -16,7 +16,7 @@ import { XIcon } from "@phosphor-icons/react";
 
 import { RouteStatus } from "@db/generated/enums";
 import type { ScheduleRide } from "@/types/autoSchedule";
-import type { RideReviewAction } from "@/utils/reviewRideChange";
+import type { RideReviewAction } from "@/types/api";
 import { formatMinutes, formatMinuteRange } from "@/utils/rideTiming";
 
 import ReviewValue from "@/components/ReviewValue";

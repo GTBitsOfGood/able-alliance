@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { db } from "@db";
-import { getUserFromRequest, isAdmin } from "@/utils/authUser";
-import { errorResponse } from "@/utils/errors";
+import { errorResponse, authorizeRequest } from "@/lib/apiRoute";
+import { isAdmin } from "@/utils/userTypes";
+
 import {
   estDateKey,
   formatEstDate,
@@ -10,12 +11,10 @@ import {
 } from "@/utils/dateEst";
 
 export async function GET() {
-  const user = await getUserFromRequest().catch(() => null);
-
-  if (!user)
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (!isAdmin(user.activeType))
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const { response } = await authorizeRequest((user) =>
+    isAdmin(user.activeType),
+  );
+  if (response) return response;
 
   try {
     const shifts = await db.shift.findMany({

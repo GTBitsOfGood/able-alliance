@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { RouteStatus } from "@db/generated/enums";
 import { db } from "@db";
-import { getUserFromRequest, isAdmin } from "@/utils/authUser";
-import { ArgumentError, NotFoundError, errorResponse } from "@/utils/errors";
+import { errorResponse, authorizeRequest } from "@/lib/apiRoute";
+import { isAdmin } from "@/utils/userTypes";
+
+import { ArgumentError, NotFoundError } from "@/utils/errors";
 import { getUserById } from "@/services/users";
 import { adminRouteInclude, withRouteAssignment } from "@/lib/queries";
 import {
@@ -18,12 +20,10 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ driverId: string }> },
 ) {
-  const user = await getUserFromRequest().catch(() => null);
-
-  if (!user)
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (!isAdmin(user.activeType))
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const { response } = await authorizeRequest((user) =>
+    isAdmin(user.activeType),
+  );
+  if (response) return response;
 
   try {
     const { driverId } = await params;

@@ -1,36 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getUserFromRequest, isAdmin } from "@/utils/authUser";
+import { isAdmin } from "@/utils/userTypes";
+import { authorizeRequest, readJsonBody, errorResponse } from "@/lib/apiRoute";
 import { vehicleSchema } from "@/schemas/vehicle";
 import { HTTP_STATUS_CODE } from "@/utils/consts";
 import { createVehicle, getVehicles } from "@/services/vehicles";
-import { ArgumentError, errorResponse } from "@/utils/errors";
 
 export async function POST(req: NextRequest) {
-  let user;
+  const { user, response } = await authorizeRequest((user) =>
+    isAdmin(user.activeType),
+  );
+  if (response) return response;
   try {
-    user = await getUserFromRequest();
-  } catch {
-    return NextResponse.json(
-      { error: "Unauthorized" },
-      { status: HTTP_STATUS_CODE.UNAUTHORIZED },
-    );
-  }
-  if (!isAdmin(user.activeType)) {
-    return NextResponse.json(
-      { error: "Forbidden" },
-      { status: HTTP_STATUS_CODE.FORBIDDEN },
-    );
-  }
-  try {
-    const body = await req.json().catch(() => {
-      throw new ArgumentError("Invalid JSON body");
-    });
+    const body = await readJsonBody(req);
     const parsed = vehicleSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json(
-        { error: parsed.error.flatten() },
-        { status: HTTP_STATUS_CODE.BAD_REQUEST },
-      );
+      return errorResponse(parsed.error);
     }
     const vehicle = await createVehicle(parsed.data, user.userId);
     return NextResponse.json(vehicle, { status: HTTP_STATUS_CODE.CREATED });
@@ -40,14 +24,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET() {
-  try {
-    await getUserFromRequest();
-  } catch {
-    return NextResponse.json(
-      { error: "Unauthorized" },
-      { status: HTTP_STATUS_CODE.UNAUTHORIZED },
-    );
-  }
+  const { response } = await authorizeRequest();
+  if (response) return response;
   try {
     const vehicles = await getVehicles();
     return NextResponse.json(vehicles);

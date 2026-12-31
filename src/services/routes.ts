@@ -19,7 +19,7 @@ import {
   studentRouteInclude,
   driverRouteInclude,
 } from "@/lib/queries";
-import { isAdmin } from "@/utils/authUser";
+import { isAdmin } from "@/utils/userTypes";
 import { createRouteSchema, type CreateRouteInput } from "@/schemas/ride";
 import {
   ArgumentError,
@@ -462,9 +462,10 @@ class AssignmentUnavailableError extends ConflictError {}
 class InvalidAssignmentError extends ArgumentError {}
 
 export class BookingConflictError extends ConflictError {
-  constructor(readonly details: string[]) {
+  constructor(details: string[]) {
     super(
       "This assignment conflicts with existing bookings or accessibility requirements.",
+      details,
     );
   }
 }

@@ -1,8 +1,10 @@
+import { ArgumentError, HttpError } from "@/utils/errors";
 import { NextRequest, NextResponse } from "next/server";
-import { getUserFromRequest, isAdmin } from "@/utils/authUser";
+import { errorResponse, authorizeRequest } from "@/lib/apiRoute";
+import { isAdmin } from "@/utils/userTypes";
 import { isValidId } from "@/utils/ids";
 import { HTTP_STATUS_CODE } from "@/utils/consts";
-import { errorResponse } from "@/utils/errors";
+
 import { getRouteById } from "@/services/routes";
 import { getMessagesForRoute } from "@/services/messages";
 
@@ -10,21 +12,11 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  let user;
-  try {
-    user = await getUserFromRequest();
-  } catch {
-    return NextResponse.json(
-      { error: "Unauthorized" },
-      { status: HTTP_STATUS_CODE.UNAUTHORIZED },
-    );
-  }
+  const { user, response } = await authorizeRequest();
+  if (response) return response;
   const { id } = await params;
   if (!isValidId(id)) {
-    return NextResponse.json(
-      { error: "Invalid route ID" },
-      { status: HTTP_STATUS_CODE.BAD_REQUEST },
-    );
+    return errorResponse(new ArgumentError("Invalid route ID"));
   }
   const routeId = id.toLowerCase();
   try {
@@ -34,9 +26,8 @@ export async function GET(
       !(user.activeType === "Student" && route.student?.id === user.userId) &&
       !(user.activeType === "Driver" && route.driver?.id === user.userId)
     ) {
-      return NextResponse.json(
-        { error: "Forbidden" },
-        { status: HTTP_STATUS_CODE.FORBIDDEN },
+      return errorResponse(
+        new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden"),
       );
     }
     const messages = await getMessagesForRoute(routeId);

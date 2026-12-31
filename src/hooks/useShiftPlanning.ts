@@ -1,5 +1,7 @@
 "use client";
 
+import { apiRequestJson } from "@/lib/apiClient";
+import type { ShiftPlanner } from "@/types/shifts";
 import { useEffect, useState } from "react";
 import { estDateKey } from "@/utils/dateEst";
 import { shiftWeek, shiftNotices } from "@/utils/shiftCalendar";
@@ -17,18 +19,14 @@ export default function useShiftPlanning(enabled: boolean) {
 
       try {
         const week = shiftWeek(estDateKey(new Date()));
-        const response = await fetch(`/api/shifts/planner?week=${week}`, {
-          signal: controller.signal,
-          cache: "no-store",
-        });
+        const data = await apiRequestJson<ShiftPlanner>(
+          `/api/shifts/planner?week=${week}`,
+          {
+            signal: controller.signal,
+            cache: "no-store",
+          },
+        );
 
-        if (!response.ok) {
-          setNotices([]);
-
-          return;
-        }
-
-        const data = await response.json();
         setNotices(shiftNotices(data));
       } catch (error) {
         if (!(error instanceof DOMException && error.name === "AbortError"))

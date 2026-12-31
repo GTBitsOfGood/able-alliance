@@ -1,5 +1,7 @@
 "use client";
 
+import { apiRequestJson } from "@/lib/apiClient";
+import { HttpError } from "@/utils/errors";
 import { RouteStatus } from "@db/generated/enums";
 
 import {
@@ -18,18 +20,14 @@ import type { RouteEntry, DriverEntry, VehicleEntry } from "@/types/admin";
 // `routeIds: null` reloads the whole list; otherwise only those rows.
 type Job = { routeIds: Set<string> | null };
 
-async function fetchJson(url: string, label: string) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${label} API ${res.status}`);
-  return res.json();
-}
-
 // Null means the route no longer exists, e.g. it was deleted.
 async function fetchRoute(id: string): Promise<RouteEntry | null> {
-  const res = await fetch(`/api/routes/${id}`);
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`Route API ${res.status}`);
-  return res.json();
+  try {
+    return await apiRequestJson<RouteEntry>(`/api/routes/${id}`);
+  } catch (error) {
+    if (error instanceof HttpError && error.statusCode === 404) return null;
+    throw error;
+  }
 }
 
 function asArray<T>(data: unknown): T[] {
@@ -103,14 +101,14 @@ export function useAdminRidesData() {
         const fetched = new Map(ids.map((id, i) => [id, rows[i]]));
         setRoutes((prev) => mergeRows(prev, fetched));
       } else if (loadedRef.current) {
-        const routesData = await fetchJson("/api/routes", "Routes");
+        const routesData = await apiRequestJson("/api/routes");
         if (!aliveRef.current) return;
         setRoutes(asArray(routesData));
       } else {
         const [routesData, driversData, vehiclesData] = await Promise.all([
-          fetchJson("/api/routes", "Routes"),
-          fetchJson("/api/users?type=Driver", "Drivers"),
-          fetchJson("/api/vehicles", "Vehicles"),
+          apiRequestJson("/api/routes"),
+          apiRequestJson("/api/users?type=Driver"),
+          apiRequestJson("/api/vehicles"),
         ]);
         if (!aliveRef.current) return;
         setRoutes(asArray(routesData));

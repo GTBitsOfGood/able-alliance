@@ -17,13 +17,10 @@ import {
 import { findBookingConflicts } from "@/lib/autoSchedule/availability";
 import { emitRouteUpdate } from "@/lib/notifications/emitRouteUpdate";
 import { notifyRideAssigned } from "@/lib/notifications/routeNotifications";
-import { getUserFromRequest, isAdmin } from "@/utils/authUser";
-import {
-  ArgumentError,
-  ConflictError,
-  NotFoundError,
-  errorResponse,
-} from "@/utils/errors";
+import { errorResponse, authorizeRequest } from "@/lib/apiRoute";
+import { isAdmin } from "@/utils/userTypes";
+
+import { ArgumentError, ConflictError, NotFoundError } from "@/utils/errors";
 import { estDateKey, parseCalendarDate } from "@/utils/dateEst";
 import {
   coverageGaps,
@@ -68,20 +65,11 @@ const include = {
   _count: { select: { routes: true } },
 } as const;
 
-async function admin() {
-  const user = await getUserFromRequest().catch(() => null);
-
-  if (!user)
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (!isAdmin(user.activeType))
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-
-  return user;
-}
-
 export async function GET(request: NextRequest) {
-  const user = await admin();
-  if (user instanceof NextResponse) return user;
+  const { response } = await authorizeRequest((user) =>
+    isAdmin(user.activeType),
+  );
+  if (response) return response;
 
   try {
     const raw = request.nextUrl.searchParams.get("week");
@@ -165,12 +153,14 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const user = await admin();
-  if (user instanceof NextResponse) return user;
+  const { user, response } = await authorizeRequest((user) =>
+    isAdmin(user.activeType),
+  );
+  if (response) return response;
 
   try {
     const parsed = mutation.safeParse(await request.json().catch(() => null));
-    if (!parsed.success) throw new ArgumentError("Invalid shift details");
+    if (!parsed.success) return errorResponse(parsed.error);
 
     const body = parsed.data;
     const afterCommit: (() => void)[] = [];

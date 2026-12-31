@@ -1,5 +1,7 @@
 "use client";
 
+import { apiRequest, apiRequestJson } from "@/lib/apiClient";
+
 import { ICON_SIZES } from "@/utils/iconSizes";
 
 import {
@@ -144,15 +146,14 @@ export default function ShiftsPage() {
       setLoading(true);
 
       try {
-        const response = await fetch(`/api/shifts/planner?week=${week}`, {
-          cache: "no-store",
-          signal,
-        });
+        const result = await apiRequestJson<ShiftPlanner>(
+          `/api/shifts/planner?week=${week}`,
+          {
+            cache: "no-store",
+            signal,
+          },
+        );
 
-        const result = await response.json();
-
-        if (!response.ok)
-          throw new Error(result.error || "Unable to load shifts");
         if (request === sequence.current && !signal?.aborted)
           setData({ ...result, week, colors: driverColors(result) });
       } catch (e) {
@@ -185,16 +186,11 @@ export default function ShiftsPage() {
     setSaving(true);
 
     try {
-      const response = await fetch("/api/shifts/planner", {
+      await apiRequest("/api/shifts/planner", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
-
-      const result = await response.json();
-
-      if (!response.ok)
-        throw new Error(result.error || "Unable to save shifts");
 
       toast.success(message);
       window.dispatchEvent(new Event("shifts-changed"));

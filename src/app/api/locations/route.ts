@@ -3,20 +3,14 @@ import { createLocation, getLocations } from "@/services/locations";
 import { locationSchema } from "@/schemas/location";
 import { HTTP_STATUS_CODE } from "@/utils/consts";
 import { emitLocationsUpdate } from "@/lib/notifications/emitLocationsUpdate";
-import { getUserFromRequest, isAdmin } from "@/utils/authUser";
-import { ArgumentError, errorResponse } from "@/utils/errors";
+import { isAdmin } from "@/utils/userTypes";
+import { authorizeRequest, readJsonBody, errorResponse } from "@/lib/apiRoute";
 
 // GET /api/locations
 // Retrieves all locations
 export async function GET() {
-  try {
-    await getUserFromRequest();
-  } catch {
-    return NextResponse.json(
-      { error: "Unauthorized" },
-      { status: HTTP_STATUS_CODE.UNAUTHORIZED },
-    );
-  }
+  const { response } = await authorizeRequest();
+  if (response) return response;
   try {
     const locations = await getLocations();
 
@@ -29,30 +23,15 @@ export async function GET() {
 // POST /api/locations
 // Creates a new location
 export async function POST(request: NextRequest) {
-  let user;
+  const { user, response } = await authorizeRequest((user) =>
+    isAdmin(user.activeType),
+  );
+  if (response) return response;
   try {
-    user = await getUserFromRequest();
-  } catch {
-    return NextResponse.json(
-      { error: "Unauthorized" },
-      { status: HTTP_STATUS_CODE.UNAUTHORIZED },
-    );
-  }
-  if (!isAdmin(user.activeType)) {
-    return NextResponse.json(
-      { error: "Forbidden" },
-      { status: HTTP_STATUS_CODE.FORBIDDEN },
-    );
-  }
-  try {
-    const body = await request.json().catch(() => {
-      throw new ArgumentError("Invalid JSON body");
-    });
+    const body = await readJsonBody(request);
     const parsed = locationSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json(parsed.error.format(), {
-        status: HTTP_STATUS_CODE.BAD_REQUEST,
-      });
+      return errorResponse(parsed.error);
     }
 
     const created = await createLocation(parsed.data, user.userId);

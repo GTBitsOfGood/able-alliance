@@ -79,3 +79,17 @@ export type ScheduleRide = Ride & {
   reason: string;
   needsReview: boolean;
 };
+
+export type ScheduleApplyResponse = {
+  results: {
+    success: boolean;
+    studentName: string;
+    error?: string;
+  }[];
+};
+
+export type ScheduleValidationResponse = {
+  valid: boolean;
+  error?: string;
+  details?: string[];
+};

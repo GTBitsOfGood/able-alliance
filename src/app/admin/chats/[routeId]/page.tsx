@@ -1,5 +1,7 @@
 "use client";
 
+import { apiRequestJson } from "@/lib/apiClient";
+
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
@@ -30,14 +32,9 @@ export default function AdminChatPage() {
 
     const loadRoute = async () => {
       try {
-        const response = await fetch(
+        const data = await apiRequestJson<RouteDetails>(
           `/api/routes?id=${encodeURIComponent(params.routeId)}`,
         );
-        if (!response.ok) {
-          throw new Error("Unable to load this ride.");
-        }
-
-        const data = (await response.json()) as RouteDetails;
         if (!cancelled) {
           setRoute(data);
           setError(null);
