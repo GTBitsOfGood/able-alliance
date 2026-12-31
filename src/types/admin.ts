@@ -35,7 +35,7 @@ export type AdminRowRaw = DriverRowRaw & {
 /** Raw row shape for Vehicles table. */
 export type VehicleRowRaw = Pick<
   Vehicle,
-  "id" | "licensePlate" | "seatCount"
+  "id" | "vehicleId" | "licensePlate" | "seatCount"
 > & {
   makeModel: string;
   accessibilityFeatures: string;

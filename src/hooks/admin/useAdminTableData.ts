@@ -110,6 +110,7 @@ function adaptVehiclesToRows(data: unknown): VehicleRowRaw[] {
     const seatCount = Number(v.seatCount);
     return {
       id: v.id,
+      vehicleId: v.vehicleId ?? v.name,
       licensePlate: String(v.licensePlate ?? ""),
       makeModel: String(v.description ?? v.name ?? "—"),
       accessibilityFeatures: String(v.accessibility ?? "—"),

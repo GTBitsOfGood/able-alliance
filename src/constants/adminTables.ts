@@ -30,10 +30,11 @@ export const ADMIN_COLUMNS: TableColumn[] = [
 ];
 
 export const VEHICLE_COLUMNS: TableColumn[] = [
-  { content: "License Plate", datatype: TableDataType.String },
+  { content: "Vehicle ID", datatype: TableDataType.String },
   { content: "Make & Model", datatype: TableDataType.String },
   { content: "Accessibility Features", datatype: TableDataType.String },
   { content: "Seat Count", datatype: TableDataType.Number },
+  { content: "License Plate", datatype: TableDataType.String },
 ];
 
 export const LOCATION_COLUMNS: TableColumn[] = [

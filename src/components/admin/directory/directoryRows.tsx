@@ -14,12 +14,12 @@ export function directoryRows(
 ): TableDataRow[] {
   return rows.map((row) => {
     let cells: TableDataCell[];
-    const label = "licensePlate" in row ? row.licensePlate : row.name;
+    const label = "licensePlate" in row ? row.vehicleId : row.name;
 
     if ("licensePlate" in row) {
       cells = [
         {
-          value: row.licensePlate,
+          value: row.vehicleId,
           content: (
             <button
               className="cursor-pointer border-none bg-transparent p-0"
@@ -28,13 +28,14 @@ export function directoryRows(
                 onVehicleSelect(row.id);
               }}
             >
-              {row.licensePlate}
+              {row.vehicleId}
             </button>
           ),
         },
         plainCell(row.makeModel),
         plainCell(row.accessibilityFeatures),
         plainCell(row.seatCount),
+        plainCell(row.licensePlate),
       ];
     } else if ("latitude" in row) {
       cells = [
