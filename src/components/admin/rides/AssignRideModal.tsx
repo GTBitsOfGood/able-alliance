@@ -29,9 +29,7 @@ export default function AssignRideModal({
   onClose: () => void;
   onAssigned: (routeId: string) => void;
 }) {
-  const [driver, setDriver] = useState(
-    route.driver ? driverLabel(route.driver) : "",
-  );
+  const [driverId, setDriverId] = useState(route.driver?.id ?? "");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [availability, setAvailability] = useState<{
@@ -56,7 +54,7 @@ export default function AssignRideModal({
           error: null,
         });
         if (route.driver && !driverIds.includes(route.driver.id)) {
-          setDriver("");
+          setDriverId("");
         }
       })
       .catch((availabilityIssue: unknown) => {
@@ -86,7 +84,7 @@ export default function AssignRideModal({
     [drivers, availability, availabilityReady],
   );
   const selectedDriver = availableDrivers.find(
-    (candidate) => driverLabel(candidate) === driver,
+    (candidate) => candidate.id === driverId,
   );
 
   const pickupAt = new Date(route.scheduledPickupTime);
@@ -157,7 +155,12 @@ export default function AssignRideModal({
         <Dropdown
           name={`assign-driver-${route.id}`}
           label="Choose a driver"
-          options={availableDrivers.map(driverLabel)}
+          options={availableDrivers.map((candidate) => candidate.id)}
+          renderOption={(id) => {
+            const candidate = drivers.find((candidate) => candidate.id === id);
+
+            return candidate ? driverLabel(candidate) : null;
+          }}
           placeholder={
             checkingAvailability
               ? "Checking availability..."
@@ -170,9 +173,11 @@ export default function AssignRideModal({
             Boolean(availabilityError) ||
             availableDrivers.length === 0
           }
-          value={driver}
+          value={driverId}
           onSelectionChange={(selection) =>
-            setDriver(typeof selection === "string" ? selection : selection[0])
+            setDriverId(
+              typeof selection === "string" ? selection : selection[0],
+            )
           }
         />
         {availabilityError && (
