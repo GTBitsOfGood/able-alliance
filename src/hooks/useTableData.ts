@@ -1,4 +1,4 @@
-import { isValidElement, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 
 import type {
   TableColumn,
@@ -7,23 +7,16 @@ import type {
   TableSort,
 } from "@/types/table";
 
-export function extractTableText(node: ReactNode): string {
-  if (node == null || typeof node === "boolean") return "";
-  if (typeof node === "string" || typeof node === "number") return String(node);
-  if (Array.isArray(node)) return node.map(extractTableText).join(" ");
-  if (isValidElement<{ children?: ReactNode }>(node)) {
-    return extractTableText(node.props.children);
+export function tableCellText(cell: TableDataCell | undefined): string {
+  if (cell?.searchText !== undefined) return cell.searchText;
+  if (typeof cell?.content === "string" || typeof cell?.content === "number") {
+    return String(cell.content);
   }
-  return "";
+  return String(cell?.value ?? "");
 }
 
-function sortValue(cell: TableDataCell | undefined, column: TableColumn) {
-  if (cell?.value !== undefined) return cell.value;
-  const text = extractTableText(cell?.content).trim();
-  if (column.datatype === "number" || column.datatype === "number[]") {
-    return Number(text.match(/-?\d+(\.\d+)?/)?.[0] ?? Number.POSITIVE_INFINITY);
-  }
-  return text;
+function sortValue(cell: TableDataCell | undefined) {
+  return cell?.value ?? tableCellText(cell);
 }
 
 export function useTableData(rows: TableDataRow[], columns: TableColumn[]) {
@@ -52,9 +45,7 @@ export function useTableData(rows: TableDataRow[], columns: TableColumn[]) {
         (row) =>
           !search ||
           row.cells.some((cell) =>
-            `${extractTableText(cell.content)} ${cell.value ?? ""}`
-              .toLowerCase()
-              .includes(search),
+            tableCellText(cell).toLowerCase().includes(search),
           ),
       );
   }, [rows, query]);
@@ -65,8 +56,8 @@ export function useTableData(rows: TableDataRow[], columns: TableColumn[]) {
         for (const { index, direction } of sorts) {
           const column = columns[index];
           if (!column || column.datatype === "other") continue;
-          const av = sortValue(a.cells[index], column);
-          const bv = sortValue(b.cells[index], column);
+          const av = sortValue(a.cells[index]);
+          const bv = sortValue(b.cells[index]);
           const compared =
             typeof av === "number" && typeof bv === "number"
               ? av === bv

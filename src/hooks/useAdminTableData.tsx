@@ -1,16 +1,14 @@
 "use client";
 
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
-import { formatDistanceToNow } from "date-fns";
 import type { StudentDirectoryResponse, UserResponse } from "@/types/api";
 import type { Vehicle, Location } from "@db/generated/browser";
 
-import React, { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useLocationUpdates } from "@/hooks/useLocationUpdates";
-import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { hasUserType, isAdmin } from "@/utils/userTypes";
-import type { TableColumn, TableDataRow } from "@/types/table";
+import type { TableColumn } from "@/types/table";
 import {
   STUDENT_COLUMNS,
   DRIVER_COLUMNS,
@@ -22,99 +20,13 @@ import {
 
 import type {
   AdminTableType,
+  DirectoryRow,
   StudentRowRaw,
   DriverRowRaw,
   VehicleRowRaw,
   AdminRowRaw,
   LocationRowRaw,
 } from "@/types/admin";
-
-function nameLink(name: string, id: string) {
-  return (
-    <Link
-      href={`/profile/${id}`}
-      className="[font-size:inherit] leading-[inherit] no-underline hover:underline"
-      onClick={(e) => e.stopPropagation()}
-    >
-      {name}
-    </Link>
-  );
-}
-
-function studentRawToTableDataRows(
-  rows: StudentRowRaw[],
-  ids: string[],
-): TableDataRow[] {
-  return rows.map((row, i) => ({
-    cells: [
-      { content: nameLink(row.name, ids[i] ?? "") },
-      { content: row.email },
-      { content: row.username },
-      { content: row.accessibilityNeeds || "—" },
-      { content: row.additionalComments || "—" },
-      {
-        content: row.latestRide ? (
-          <time
-            dateTime={row.latestRide}
-            title={new Date(row.latestRide).toLocaleString()}
-          >
-            {formatDistanceToNow(new Date(row.latestRide), { addSuffix: true })}
-          </time>
-        ) : (
-          "Never"
-        ),
-      },
-    ],
-  }));
-}
-
-function driverRawToTableDataRows(
-  rows: DriverRowRaw[],
-  ids: string[],
-): TableDataRow[] {
-  return rows.map((row, i) => ({
-    cells: [
-      { content: nameLink(row.name, ids[i] ?? "") },
-      { content: row.email },
-      { content: row.username },
-    ],
-  }));
-}
-
-function adminRawToTableDataRows(
-  rows: AdminRowRaw[],
-  ids: string[],
-): TableDataRow[] {
-  return rows.map((row, i) => ({
-    cells: [
-      { content: nameLink(row.name, ids[i] ?? "") },
-      { content: row.email },
-      { content: row.username },
-      { content: row.adminType },
-    ],
-  }));
-}
-
-function vehicleRawToTableDataRows(rows: VehicleRowRaw[]): TableDataRow[] {
-  return rows.map((row) => ({
-    cells: [
-      { content: row.licensePlate },
-      { content: row.makeModel },
-      { content: row.accessibilityFeatures },
-      { content: String(row.seatCount) },
-    ],
-  }));
-}
-
-function locationRawToTableDataRows(rows: LocationRowRaw[]): TableDataRow[] {
-  return rows.map((row) => ({
-    cells: [
-      { content: row.name },
-      { content: String(row.latitude) },
-      { content: String(row.longitude) },
-    ],
-  }));
-}
 
 function combineFullName(
   firstName: string,
@@ -134,6 +46,7 @@ function adaptUsersToStudentRows(data: unknown): StudentRowRaw[] {
     const studentInfo = u.studentInfo;
     const accessibilityNeeds = studentInfo?.accessibilityNeeds;
     return {
+      id: u.id,
       name: String(
         combineFullName(u.firstName, u.lastName, u.preferredName) ?? "",
       ),
@@ -152,6 +65,7 @@ function adaptUsersToStudentRows(data: unknown): StudentRowRaw[] {
 function adaptUsersToDriverRows(data: unknown): DriverRowRaw[] {
   if (!Array.isArray(data)) return [];
   return (data as UserResponse[]).map((u) => ({
+    id: u.id,
     name: String(
       combineFullName(u.firstName, u.lastName, u.preferredName) ?? "",
     ),
@@ -164,6 +78,7 @@ function adaptUsersToDriverRows(data: unknown): DriverRowRaw[] {
 function adaptUsersToAdminRows(data: unknown): AdminRowRaw[] {
   if (!Array.isArray(data)) return [];
   return (data as UserResponse[]).map((u) => ({
+    id: u.id,
     name: String(
       combineFullName(u.firstName, u.lastName, u.preferredName) ?? "",
     ),
@@ -178,6 +93,7 @@ function adaptUsersToAdminRows(data: unknown): AdminRowRaw[] {
 function adaptLocationsToRows(data: unknown): LocationRowRaw[] {
   if (!Array.isArray(data)) return [];
   return (data as Location[]).map((l) => ({
+    id: l.id,
     name: String(l.name ?? ""),
     latitude: Number(l.latitude ?? 0),
     longitude: Number(l.longitude ?? 0),
@@ -190,6 +106,7 @@ function adaptVehiclesToRows(data: unknown): VehicleRowRaw[] {
   return (data as Vehicle[]).map((v) => {
     const seatCount = Number(v.seatCount);
     return {
+      id: v.id,
       licensePlate: String(v.licensePlate ?? ""),
       makeModel: String(v.description ?? v.name ?? "—"),
       accessibilityFeatures: String(v.accessibility ?? "—"),
@@ -202,10 +119,9 @@ export function useAdminTableData(tableType: AdminTableType) {
   const { data: session, status } = useSession();
   const activeType = session?.user?.activeType;
   const [columns, setColumns] = useState<TableColumn[]>(STUDENT_COLUMNS);
-  const [rows, setRows] = useState<TableDataRow[]>([]);
+  const [rows, setRows] = useState<DirectoryRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [rowIds, setRowIds] = useState<string[]>([]);
   // Rows that cannot be archived (super admins).
   const [protectedIds, setProtectedIds] = useState<Set<string>>(new Set());
   const [locations, setLocations] = useState<Location[]>([]);
@@ -238,13 +154,7 @@ export function useAdminTableData(tableType: AdminTableType) {
       if (!silent) {
         setLoading(true);
         setError(null);
-        setProtectedIds(new Set());
       }
-
-      const extractIds = (data: unknown): string[] => {
-        if (!Array.isArray(data)) return [];
-        return data.map((d: Record<string, unknown>) => String(d.id ?? ""));
-      };
 
       const protectSuperAdmins = (data: UserResponse[]) => {
         setProtectedIds(
@@ -261,12 +171,11 @@ export function useAdminTableData(tableType: AdminTableType) {
           );
           if (cancelled) return;
 
-          const ids = extractIds(data);
           const raw = adaptUsersToStudentRows(data);
           protectSuperAdmins(data);
           setColumns(STUDENT_COLUMNS);
-          setRows(studentRawToTableDataRows(raw, ids));
-          setRowIds(ids);
+          setRows(raw);
+          setError(null);
           setLoading(false);
         } else if (tableType === "Drivers") {
           const data = await apiRequestJson<UserResponse[]>(
@@ -274,12 +183,11 @@ export function useAdminTableData(tableType: AdminTableType) {
           );
           if (cancelled) return;
 
-          const ids = extractIds(data);
           const raw = adaptUsersToDriverRows(data);
           protectSuperAdmins(data);
           setColumns(DRIVER_COLUMNS);
-          setRows(driverRawToTableDataRows(raw, ids));
-          setRowIds(ids);
+          setRows(raw);
+          setError(null);
           setLoading(false);
         } else if (tableType === "Admins") {
           const responses = await Promise.all([
@@ -290,11 +198,10 @@ export function useAdminTableData(tableType: AdminTableType) {
           const data = [...new Map(users.map((u) => [u.id, u])).values()];
           if (cancelled) return;
 
-          const ids = extractIds(data);
           const raw = adaptUsersToAdminRows(data);
           setColumns(ADMIN_COLUMNS);
-          setRows(adminRawToTableDataRows(raw, ids));
-          setRowIds(ids);
+          setRows(raw);
+          setError(null);
           protectSuperAdmins(data);
           setLoading(false);
         } else if (tableType === "Locations") {
@@ -302,9 +209,9 @@ export function useAdminTableData(tableType: AdminTableType) {
           if (cancelled) return;
 
           const raw = adaptLocationsToRows(data);
+          setProtectedIds(new Set());
           setColumns(LOCATION_COLUMNS);
-          setRows(locationRawToTableDataRows(raw));
-          setRowIds(extractIds(data));
+          setRows(raw);
           setLocations(Array.isArray(data) ? (data as Location[]) : []);
           setError(null);
           setLoading(false);
@@ -314,9 +221,10 @@ export function useAdminTableData(tableType: AdminTableType) {
           if (cancelled) return;
 
           const raw = adaptVehiclesToRows(data);
+          setProtectedIds(new Set());
           setColumns(VEHICLE_COLUMNS);
-          setRows(vehicleRawToTableDataRows(raw));
-          setRowIds(extractIds(data));
+          setRows(raw);
+          setError(null);
           setLoading(false);
         }
       } catch (err) {
@@ -329,7 +237,6 @@ export function useAdminTableData(tableType: AdminTableType) {
         setLoading(false);
         if (!silent) {
           setRows([]);
-          setRowIds([]);
           setLocations([]);
         }
       }
@@ -343,9 +250,14 @@ export function useAdminTableData(tableType: AdminTableType) {
   }, [tableType, refreshKey, activeType, status]);
 
   const deleteRows = async (
-    indices: Set<number>,
-  ): Promise<{ deleted: number; error: string | null }> => {
-    if (!isAdmin(activeType)) return { deleted: 0, error: "Forbidden" };
+    ids: Set<string>,
+  ): Promise<{
+    deleted: number;
+    failedIds: Set<string>;
+    error: string | null;
+  }> => {
+    if (!isAdmin(activeType))
+      return { deleted: 0, failedIds: new Set(ids), error: "Forbidden" };
     const endpoint =
       tableType === "Vehicles"
         ? "/api/vehicles"
@@ -354,27 +266,36 @@ export function useAdminTableData(tableType: AdminTableType) {
           : "/api/users";
     let deleted = 0;
     let deleteError: string | null = null;
-    for (const idx of indices) {
-      const id = rowIds[idx];
-      if (!id || protectedIds.has(id)) continue;
+    const failedIds = new Set<string>();
+    const currentIds = new Set(rows.map((row) => row.id));
+    for (const id of ids) {
+      if (!currentIds.has(id)) continue;
+      if (protectedIds.has(id)) {
+        failedIds.add(id);
+        deleteError ??= "Super admins cannot be archived";
+        continue;
+      }
       try {
         await apiRequest(`${endpoint}/${id}`, { method: "DELETE" });
         deleted++;
       } catch (error) {
+        failedIds.add(id);
         deleteError ??=
           error instanceof Error
             ? error.message
             : `Unable to archive ${tableType.toLowerCase()}.`;
       }
     }
-    if (deleted > 0) refresh();
-    return { deleted, error: deleteError };
+    if (deleted > 0) {
+      silentRefreshRef.current = true;
+      refresh();
+    }
+    return { deleted, failedIds, error: deleteError };
   };
 
   return {
     columns,
     rows,
-    rowIds,
     protectedIds,
     locations,
     loading,

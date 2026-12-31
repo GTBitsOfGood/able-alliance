@@ -63,6 +63,7 @@ export default function AuditLogPage() {
 
   const rows: TableDataRow[] = (data?.entries ?? []).map((entry) => ({
     key: entry.id,
+    label: `${entry.entityType} ${entry.entityId}`,
     styleProps: {
       tabIndex: 0,
       className:
@@ -96,6 +97,7 @@ export default function AuditLogPage() {
           </div>
         ),
         value: actorName(entry),
+        searchText: `${actorName(entry)} ${entry.actor?.username ?? ""}`,
       },
       { content: entry.action },
       {
@@ -109,9 +111,16 @@ export default function AuditLogPage() {
           </div>
         ),
         value: entry.entityType,
+        searchText: `${entry.entityType} ${entry.entityId}`,
       },
       {
         value: Object.keys(entry.changes).length,
+        searchText: Object.entries(entry.changes)
+          .map(
+            ([field, change]) =>
+              `${fieldLabel(field)} ${summaryValue(field, change.before, entry.entityType)} ${summaryValue(field, change.after, entry.entityType)}`,
+          )
+          .join(" "),
         wrap: true,
         content: (
           <div className="py-[0.8rem] [font-size:inherit] leading-[inherit] [&_:where(p,ul,li,span)]:[font-size:inherit] [&_:where(p,ul,li,span)]:leading-[inherit]">

@@ -14,6 +14,7 @@ import Button from "@/components/ui/Button";
 import TextInput from "@/components/ui/TextInput";
 import Dropdown from "@/components/ui/Dropdown";
 import React, { useState } from "react";
+import { directoryRows } from "./directoryRows";
 import VehicleDetailsPanel from "./VehicleDetailsPanel";
 import LocationsMap from "@/components/admin/LocationsMap";
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
@@ -39,7 +40,6 @@ export default function AdminTableContent({
   const {
     columns,
     rows,
-    rowIds,
     protectedIds,
     locations,
     loading,
@@ -48,17 +48,17 @@ export default function AdminTableContent({
     refetch,
   } = useAdminTableData(table);
   const [newLocationPoint, setNewLocationPoint] = useState<LngLat | null>(null);
-  const [selectedRows, setSelectedRows] = useState<Set<number>>(new Set());
+  const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  // Selection is by row index, so drop it whenever the rows are replaced
-  // (e.g. a real-time update) to avoid acting on a different row.
-  const [selectionRowIds, setSelectionRowIds] = useState(rowIds);
-  if (selectionRowIds !== rowIds) {
-    setSelectionRowIds(rowIds);
-    setSelectedRows(new Set());
-    if (!deleting) setShowDeleteConfirm(false);
+  const [selectionRows, setSelectionRows] = useState(rows);
+  if (selectionRows !== rows) {
+    setSelectionRows(rows);
+    const currentIds = new Set(rows.map((row) => row.id));
+    setSelectedRows(
+      new Set([...selectedRows].filter((id) => currentIds.has(id))),
+    );
   }
   const [vehicleAccessibility, setVehicleAccessibility] =
     useState<string>("None");
@@ -69,7 +69,7 @@ export default function AdminTableContent({
     setDeleteError(null);
     try {
       const result = await deleteRows(selectedRows);
-      setSelectedRows(new Set());
+      setSelectedRows(result.failedIds);
       if (result.error) setDeleteError(result.error);
     } finally {
       setDeleting(false);
@@ -77,9 +77,9 @@ export default function AdminTableContent({
     }
   };
 
-  const canDelete = selectedRows.size > 0 && rowIds.length > 0;
-  const selectionHasProtected = [...selectedRows].some((idx) =>
-    protectedIds.has(rowIds[idx] ?? ""),
+  const canDelete = selectedRows.size > 0 && rows.length > 0;
+  const selectionHasProtected = [...selectedRows].some((id) =>
+    protectedIds.has(id),
   );
 
   const deleteNoun =
@@ -332,32 +332,7 @@ export default function AdminTableContent({
               <EnhancedTable
                 className="mb-[5vh]"
                 columnHeaders={columns}
-                rows={
-                  table === "Vehicles"
-                    ? rows.map((row, i) => ({
-                        ...row,
-                        cells: row.cells.map((cell, cIdx) =>
-                          cIdx === 0
-                            ? {
-                                ...cell,
-                                content: (
-                                  <button
-                                    className="cursor-pointer border-none bg-transparent p-0"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      const id = rowIds[i];
-                                      if (id) setSelectedVehicleId(id);
-                                    }}
-                                  >
-                                    {cell.content}
-                                  </button>
-                                ),
-                              }
-                            : cell,
-                        ),
-                      }))
-                    : rows
-                }
+                rows={directoryRows(rows, setSelectedVehicleId)}
                 selectedRows={selectedRows}
                 onSelectedRowsChange={setSelectedRows}
                 selectable={true}

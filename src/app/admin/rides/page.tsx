@@ -79,6 +79,22 @@ function timeAt(
   );
 }
 
+function timeAtText(
+  iso: string | null | undefined,
+  place: string | undefined,
+  delayMinutes: number,
+) {
+  if (!iso) return place ?? "—";
+  const original = new Date(iso);
+  return [
+    formatEstTime(withDelay(original, delayMinutes)),
+    delayMinutes ? `Originally ${formatEstTime(original)}` : "",
+    place ? `@ ${place}` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
 /** Attention items first, then rides in progress, then scheduled rides. */
 function defaultOrder(a: RouteEntry, b: RouteEntry) {
   const priorities: Partial<Record<RouteStatus, number>> = {
@@ -250,6 +266,11 @@ export default function AdminRidesPage() {
           value: pickupAt.getTime(),
         },
         {
+          searchText: timeAtText(
+            route.scheduledPickupTime,
+            route.pickup?.name,
+            delayMinutes,
+          ),
           content: timeAt(
             route.scheduledPickupTime,
             route.pickup?.name,
@@ -258,6 +279,11 @@ export default function AdminRidesPage() {
           value: pickupAt.getTime(),
         },
         {
+          searchText: timeAtText(
+            route.estimatedDropoffTime,
+            route.dropoff?.name,
+            delayMinutes,
+          ),
           content: timeAt(
             route.estimatedDropoffTime,
             route.dropoff?.name,

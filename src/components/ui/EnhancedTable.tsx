@@ -26,7 +26,7 @@ import {
   TableHead,
   TableCell,
 } from "./Table";
-import { extractTableText, useTableData } from "@/hooks/useTableData";
+import { tableCellText, useTableData } from "@/hooks/useTableData";
 import { useTableColumns } from "@/hooks/useTableColumns";
 import type { TableColumn, TableDataRow, TableSize } from "@/types/table";
 
@@ -44,8 +44,8 @@ export interface EnhancedTableProps {
   className?: string;
   appearance?: "default" | "compact";
   selectable?: boolean;
-  selectedRows?: Set<number>;
-  onSelectedRowsChange?: (selected: Set<number>) => void;
+  selectedRows?: Set<string>;
+  onSelectedRowsChange?: (selected: Set<string>) => void;
   onRowClick?: (sourceIndex: number, rowElement: HTMLTableRowElement) => void;
 }
 
@@ -102,20 +102,18 @@ function EnhancedTable({
     autofit,
     setColumnWidths,
   } = useTableColumns(columnHeaders, columnControls);
-  const [internalSelected, setInternalSelected] = useState<Set<number>>(
+  const [internalSelected, setInternalSelected] = useState<Set<string>>(
     new Set(),
   );
   const selectedSet = selectedRows ?? internalSelected;
-  const setSelected = (next: Set<number>) => {
+  const setSelected = (next: Set<string>) => {
     if (selectedRows === undefined) setInternalSelected(next);
     onSelectedRowsChange?.(next);
   };
   const allSelected =
     filteredRows.length > 0 &&
-    filteredRows.every((row) => selectedSet.has(row.sourceIndex));
-  const someSelected = filteredRows.some((row) =>
-    selectedSet.has(row.sourceIndex),
-  );
+    filteredRows.every((row) => selectedSet.has(row.key));
+  const someSelected = filteredRows.some((row) => selectedSet.has(row.key));
 
   return (
     <div className={`flex flex-col ${compact ? "gap-4" : "gap-[2.4rem]"}`}>
@@ -132,7 +130,6 @@ function EnhancedTable({
             value={query}
             onChange={(event) => {
               setQuery(event.currentTarget.value);
-              if (selectedSet.size) setSelected(new Set());
             }}
             className={`${compact ? "[&_input]:rounded-[0.4rem]!" : "[&_input]:h-[3.6rem]! [&_input]:rounded-[0.6rem]!"} [&_input]:border! [&_input]:border-[#d1d5db]!
                 [&_input]:bg-solid-bg-base! [&_input]:pr-[2.6rem]! [&_input]:font-paragraph!
@@ -279,15 +276,14 @@ function EnhancedTable({
                             ? "indeterminate"
                             : false
                       }
-                      onCheckedChange={() =>
-                        setSelected(
-                          allSelected
-                            ? new Set()
-                            : new Set(
-                                filteredRows.map((row) => row.sourceIndex),
-                              ),
-                        )
-                      }
+                      onCheckedChange={() => {
+                        const next = new Set(selectedSet);
+                        for (const row of filteredRows) {
+                          if (allSelected) next.delete(row.key);
+                          else next.add(row.key);
+                        }
+                        setSelected(next);
+                      }}
                     />
                   </div>
                 </TableHead>
@@ -466,14 +462,13 @@ function EnhancedTable({
                         className="flex h-full items-center justify-center"
                       >
                         <Checkbox
-                          name={`select-row-${row.sourceIndex}`}
-                          aria-label={`Select ${extractTableText(row.cells[0]?.content) || `row ${row.sourceIndex + 1}`}`}
-                          checked={selectedSet.has(row.sourceIndex)}
+                          name={`select-row-${row.key}`}
+                          aria-label={`Select ${row.label ?? row.key}`}
+                          checked={selectedSet.has(row.key)}
                           onCheckedChange={() => {
                             const next = new Set(selectedSet);
-                            if (next.has(row.sourceIndex))
-                              next.delete(row.sourceIndex);
-                            else next.add(row.sourceIndex);
+                            if (next.has(row.key)) next.delete(row.key);
+                            else next.add(row.key);
                             setSelected(next);
                           }}
                         />
@@ -500,8 +495,7 @@ function EnhancedTable({
                           title={
                             cell.wrap
                               ? undefined
-                              : extractTableText(cell.content) ||
-                                String(cell.value ?? "")
+                              : tableCellText(cell) || String(cell.value ?? "")
                           }
                         >
                           {cell.content}

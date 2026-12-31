@@ -18,14 +18,15 @@ export interface TableRowAction {
 export interface TableDataCell {
   content: ReactNode;
   value?: string | number;
+  searchText?: string;
   wrap?: boolean;
   styleProps?: ComponentProps<"td">;
 }
 
 export interface TableDataRow {
-  key?: string;
+  key: string;
   cells: TableDataCell[];
-  label?: string;
+  label: string;
   actions?: TableRowAction[];
   styleProps?: ComponentProps<"tr">;
 }

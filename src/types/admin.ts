@@ -5,6 +5,7 @@ export type AdminTableType =
 
 /** Raw row shape for Students table (aligns with API). */
 export type StudentRowRaw = {
+  id: string;
   name: string;
   email: string;
   username: string;
@@ -15,6 +16,7 @@ export type StudentRowRaw = {
 
 /** Raw row shape for Drivers table. */
 export type DriverRowRaw = {
+  id: string;
   name: string;
   email: string;
   username: string;
@@ -26,13 +28,19 @@ export type AdminRowRaw = DriverRowRaw & {
 };
 
 /** Raw row shape for Vehicles table. */
-export type VehicleRowRaw = Pick<Vehicle, "licensePlate" | "seatCount"> & {
+export type VehicleRowRaw = Pick<
+  Vehicle,
+  "id" | "licensePlate" | "seatCount"
+> & {
   makeModel: string;
   accessibilityFeatures: string;
 };
 
 /** Raw row shape for Locations table */
-export type LocationRowRaw = Pick<Location, "name" | "latitude" | "longitude">;
+export type LocationRowRaw = Pick<
+  Location,
+  "id" | "name" | "latitude" | "longitude"
+>;
 
 export type {
   AdminRouteResponse as RouteEntry,
@@ -41,3 +49,6 @@ export type {
 export type { Vehicle as VehicleEntry } from "@db/generated/browser";
 
 export type LngLat = { longitude: number; latitude: number };
+
+export type DirectoryRow =
+  StudentRowRaw | DriverRowRaw | AdminRowRaw | VehicleRowRaw | LocationRowRaw;
