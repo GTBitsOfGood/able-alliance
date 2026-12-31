@@ -8,8 +8,7 @@
 import { test, expect } from "./fixtures";
 import { TRIP_WINDOW_MAX_MINUTES } from "@/constants/ridePolicy";
 import { PERSONAS, LOCATIONS, VEHICLE } from "./seed";
-import { estDateKey } from "@/utils/dateEst";
-import { servicePickupTime } from "./routeTestHelpers";
+import { servicePickupTime, assignmentShiftId } from "./routeTestHelpers";
 
 const MINUTE = 60 * 1000;
 
@@ -77,14 +76,13 @@ test("route A: student creates, admin schedules, lists stay consistent", async (
   const scheduled = await admin.post("/api/routes/schedule", {
     data: {
       routeId,
-      driverId: PERSONAS.driver.id,
-      vehicleId: VEHICLE.id,
+      shiftId: await assignmentShiftId(admin, routeId),
     },
   });
   expect(scheduled.status(), await scheduled.text()).toBe(200);
   const scheduledResponse = (await scheduled.json()) as AdminRouteResponse;
   expect(scheduledResponse.status).toBe("Scheduled");
-  expect(scheduledResponse.driver).not.toHaveProperty("shifts");
+  expect(scheduledResponse.shift?.driver).not.toHaveProperty("shifts");
   expect(scheduledResponse.shiftId).toBeTruthy();
 
   // The live admin table relies on server-side status filtering.
@@ -113,19 +111,19 @@ test("route A: student creates, admin schedules, lists stay consistent", async (
   );
   expect(driverRide, "ride missing from driver list").toBeTruthy();
   expect(driverRide!.status).toBe("Scheduled");
-  expect(driverRide!.driver?.id).toBe(PERSONAS.driver.id);
-  expect(driverRide!.vehicle?.id).toBe(VEHICLE.id);
-  expect(driverRide!.driver).toBeTruthy();
-  expect(driverRide!.driver).not.toHaveProperty("shifts");
+  expect(driverRide!.shift?.driver?.id).toBe(PERSONAS.driver.id);
+  expect(driverRide!.shift?.vehicle?.id).toBe(VEHICLE.id);
+  expect(driverRide!.shift?.driver).toBeTruthy();
+  expect(driverRide!.shift?.driver).not.toHaveProperty("shifts");
   expect(driverRide!.student).not.toHaveProperty("settings");
 
   const readBack = await student.get(`/api/routes?id=${routeId}`);
   expect(readBack.status()).toBe(200);
   const studentView = (await readBack.json()) as StudentRouteResponse;
   expect(studentView.status).toBe("Scheduled");
-  expect(studentView.driver?.id).toBe(PERSONAS.driver.id);
-  expect(studentView.vehicle?.id).toBe(VEHICLE.id);
-  expect(studentView.driver).not.toHaveProperty("settings");
+  expect(studentView.shift?.driver?.id).toBe(PERSONAS.driver.id);
+  expect(studentView.shift?.vehicle?.id).toBe(VEHICLE.id);
+  expect(studentView.shift?.driver).not.toHaveProperty("settings");
 
   const driverDetailResponse = await driver.get(`/api/routes?id=${routeId}`);
   expect(driverDetailResponse.status()).toBe(200);
@@ -134,20 +132,25 @@ test("route A: student creates, admin schedules, lists stay consistent", async (
   expect(driverView.student.studentInfo).toBeTruthy();
   expect(driverView.student.studentInfo?.accessibilityNeeds).toEqual([]);
   expect(driverView.student).not.toHaveProperty("settings");
-  expect(driverView.driver).toBeTruthy();
-  expect(driverView.driver).not.toHaveProperty("shifts");
+  expect(driverView.shift?.driver).toBeTruthy();
+  expect(driverView.shift?.driver).not.toHaveProperty("shifts");
 
-  const shift = await admin.get(
-    `/api/shifts/${PERSONAS.driver.id}?date=${estDateKey(pickup)}`,
+  const shiftRoutes = await admin.get(
+    `/api/routes?driver=${PERSONAS.driver.id}`,
   );
-  expect(shift.status(), await shift.text()).toBe(200);
-  const scheduledRoutes: AdminRouteResponse[] = (await shift.json())
-    .scheduledRoutes;
+  expect(shiftRoutes.status(), await shiftRoutes.text()).toBe(200);
+  const scheduledRoutes = (
+    (await shiftRoutes.json()) as AdminRouteResponse[]
+  ).filter((route) => route.shiftId === scheduledResponse.shiftId);
   const adminShiftRoute = scheduledRoutes.find((route) => route.id === routeId);
   expect(adminShiftRoute).toBeTruthy();
   expect(adminShiftRoute!.status).toBe(studentView.status);
-  expect(adminShiftRoute!.driver?.id).toBe(studentView.driver?.id);
-  expect(adminShiftRoute!.vehicle?.id).toBe(studentView.vehicle?.id);
+  expect(adminShiftRoute!.shift?.driver?.id).toBe(
+    studentView.shift?.driver?.id,
+  );
+  expect(adminShiftRoute!.shift?.vehicle?.id).toBe(
+    studentView.shift?.vehicle?.id,
+  );
 
   const messages = await student.get(`/api/routes/${routeId}/messages`);
   expect(messages.status(), await messages.text()).toBe(200);

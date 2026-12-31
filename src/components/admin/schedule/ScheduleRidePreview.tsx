@@ -1,5 +1,7 @@
 "use client";
 
+import { shiftVehicleLabel } from "@/utils/shiftLabels";
+
 import { ICON_SIZES } from "@/styles/iconSizes";
 import Link from "next/link";
 import {
@@ -214,10 +216,12 @@ export default function ScheduleRidePreview({
                 ? "Unassigned"
                 : ride.driverName}
             </dd>
-            {ride.vehicleLabel && (
+            {ride.shift && (
               <>
                 <dt className="text-grey-text-weak">Vehicle</dt>
-                <dd className={detail}>{ride.vehicleLabel}</dd>
+                <dd className={detail}>
+                  {shiftVehicleLabel(ride.shift.vehicle)}
+                </dd>
               </>
             )}
             {ride.accommodations.length > 0 && (

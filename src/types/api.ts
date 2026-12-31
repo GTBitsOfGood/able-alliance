@@ -1,12 +1,12 @@
 import {
   type adminRouteInclude,
-  type AssignedRoute,
   type driverRouteInclude,
   type studentRouteInclude,
   type userWithShifts,
 } from "@/lib/queries";
 import { Message, Prisma, User } from "@db/generated/browser";
 import { UserType } from "@db/generated/enums";
+import type { ShiftSummary } from "@/types/shifts";
 
 export enum RideReviewAction {
   Accept = "accept",
@@ -21,21 +21,15 @@ export type Serialized<T> = T extends Date
     ? { [K in keyof T]: Serialized<T[K]> }
     : T;
 
-type StudentRoutePayload = AssignedRoute<
-  Prisma.RouteGetPayload<{
-    include: typeof studentRouteInclude;
-  }>
->;
-type DriverRoutePayload = AssignedRoute<
-  Prisma.RouteGetPayload<{
-    include: typeof driverRouteInclude;
-  }>
->;
-type AdminRoutePayload = AssignedRoute<
-  Prisma.RouteGetPayload<{
-    include: typeof adminRouteInclude;
-  }>
->;
+type StudentRoutePayload = Prisma.RouteGetPayload<{
+  include: typeof studentRouteInclude;
+}>;
+type DriverRoutePayload = Prisma.RouteGetPayload<{
+  include: typeof driverRouteInclude;
+}>;
+type AdminRoutePayload = Prisma.RouteGetPayload<{
+  include: typeof adminRouteInclude;
+}>;
 
 type StudentRouteRecord = Serialized<StudentRoutePayload> & {
   student: Serialized<StudentRoutePayload["student"]> & {
@@ -46,6 +40,7 @@ export type StudentRouteResponse = StudentRouteRecord;
 export type DriverRouteResponse = StudentRouteRecord;
 export type DriverRouteDetailResponse = Serialized<DriverRoutePayload>;
 export type AdminRouteResponse = Serialized<AdminRoutePayload>;
+export type AvailableShiftsResponse = { shifts: ShiftSummary[] };
 export type RouteDetailResponse =
   StudentRouteResponse | DriverRouteDetailResponse | AdminRouteResponse;
 export type RouteResponse =
@@ -83,36 +78,6 @@ export type ChatMessageResponse = Serialized<
   senderType: User["types"][number] | null;
   /** Sender for messages; the person who changed the status for system entries. */
   author?: ChatAuthor | null;
-};
-
-export type ShiftDetailResponse = {
-  driver: UserResponse;
-  date: string;
-  dayName: string;
-  shifts: {
-    id: string;
-    vehicle: UserResponse["shifts"][number]["vehicle"];
-    startTime: string;
-    endTime: string;
-    startTimeLabel: string;
-    endTimeLabel: string;
-    shiftStartIso: string;
-    shiftEndIso: string;
-    scheduledRoutes: AdminRouteResponse[];
-    requestedRoutes: AdminRouteResponse[];
-  }[];
-  scheduledRoutes: AdminRouteResponse[];
-  requestedRoutes: AdminRouteResponse[];
-};
-
-export type ShiftInstanceResponse = { startTime: string; endTime: string } & {
-  driverId: User["id"];
-  driverName: string;
-  date: string;
-  dateLabel: string;
-  dayName: string;
-  startTime24: string;
-  endTime24: string;
 };
 
 export type StudentDirectoryResponse = UserResponse & {

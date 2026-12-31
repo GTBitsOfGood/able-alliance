@@ -30,7 +30,7 @@ export function useAdminSchedule() {
   const isAdmin =
     session?.user?.activeType === UserType.Admin ||
     session?.user?.activeType === UserType.SuperAdmin;
-  const { routes, vehicles, refreshRoutes } = useAdminRides();
+  const { routes, refreshRoutes } = useAdminRides();
   const [date, setDate] = useState(() =>
     nextServiceDate(estDateKey(new Date())),
   );
@@ -322,7 +322,7 @@ export function useAdminSchedule() {
     }
   }
 
-  const rideRows = buildScheduleRides(plan, draft, vehicles, generated);
+  const rideRows = buildScheduleRides(plan, draft, generated);
   // Keep local time edits out of the solver and the assignment payload.
   const displayRows = rideRows
     .map((ride): ScheduleRide => {
@@ -354,7 +354,11 @@ export function useAdminSchedule() {
     (driver) =>
       driver.shifts.length ||
       driver.rides.length ||
-      draft.some((assignment) => assignment.driverId === driver._id),
+      draft.some(
+        (assignment) =>
+          plan?.shifts.find((shift) => shift.id === assignment.shiftId)?.driver
+            .id === driver._id,
+      ),
   );
   const unassignedCount = rideRows.filter(
     (ride) => ride.kind === ScheduleRideKind.Unassigned && !ride.changeRequest,
@@ -362,18 +366,14 @@ export function useAdminSchedule() {
   const edited =
     JSON.stringify(draft) !== JSON.stringify(plan?.assignments ?? []);
 
-  async function updateAssignment(
-    id: string,
-    field: "driverId" | "vehicleId",
-    value: string,
-  ) {
+  async function updateAssignment(id: string, shiftId: string) {
     if (busy || stale || !generated || editPending.current || !plan) {
       return;
     }
 
     const current = draft.find((a) => a.rideId === id);
 
-    if (!current || current[field] === value) {
+    if (!current || current.shiftId === shiftId) {
       return;
     }
 
@@ -383,18 +383,13 @@ export function useAdminSchedule() {
       return;
     }
 
-    if (field !== "driverId") return;
-    const shift = plan.drivers
-      .find((d) => d._id === value)
-      ?.shifts.find((s) => s.start <= ride.start && s.end >= ride.end);
-    if (!shift) {
-      toast.warn("That driver has no shift covering this ride.");
+    const shift = plan.shifts.find((shift) => shift.id === shiftId);
+    if (!shift || shift.start > ride.start || shift.end < ride.end) {
+      toast.warn("That shift does not cover the whole ride.");
       return;
     }
-    const next = draft.map((a) =>
-      a.rideId === id
-        ? { ...a, driverId: value, vehicleId: shift.vehicleId }
-        : a,
+    const next = draft.map((assignment) =>
+      assignment.rideId === id ? { ...assignment, shiftId } : assignment,
     );
     const version = requestId.current;
     editPending.current = true;
@@ -429,11 +424,8 @@ export function useAdminSchedule() {
       }
 
       setDraft(next);
-      const driverName = plan.drivers.find((d) => d._id === value)?.name;
       toast.success(
-        field === "driverId"
-          ? `Moved ${ride.studentName} to ${driverName}`
-          : `Updated ${ride.studentName}'s proposed vehicle`,
+        `Moved ${ride.studentName} to ${shift.driver.firstName} ${shift.driver.lastName}'s shift`,
       );
     } catch (error) {
       if (version === requestId.current) {
@@ -456,7 +448,7 @@ export function useAdminSchedule() {
   return {
     isAdmin,
     routes,
-    vehicles,
+    shifts: plan?.shifts ?? [],
     date,
     plan,
     draft,

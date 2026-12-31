@@ -4,6 +4,8 @@ import { randomUUID } from "node:crypto";
 import { estDateKey } from "@/utils/dateEst";
 import { shiftInstant } from "@/utils/shiftCalendar";
 import { expect, mintSessionToken } from "./fixtures";
+import type { ShiftPlanner } from "@/types/shifts";
+import type { AdminRouteResponse } from "@/types/api";
 import { E2E } from "./env";
 import { LOCATIONS } from "./seed";
 import { modalDropdown } from "./routeTestHelpers";
@@ -20,6 +22,8 @@ export type TestUser = {
   email: string;
   types: UserType[];
 };
+
+export type TestDriver = TestUser & { shiftId: string };
 
 export type TestVehicle = {
   id: string;
@@ -58,7 +62,7 @@ export async function createDriver(
   vehicle: TestVehicle,
   startTime = "07:30",
   endTime = "19:45",
-): Promise<TestUser> {
+): Promise<TestDriver> {
   const tag = uniqueTag(label);
   const created = await admin.post("/api/users", {
     data: {
@@ -80,7 +84,18 @@ export async function createDriver(
     endTime,
   );
   expect(shifted.status(), await shifted.text()).toBe(200);
-  return driver;
+  const response = await admin.get(
+    `/api/shifts/planner?week=${estDateKey(date)}`,
+  );
+  expect(response.status(), await response.text()).toBe(200);
+  const planner: ShiftPlanner = await response.json();
+  const shift = planner.shifts.find(
+    (shift) =>
+      shift.driver.id === driver.id &&
+      shift.startsAt === shiftInstant(estDateKey(date), startTime),
+  );
+  expect(shift).toBeTruthy();
+  return { ...driver, shiftId: shift!.id };
 }
 
 export function createShift(
@@ -174,11 +189,10 @@ export async function createRide(
 export async function schedule(
   admin: APIRequestContext,
   routeId: string,
-  driverId: string,
-  vehicleId: string,
+  shiftId: string,
 ) {
   return admin.post("/api/routes/schedule", {
-    data: { routeId, driverId, vehicleId },
+    data: { routeId, shiftId },
   });
 }
 
@@ -207,16 +221,16 @@ export async function selectModalAssignment(
   driver: TestUser,
   vehicle: TestVehicle,
 ): Promise<void> {
-  await (await modalDropdown(dialog, "Choose a driver")).click();
+  await (await modalDropdown(dialog, "Choose a shift")).click();
   await page
     .getByRole("menuitem", {
-      name: `${driver.lastName}, ${driver.firstName}`,
+      name: `${driver.lastName}, ${driver.firstName} · ${vehicle.name} (${vehicle.licensePlate})`,
       exact: true,
     })
     .click();
   await expect(
-    dialog.getByText(`Vehicle: ${vehicle.name} (${vehicle.licensePlate})`, {
-      exact: true,
+    dialog.getByRole("button", {
+      name: `${driver.lastName}, ${driver.firstName} · ${vehicle.name} (${vehicle.licensePlate})`,
     }),
   ).toBeVisible();
 }
@@ -224,11 +238,7 @@ export async function selectModalAssignment(
 export async function routeState(
   admin: APIRequestContext,
   routeId: string,
-): Promise<{
-  status: string;
-  driver: { id: string } | null;
-  vehicle: { id: string } | null;
-}> {
+): Promise<AdminRouteResponse> {
   const response = await admin.get(`/api/routes/${routeId}`);
   expect(response.status(), await response.text()).toBe(200);
   return response.json();

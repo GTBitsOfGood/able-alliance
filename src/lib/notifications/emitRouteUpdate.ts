@@ -5,7 +5,7 @@ type RouteRef = {
   id: { toString(): string };
   status: RouteStatus;
   student?: { id?: { toString(): string } } | null;
-  driver?: { id?: { toString(): string } } | null;
+  shift?: { driver: { id?: { toString(): string } } } | null;
 };
 
 /**
@@ -23,7 +23,7 @@ export function emitRouteUpdate(
     ...new Set(
       [
         route.student?.id?.toString(),
-        route.driver?.id?.toString(),
+        route.shift?.driver?.id?.toString(),
         ...extraUserIds,
       ].filter((id): id is string => !!id),
     ),

@@ -11,8 +11,8 @@
  */
 import { test, expect } from "./fixtures";
 import { TRIP_WINDOW_MAX_MINUTES } from "@/constants/ridePolicy";
-import { PERSONAS, LOCATIONS, VEHICLE } from "./seed";
-import { servicePickupTime } from "./routeTestHelpers";
+import { LOCATIONS } from "./seed";
+import { servicePickupTime, assignmentShiftId } from "./routeTestHelpers";
 
 const MINUTE = 60 * 1000;
 
@@ -55,7 +55,7 @@ test("route B: driver start → pickup → dropoff", async ({ apiAs }) => {
   };
 
   const scheduled = await admin.post("/api/routes/schedule", {
-    data: { routeId, driverId: PERSONAS.driver.id, vehicleId: VEHICLE.id },
+    data: { routeId, shiftId: await assignmentShiftId(admin, routeId) },
   });
   expect(
     scheduled.status(),

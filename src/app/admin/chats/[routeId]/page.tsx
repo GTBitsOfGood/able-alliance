@@ -11,7 +11,7 @@ import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 
 type RouteDetails = {
   student: { id: string; firstName: string; lastName: string };
-  driver?: { id: string } | null;
+  shift: { driver: { id: string } } | null;
   status: RouteStatus;
 };
 
@@ -82,7 +82,7 @@ export default function AdminChatPage() {
         rideLabel={`${route.student.firstName} ${route.student.lastName} · ${routeStatusLabels[route.status]}`}
         routeStatus={route.status}
         studentId={route.student.id}
-        driverId={route.driver?.id ?? null}
+        driverId={route.shift?.driver?.id ?? null}
         onClose={() => router.back()}
       />
     </main>

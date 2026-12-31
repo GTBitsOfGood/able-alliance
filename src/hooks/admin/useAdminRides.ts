@@ -54,7 +54,7 @@ function mergeRows(
 
 /**
  * Loads every ride the admin rides table shows — requested and scheduled
- * alike — plus the drivers and vehicles needed to assign one, and keeps the
+ * alike — plus the drivers and vehicles used by statistics and scheduling, and keeps the
  * rides current from real-time events: changed rows are refetched one by one,
  * and the full list is only reloaded after a (re)connect or a failed refresh.
  */

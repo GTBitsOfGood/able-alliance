@@ -94,15 +94,13 @@ export default function SchedulePage() {
             busy={schedule.busy}
             stale={schedule.stale}
             validating={schedule.validating}
-            onReassign={(rideId, driverId) =>
-              schedule.updateAssignment(rideId, "driverId", driverId)
-            }
+            shifts={schedule.shifts}
+            onReassign={schedule.updateAssignment}
             onRideClick={focusRide}
           />
           <ScheduleAssignmentsTable
             rideRows={schedule.rideRows}
-            drivers={schedule.plan.drivers}
-            vehicles={schedule.vehicles}
+            shifts={schedule.shifts}
             generated={schedule.generated}
             busy={schedule.busy}
             stale={schedule.stale}

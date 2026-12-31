@@ -4,11 +4,11 @@ import { type RefObject } from "react";
 import Link from "next/link";
 import { formatMinutes, formatMinuteRange } from "@/utils/rideTiming";
 import {
-  type AutoSchedulePlan,
+  type ScheduleShift,
   type ScheduleRide,
   ScheduleRideKind,
 } from "@/types/autoSchedule";
-import { type VehicleEntry } from "@/types/admin";
+import { shiftLabel } from "@/utils/shiftLabels";
 import RideStatusChip from "@/components/admin/rides/RideStatusChip";
 import ScheduleRidePreview from "./ScheduleRidePreview";
 import ScheduleStatusChip from "./ScheduleStatusChip";
@@ -16,22 +16,17 @@ import { UserType } from "@db/generated/enums";
 
 interface ScheduleAssignmentsTableProps {
   rideRows: ScheduleRide[];
-  drivers: AutoSchedulePlan["drivers"];
-  vehicles: VehicleEntry[];
+  shifts: ScheduleShift[];
   generated: boolean;
   busy: boolean;
   stale: boolean;
   tableRefs: RefObject<Map<string, HTMLTableRowElement>>;
-  onAssignmentChange: (
-    rideId: string,
-    field: "driverId" | "vehicleId",
-    value: string,
-  ) => Promise<void>;
+  onAssignmentChange: (rideId: string, shiftId: string) => Promise<void>;
 }
 
 export default function ScheduleAssignmentsTable({
   rideRows,
-  drivers,
+  shifts,
   generated,
   busy,
   stale,
@@ -60,22 +55,17 @@ export default function ScheduleAssignmentsTable({
           <table className="w-full min-w-400 border-collapse text-mobile-paragraph-2">
             <thead>
               <tr>
-                {[
-                  "Status",
-                  UserType.Student,
-                  UserType.Driver,
-                  "Vehicle",
-                  "Pickup",
-                  "Dropoff",
-                ].map((heading) => (
-                  <th
-                    className="bg-brand-surface p-[1.6rem] text-left text-mobile-paragraph-2 text-grey-text-strong"
-                    key={heading}
-                    scope="col"
-                  >
-                    {heading}
-                  </th>
-                ))}
+                {["Status", UserType.Student, "Shift", "Pickup", "Dropoff"].map(
+                  (heading) => (
+                    <th
+                      className="bg-brand-surface p-[1.6rem] text-left text-mobile-paragraph-2 text-grey-text-strong"
+                      key={heading}
+                      scope="col"
+                    >
+                      {heading}
+                    </th>
+                  ),
+                )}
               </tr>
             </thead>
             <tbody>
@@ -134,28 +124,31 @@ export default function ScheduleAssignmentsTable({
                     {ride.kind === ScheduleRideKind.Proposed ? (
                       <select
                         className="w-full max-w-2xs min-w-0 rounded-[0.4rem] border border-grey-stroke-weak bg-solid-bg-sunken p-[0.8rem] text-desktop-small text-grey-text-strong"
-                        aria-label={`Driver for ${ride.studentName}`}
-                        value={ride.driverId}
+                        aria-label={`Shift for ${ride.studentName}`}
+                        value={ride.shift?.id ?? ""}
                         disabled={busy || stale}
                         onChange={(e) =>
-                          onAssignmentChange(
-                            ride.id,
-                            "driverId",
-                            e.target.value,
-                          )
+                          onAssignmentChange(ride.id, e.target.value)
                         }
                       >
-                        {drivers.map((d) => (
-                          <option key={d._id} value={d._id}>
-                            {d.name}
-                          </option>
-                        ))}
+                        {shifts
+                          .filter(
+                            (shift) =>
+                              shift.start <= ride.start &&
+                              shift.end >= ride.end,
+                          )
+                          .map((shift) => (
+                            <option key={shift.id} value={shift.id}>
+                              {shiftLabel(shift)}
+                            </option>
+                          ))}
                       </select>
+                    ) : ride.shift ? (
+                      shiftLabel(ride.shift)
                     ) : (
-                      ride.driverName
+                      "—"
                     )}
                   </td>
-                  <td className={cell}>{ride.vehicleLabel || "—"}</td>
                   <td className={cell}>
                     {formatMinutes(ride.start)} @ {ride.pickupName}
                     <small className={note}>

@@ -19,8 +19,7 @@ import {
 type AssignmentCandidate = {
   name: string;
   ride: number;
-  driver: number;
-  vehicle: number;
+  shift: number;
 };
 
 let highsPromise: ReturnType<typeof loadHighs> | null = null;
@@ -32,14 +31,14 @@ function getHighs() {
 }
 
 /**
- * Build and solve one binary variable per feasible ride/driver/vehicle triple.
+ * Build and solve one binary variable per feasible ride and shift.
  * Fixed assignments restrict the model to exactly those assignments, making
  * the same model a feasibility check for draft edits and booking.
  */
 export async function solveDay(data: DayData, fixed?: Assignment[]) {
-  const { drivers, vehicles, requested, busy } = data;
+  const { shifts, requested, busy } = data;
   const fixedKeys = fixed
-    ? new Set(fixed.map((f) => `${f.rideId}|${f.driverId}|${f.vehicleId}`))
+    ? new Set(fixed.map((f) => `${f.rideId}|${f.shiftId}`))
     : null;
 
   const { byDriver: busyByDriver, byVehicle: busyByVehicle } = indexBusy(busy);
@@ -47,22 +46,20 @@ export async function solveDay(data: DayData, fixed?: Assignment[]) {
   const reasons = new Map<string, string>();
 
   requested.forEach((ride, rideIndex) => {
-    const onShift = drivers
-      .map((driver, driverIndex) => ({ driver, driverIndex }))
-      .filter(
-        ({ driver }) => driver.active && shiftsCoverRide(driver.shifts, ride),
-      );
-    const freeDrivers = onShift.filter(({ driver }) =>
-      (busyByDriver.get(driver.id) ?? []).every((b) =>
-        areRidesCompatible(b, ride),
+    const onShift = shifts
+      .map((shift, shiftIndex) => ({ shift, shiftIndex }))
+      .filter(({ shift }) => shiftsCoverRide([shift], ride));
+    const freeDrivers = onShift.filter(({ shift }) =>
+      (busyByDriver.get(shift.driver.id) ?? []).every((booked) =>
+        areRidesCompatible(booked, ride),
       ),
     );
-    const suitableVehicles = vehicles
-      .map((vehicle, vehicleIndex) => ({ vehicle, vehicleIndex }))
-      .filter(({ vehicle }) => !ride.needsWheelchair || vehicle.ramp);
-    const freeVehicles = suitableVehicles.filter(({ vehicle }) =>
-      (busyByVehicle.get(vehicle.id) ?? []).every((b) =>
-        areRidesCompatible(b, ride),
+    const suitableVehicles = freeDrivers.filter(
+      ({ shift }) => !ride.needsWheelchair || shift.vehicle.ramp,
+    );
+    const freeShifts = suitableVehicles.filter(({ shift }) =>
+      (busyByVehicle.get(shift.vehicle.id) ?? []).every((booked) =>
+        areRidesCompatible(booked, ride),
       ),
     );
 
@@ -85,8 +82,11 @@ export async function solveDay(data: DayData, fixed?: Assignment[]) {
     } else if (!freeDrivers.length) {
       reasons.set(ride.id, "Every on-shift driver already has a ride then");
     } else if (!suitableVehicles.length) {
-      reasons.set(ride.id, "Needs a ramped vehicle, and none exist");
-    } else if (!freeVehicles.length) {
+      reasons.set(
+        ride.id,
+        "No available shift has a suitable vehicle for this ride",
+      );
+    } else if (!freeShifts.length) {
       reasons.set(ride.id, "Every suitable vehicle is already in use then");
     } else {
       reasons.set(
@@ -95,40 +95,19 @@ export async function solveDay(data: DayData, fixed?: Assignment[]) {
       );
     }
 
-    for (const { driver, driverIndex } of freeDrivers) {
-      for (const { vehicle, vehicleIndex } of freeVehicles) {
-        if (
-          !driver.shifts.some(
-            (s) =>
-              s.vehicleId === vehicle.id &&
-              s.start <= ride.start &&
-              s.end >= ride.end,
-          )
-        )
-          continue;
-        if (
-          fixedKeys &&
-          !fixedKeys.has(`${ride.id}|${driver.id}|${vehicle.id}`)
-        ) {
-          continue;
-        }
-
-        candidates.push({
-          name: `x_${rideIndex}_${driverIndex}_${vehicleIndex}`,
-          ride: rideIndex,
-          driver: driverIndex,
-          vehicle: vehicleIndex,
-        });
-      }
+    for (const { shift, shiftIndex } of freeShifts) {
+      if (fixedKeys && !fixedKeys.has(`${ride.id}|${shift.id}`)) continue;
+      candidates.push({
+        name: `x_${rideIndex}_${shiftIndex}`,
+        ride: rideIndex,
+        shift: shiftIndex,
+      });
     }
   });
 
   if (fixed) {
     validateAssignments(fixed, {
-      requested,
-      busy,
-      drivers,
-      vehicles,
+      ...data,
       candidates,
       busyByDriver,
       busyByVehicle,
@@ -151,17 +130,17 @@ export async function solveDay(data: DayData, fixed?: Assignment[]) {
     objective.push(`+ ${candidate.name}`);
     appendVariableName(
       byRideDriver,
-      `${candidate.ride}|${candidate.driver}`,
+      `${candidate.ride}|${shifts[candidate.shift].driver.id}`,
       candidate.name,
     );
     appendVariableName(
       byRideVehicle,
-      `${candidate.ride}|${candidate.vehicle}`,
+      `${candidate.ride}|${shifts[candidate.shift].vehicle.id}`,
       candidate.name,
     );
   }
 
-  // Each ride gets at most one driver/vehicle (exactly one when validating).
+  // Each ride gets at most one shift (exactly one when validating).
   requested.forEach((_, rideIndex) => {
     const names = candidates
       .filter((candidate) => candidate.ride === rideIndex)
@@ -172,6 +151,9 @@ export async function solveDay(data: DayData, fixed?: Assignment[]) {
     }
   });
 
+  const driverIds = new Set(shifts.map((shift) => shift.driver.id));
+  const vehicleIds = new Set(shifts.map((shift) => shift.vehicle.id));
+
   // No driver or vehicle takes two rides that overlap once turnaround is added.
   for (let i = 0; i < requested.length; i++) {
     for (let j = i + 1; j < requested.length; j++) {
@@ -179,20 +161,20 @@ export async function solveDay(data: DayData, fixed?: Assignment[]) {
         continue;
       }
 
-      drivers.forEach((_, driverIndex) => {
+      driverIds.forEach((driverId) => {
         const names = [
-          ...(byRideDriver.get(`${i}|${driverIndex}`) ?? []),
-          ...(byRideDriver.get(`${j}|${driverIndex}`) ?? []),
+          ...(byRideDriver.get(`${i}|${driverId}`) ?? []),
+          ...(byRideDriver.get(`${j}|${driverId}`) ?? []),
         ];
 
         if (names.length > 1) {
           constraints.push(`${names.join(" + ")} <= 1`);
         }
       });
-      vehicles.forEach((_, vehicleIndex) => {
+      vehicleIds.forEach((vehicleId) => {
         const names = [
-          ...(byRideVehicle.get(`${i}|${vehicleIndex}`) ?? []),
-          ...(byRideVehicle.get(`${j}|${vehicleIndex}`) ?? []),
+          ...(byRideVehicle.get(`${i}|${vehicleId}`) ?? []),
+          ...(byRideVehicle.get(`${j}|${vehicleId}`) ?? []),
         ];
 
         if (names.length > 1) {
@@ -240,8 +222,7 @@ export async function solveDay(data: DayData, fixed?: Assignment[]) {
     .filter((candidate) => chosen.has(candidate.name))
     .map((candidate) => ({
       rideId: requested[candidate.ride].id,
-      driverId: drivers[candidate.driver].id,
-      vehicleId: vehicles[candidate.vehicle].id,
+      shiftId: shifts[candidate.shift].id,
     }));
 
   return { assignments, reasons, solverStatus };

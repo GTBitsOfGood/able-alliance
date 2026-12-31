@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
     // Only the student who owns the ride can report a delay.
     if (
       (user.activeType === UserType.Driver
-        ? route.driverId
+        ? route.shift?.driverId
         : route.student.id) !== user.userId
     ) {
       return errorResponse(new ForbiddenError());

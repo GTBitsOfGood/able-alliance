@@ -9,11 +9,7 @@ import { z } from "zod";
 import { db } from "@db";
 import { lockSchedulingResources } from "@/lib/schedulingLocks";
 import { recordAudit } from "@db/audit";
-import {
-  adminRouteInclude,
-  userInclude,
-  withRouteAssignment,
-} from "@/lib/queries";
+import { adminRouteInclude, userInclude } from "@/lib/queries";
 import { findBookingConflicts } from "@/lib/autoSchedule/availability";
 import { emitRouteUpdate } from "@/lib/notifications/emitRouteUpdate";
 import { notifyRideAssigned } from "@/lib/notifications/routeNotifications";
@@ -349,11 +345,10 @@ export async function POST(request: NextRequest) {
 
             const priorDriverId = before.driverId;
 
-            for (const rawRoute of routes) {
+            for (const route of routes) {
               const conflicts = await findBookingConflicts(
-                rawRoute.id,
-                saved.driverId,
-                saved.vehicleId,
+                route.id,
+                saved.id,
                 tx,
               );
 
@@ -362,7 +357,6 @@ export async function POST(request: NextRequest) {
                   `Cannot reassign this shift: ${conflicts.join(" ")}`,
                 );
 
-              const route = withRouteAssignment(rawRoute);
               await recordAudit(tx, {
                 actorId: user.userId,
                 entityType: "Route",

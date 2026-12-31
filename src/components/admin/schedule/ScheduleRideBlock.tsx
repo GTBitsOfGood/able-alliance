@@ -1,5 +1,7 @@
 "use client";
 
+import { shiftVehicleLabel } from "@/utils/shiftLabels";
+
 import { type PointerEvent } from "react";
 import { RouteStatus } from "@db/generated/enums";
 import { routeStatusLabels } from "@/utils/routeStatus";
@@ -95,7 +97,9 @@ export default function ScheduleRideBlock({
             ? "Requested time"
             : ride.changeRequest
               ? label
-              : ride.vehicleLabel || label}
+              : ride.shift
+                ? shiftVehicleLabel(ride.shift.vehicle)
+                : label}
         </small>
       </button>
     </ScheduleRidePreview>

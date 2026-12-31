@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
     }
     if (type === UserType.Driver) {
       const route = await getRouteById(routeId, type);
-      if (route.driver?.id !== userId) {
+      if (route.shift?.driver?.id !== userId) {
         return errorResponse(new ForbiddenError());
       }
     } else if (!isAdmin(type)) {

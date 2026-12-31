@@ -278,10 +278,10 @@ function getActivityEntity(
   section: Exclude<DashboardDetailSection, DashboardSection.Locations>,
 ) {
   if (section === DashboardSection.Vehicles)
-    return ride.vehicle ? vehicleEntity(ride.vehicle) : null;
+    return ride.shift?.vehicle ? vehicleEntity(ride.shift?.vehicle) : null;
 
   const user =
-    section === DashboardSection.Students ? ride.student : ride.driver;
+    section === DashboardSection.Students ? ride.student : ride.shift?.driver;
   return user ? userEntity(user) : null;
 }
 
@@ -403,7 +403,9 @@ export function summarizeBreakdown(
     } else if (ride.status === RouteStatus.Completed) {
       row.completedDays.add(day);
       const participant =
-        section === DashboardSection.Drivers ? ride.studentId : ride.driverId;
+        section === DashboardSection.Drivers
+          ? ride.studentId
+          : ride.shift?.driverId;
       if (participant) row.completedParticipants.add(participant);
     }
     activity.set(entity.id, row);

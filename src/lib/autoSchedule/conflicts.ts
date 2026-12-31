@@ -14,7 +14,7 @@ import type { DayData } from "./loadDay";
 export type Assignment = AutoSchedulePlan["assignments"][number];
 
 type AssignmentContext = DayData & {
-  candidates: { ride: number; driver: number; vehicle: number }[];
+  candidates: { ride: number; shift: number }[];
   busyByDriver: Map<string, Ride[]>;
   busyByVehicle: Map<string, Ride[]>;
 };
@@ -32,13 +32,10 @@ export function indexBusy(busy: Ride[]) {
   const byDriver = new Map<string, Ride[]>();
   const byVehicle = new Map<string, Ride[]>();
   for (const r of busy) {
-    if (r.driverId) {
-      byDriver.set(r.driverId, [...(byDriver.get(r.driverId) ?? []), r]);
-    }
-
-    if (r.vehicleId) {
-      byVehicle.set(r.vehicleId, [...(byVehicle.get(r.vehicleId) ?? []), r]);
-    }
+    if (!r.shift) continue;
+    const { driver, vehicle } = r.shift;
+    byDriver.set(driver.id, [...(byDriver.get(driver.id) ?? []), r]);
+    byVehicle.set(vehicle.id, [...(byVehicle.get(vehicle.id) ?? []), r]);
   }
 
   return { byDriver, byVehicle };
@@ -47,11 +44,11 @@ export function indexBusy(busy: Ride[]) {
 /** Overlap and accessibility problems with booking `ride` on a driver and vehicle. */
 export function bookingProblems(
   ride: Ride,
-  driver: { id: string; name: string },
-  vehicle: { id: string; label: string; ramp: boolean },
+  shift: DayData["shifts"][number],
   busyByDriver: Map<string, Ride[]>,
   busyByVehicle: Map<string, Ride[]>,
 ): string[] {
+  const { driver, vehicle } = shift;
   const problems: string[] = [];
   if (!ride.fitsTripWindow) problems.push(TRIP_WINDOW_ERROR);
   const driverClash = (busyByDriver.get(driver.id) ?? []).find(
@@ -60,12 +57,12 @@ export function bookingProblems(
 
   if (driverClash) {
     problems.push(
-      `${driver.name} is already driving ${driverClash.studentName} at ${formatMinutes(driverClash.start)}.`,
+      `${driver.firstName} ${driver.lastName} is already driving ${driverClash.studentName} at ${formatMinutes(driverClash.start)}.`,
     );
   }
 
   if (ride.needsWheelchair && !vehicle.ramp) {
-    problems.push(`Vehicle ${vehicle.label} does not have a ramp.`);
+    problems.push(`Vehicle ${vehicle.name} does not have a ramp.`);
   }
 
   const vehicleClash = (busyByVehicle.get(vehicle.id) ?? []).find(
@@ -74,7 +71,7 @@ export function bookingProblems(
 
   if (vehicleClash) {
     problems.push(
-      `Vehicle ${vehicle.label} is already in use for ${vehicleClash.studentName} at ${formatMinutes(vehicleClash.start)}.`,
+      `Vehicle ${vehicle.name} is already in use for ${vehicleClash.studentName} at ${formatMinutes(vehicleClash.start)}.`,
     );
   }
 
@@ -83,87 +80,57 @@ export function bookingProblems(
 
 /** Explains, in admin-facing terms, why a submitted assignment is not allowed. */
 function diagnoseAssignment(
-  assignment: { rideId: string; driverId: string; vehicleId: string },
+  assignment: Assignment,
   context: AssignmentContext,
 ): string[] {
   const rideIndex = context.requested.findIndex(
-    (r) => r.id === assignment.rideId,
+    (ride) => ride.id === assignment.rideId,
   );
-
   if (rideIndex === -1) {
-    const booked = context.busy.find((r) => r.id === assignment.rideId);
-    const bookedWith = context.drivers.find(
-      (driver) => driver.id === booked?.driverId,
-    )?.name;
-
+    const booked = context.busy.find((ride) => ride.id === assignment.rideId);
     return [
       booked
-        ? `${booked.studentName} (${formatMinutes(booked.start)}) is already booked${bookedWith ? ` with ${bookedWith}` : ""}.`
+        ? `${booked.studentName} (${formatMinutes(booked.start)}) is already booked.`
         : `Ride ${assignment.rideId} is no longer requested on this day; it may have been cancelled or moved.`,
     ];
   }
 
   const ride = context.requested[rideIndex];
-  const driverIndex = context.drivers.findIndex(
-    (driver) => driver.id === assignment.driverId,
+  const shiftIndex = context.shifts.findIndex(
+    (shift) => shift.id === assignment.shiftId,
   );
-  const vehicleIndex = context.vehicles.findIndex(
-    (vehicle) => vehicle.id === assignment.vehicleId,
-  );
-
   if (
     context.candidates.some(
-      (x) =>
-        x.ride === rideIndex &&
-        x.driver === driverIndex &&
-        x.vehicle === vehicleIndex,
+      (candidate) =>
+        candidate.ride === rideIndex && candidate.shift === shiftIndex,
     )
-  ) {
+  )
     return [];
-  }
 
   const who = `${ride.studentName} (${formatMinutes(ride.start)})`;
+  const shift = context.shifts[shiftIndex];
+  if (!shift)
+    return [
+      `${who}: the selected shift no longer exists or its driver or vehicle is inactive.`,
+    ];
 
-  if (driverIndex === -1) {
-    return [`${who}: the driver no longer exists or has no shift today.`];
-  }
-
-  if (vehicleIndex === -1) {
-    return [`${who}: the vehicle no longer exists.`];
-  }
-
-  const driver = context.drivers[driverIndex];
-  const vehicle = context.vehicles[vehicleIndex];
   const problems: string[] = [];
-
-  if (!isPickupInServiceHours(ride.start)) {
+  if (!isPickupInServiceHours(ride.start))
     problems.push(
       `${who}: pickup is outside service hours (${SERVICE_HOURS_LABEL}).`,
     );
-  }
-
-  if (!shiftsCoverRide(driver.shifts, ride)) {
+  if (!shiftsCoverRide([shift], ride))
     problems.push(
-      `${who}: ${driver.name} is not on shift for the whole ride (${
-        driver.shifts.length
-          ? driver.shifts
-              .map((s) => `${formatMinutes(s.start)}–${formatMinutes(s.end)}`)
-              .join(", ")
-          : "no shift today"
-      }).`,
+      `${who}: the selected shift does not cover the whole ride (${formatMinutes(shift.start)}–${formatMinutes(shift.end)}).`,
     );
-  }
-
-  for (const p of bookingProblems(
-    ride,
-    driver,
-    vehicle,
-    context.busyByDriver,
-    context.busyByVehicle,
-  )) {
-    problems.push(`${who}: ${p}`);
-  }
-
+  problems.push(
+    ...bookingProblems(
+      ride,
+      shift,
+      context.busyByDriver,
+      context.busyByVehicle,
+    ).map((problem) => `${who}: ${problem}`),
+  );
   return problems.length
     ? problems
     : [`${who}: assignment is no longer valid.`];
@@ -174,7 +141,7 @@ export function validateAssignments(
   fixed: Assignment[],
   context: AssignmentContext,
 ) {
-  const { requested, drivers, vehicles, candidates } = context;
+  const { requested, shifts, candidates } = context;
   const problems = fixed.flatMap((f) => diagnoseAssignment(f, context));
 
   if (problems.length) {
@@ -197,15 +164,21 @@ export function validateAssignments(
         continue;
       }
 
-      if (firstCandidate.driver === secondCandidate.driver) {
+      if (
+        shifts[firstCandidate.shift].driver.id ===
+        shifts[secondCandidate.shift].driver.id
+      ) {
         clashes.push(
-          `${firstRide.studentName} (${formatMinutes(firstRide.start)}) and ${secondRide.studentName} (${formatMinutes(secondRide.start)}) would both be driven by ${drivers[firstCandidate.driver].name}`,
+          `${firstRide.studentName} (${formatMinutes(firstRide.start)}) and ${secondRide.studentName} (${formatMinutes(secondRide.start)}) would both be driven by ${shifts[firstCandidate.shift].driver.firstName} ${shifts[firstCandidate.shift].driver.lastName}`,
         );
       }
 
-      if (firstCandidate.vehicle === secondCandidate.vehicle) {
+      if (
+        shifts[firstCandidate.shift].vehicle.id ===
+        shifts[secondCandidate.shift].vehicle.id
+      ) {
         clashes.push(
-          `${firstRide.studentName} (${formatMinutes(firstRide.start)}) and ${secondRide.studentName} (${formatMinutes(secondRide.start)}) would both use vehicle ${vehicles[firstCandidate.vehicle].label}`,
+          `${firstRide.studentName} (${formatMinutes(firstRide.start)}) and ${secondRide.studentName} (${formatMinutes(secondRide.start)}) would both use vehicle ${shifts[firstCandidate.shift].vehicle.name}`,
         );
       }
     }

@@ -18,6 +18,7 @@ import {
   type AutoSchedulePlan,
   type TimeRequest,
   type ScheduleRide,
+  type ScheduleShift,
 } from "@/types/autoSchedule";
 import { legendGroups, rideTiles } from "@/styles/scheduleTiles";
 import ScheduleRideBlock from "./ScheduleRideBlock";
@@ -34,7 +35,8 @@ interface ScheduleTimelineProps {
   stale: boolean;
   validating: boolean;
   onEditTime: (request: TimeRequest, force: boolean) => void;
-  onReassign: (rideId: string, driverId: string) => Promise<void>;
+  shifts: ScheduleShift[];
+  onReassign: (rideId: string, shiftId: string) => Promise<void>;
   onRideClick: (rideId: string) => void;
 }
 
@@ -47,6 +49,7 @@ export default function ScheduleTimeline({
   stale,
   validating,
   onReassign,
+  shifts,
   onEditTime,
   onRideClick,
 }: ScheduleTimelineProps) {
@@ -83,7 +86,13 @@ export default function ScheduleTimeline({
     (_, i) => firstHour + i * 60,
   );
 
-  const drag = useScheduleDrag(start, duration, busy || stale, onReassign);
+  const drag = useScheduleDrag(
+    start,
+    duration,
+    busy || stale,
+    onReassign,
+    shifts,
+  );
   const source = drag.target?.ride;
   const candidate = drag.target?.request;
   const pending = drag.pending;
@@ -237,7 +246,7 @@ export default function ScheduleTimeline({
                 driver.id === ScheduleRideKind.Unassigned
                   ? r.kind === ScheduleRideKind.Unassigned
                   : r.kind !== ScheduleRideKind.Unassigned &&
-                    r.driverId === driver.id,
+                    r.shift?.driver.id === driver.id,
               );
 
               // Place real bookings first so previews never displace a ride.

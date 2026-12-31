@@ -33,7 +33,7 @@ export async function GET(req: NextRequest) {
       if (
         isAdmin(user.activeType) ||
         (route.student && route.student.id === user.userId) ||
-        (route.driver && route.driver.id === user.userId)
+        (route.shift?.driver && route.shift?.driver.id === user.userId)
       ) {
         return NextResponse.json(route, { status: HTTP_STATUS_CODE.OK });
       }

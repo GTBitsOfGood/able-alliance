@@ -1,3 +1,11 @@
+import type { User, Vehicle } from "@db/generated/browser";
+
+export type ShiftSummary = {
+  id: string;
+  driver: Pick<User, "id" | "firstName" | "lastName">;
+  vehicle: Pick<Vehicle, "id" | "name" | "vehicleId" | "licensePlate">;
+};
+
 export type ShiftInput = {
   driverId: string;
   vehicleId: string;
@@ -7,8 +15,8 @@ export type ShiftInput = {
 
 export type CalendarShift = ShiftInput & {
   id: string;
-  driver: { id: string; firstName: string; lastName: string };
-  vehicle: { id: string; name: string; vehicleId: string };
+  driver: ShiftSummary["driver"];
+  vehicle: Pick<ShiftSummary["vehicle"], "id" | "name" | "vehicleId">;
   _count: { routes: number };
 };
 

@@ -165,9 +165,9 @@ export function RideCard({
               >
                 {routeDisplayLabel(route)}
               </span>
-              {route.vehicle && route.vehicle.vehicleId && (
+              {route.shift?.vehicle && route.shift?.vehicle.vehicleId && (
                 <span className="inline-flex items-center justify-center rounded-[9999px] bg-map-location-fill px-[2.4rem] py-[0.8rem] font-paragraph text-[1.8rem] leading-[2.4rem] font-normal whitespace-nowrap text-grey-text-strong tablet-down:px-[1.6rem] tablet-down:py-[0.8rem] tablet-down:text-[1.6rem] tablet-down:leading-8 tablet-down:whitespace-normal">
-                  Assigned vehicle ID {route.vehicle.vehicleId}
+                  Assigned vehicle ID {route.shift?.vehicle.vehicleId}
                 </span>
               )}
             </div>

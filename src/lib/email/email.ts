@@ -153,7 +153,7 @@ async function getRideEmailContext(
   if (!student.settings?.[preference]) return null;
 
   return {
-    driverId: route.driverId,
+    driverId: route.shift?.driverId,
     to: student.email,
     props: {
       ...getRideEmailDetails(route),
@@ -165,7 +165,7 @@ async function getRideEmailContext(
 export function getRideEmailDetails(
   route: NonNullable<Awaited<ReturnType<typeof getEmailRoute>>>,
 ): RideEmailDetails & { chatUrl: string } {
-  const { driver, vehicle, pickup, dropoff } = route;
+  const { pickup, dropoff, shift } = route;
   const rideUrl = new URL(`/rides/${route.id}`, process.env.DEPLOY_PRIME_URL!)
     .href;
   return {
@@ -180,15 +180,14 @@ export function getRideEmailDetails(
       : "Not yet estimated",
     pickupLocation: pickup.name,
     destination: dropoff.name,
-    driverDetails:
-      driver && vehicle
-        ? {
-            name: `${driver.firstName} ${driver.lastName}`,
-            vehicleId: vehicle.vehicleId ?? vehicle.name,
-            licensePlate: vehicle.licensePlate,
-            description: vehicle.description ?? "",
-          }
-        : undefined,
+    driverDetails: shift
+      ? {
+          name: `${shift.driver.firstName} ${shift.driver.lastName}`,
+          vehicleId: shift.vehicle.vehicleId ?? shift.vehicle.name,
+          licensePlate: shift.vehicle.licensePlate,
+          description: shift.vehicle.description ?? "",
+        }
+      : undefined,
     rideUrl,
     chatUrl: `${rideUrl}?chat=1`,
   };

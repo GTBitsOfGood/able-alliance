@@ -66,7 +66,9 @@ function getStudentId(student: RouteData["student"]): string {
   return student.id;
 }
 
-function getDriverName(driver: RouteData["driver"]): string | null {
+function getDriverName(
+  driver: NonNullable<RouteData["shift"]>["driver"] | null | undefined,
+): string | null {
   if (!driver) return null;
   return (
     `${driver.preferredName || driver.firstName} ${driver.lastName}`.trim() ||
@@ -74,7 +76,9 @@ function getDriverName(driver: RouteData["driver"]): string | null {
   );
 }
 
-function getDriverId(driver: RouteData["driver"]): string | null {
+function getDriverId(
+  driver: NonNullable<RouteData["shift"]>["driver"] | null | undefined,
+): string | null {
   return driver?.id ?? null;
 }
 
@@ -203,7 +207,7 @@ export default function RideDetailPage({
             throw new Error("You are not the student for this route");
           }
         } else if (session.user.activeType === UserType.Driver) {
-          const driverId = getDriverId(routeData.driver);
+          const driverId = getDriverId(routeData.shift?.driver);
           if (driverId !== session.user.userId) {
             router.push("/rides");
             return;
@@ -689,7 +693,7 @@ export default function RideDetailPage({
 
   const pickupLocationName = route.pickup.name;
   const dropoffLocationName = route.dropoff.name;
-  const driverName = getDriverName(route.driver);
+  const driverName = getDriverName(route.shift?.driver);
   const hasDriver = !!driverName;
   const studentChatDisabledReason = studentDriverChatDisabledReason(route);
 
@@ -760,7 +764,7 @@ export default function RideDetailPage({
         currentUserId={session?.user?.userId ?? ""}
         currentUserType={session?.user?.activeType ?? UserType.Student}
         studentId={route.student.id}
-        driverId={route.driver?.id ?? null}
+        driverId={route.shift?.driver?.id ?? null}
         input={chat.input}
         onInputChange={chat.setInput}
         onSend={chat.sendMessage}
@@ -1213,7 +1217,7 @@ export default function RideDetailPage({
                     Vehicle ID
                   </span>
                   <span className="text-right font-paragraph text-[1.8rem] font-medium text-grey-text-strong tablet-down:text-[1.6rem] tablet-down:leading-8 tablet-down:font-normal">
-                    {hasDriver ? route.vehicle?.name || "--" : "--"}
+                    {hasDriver ? route.shift?.vehicle?.name || "--" : "--"}
                   </span>
                 </div>
                 <div className="grid grid-cols-[1fr_auto] items-center gap-4">
@@ -1221,7 +1225,9 @@ export default function RideDetailPage({
                     License Plate
                   </span>
                   <span className="text-right font-paragraph text-[1.8rem] font-medium text-grey-text-strong tablet-down:text-[1.6rem] tablet-down:leading-8 tablet-down:font-normal">
-                    {hasDriver ? route.vehicle?.licensePlate || "--" : "--"}
+                    {hasDriver
+                      ? route.shift?.vehicle?.licensePlate || "--"
+                      : "--"}
                   </span>
                 </div>
                 <div className="grid grid-cols-[1fr_auto] items-center gap-4">
@@ -1229,7 +1235,9 @@ export default function RideDetailPage({
                     Description
                   </span>
                   <span className="text-right font-paragraph text-[1.8rem] font-medium text-grey-text-strong tablet-down:text-[1.6rem] tablet-down:leading-8 tablet-down:font-normal">
-                    {hasDriver ? route.vehicle?.description || "--" : "--"}
+                    {hasDriver
+                      ? route.shift?.vehicle?.description || "--"
+                      : "--"}
                   </span>
                 </div>
                 <div className="grid grid-cols-[1fr_auto] items-center gap-4">

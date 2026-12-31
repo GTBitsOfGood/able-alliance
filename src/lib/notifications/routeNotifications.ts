@@ -1,11 +1,7 @@
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
 import { Prisma } from "@db/generated/client";
 import { RouteStatus, UserType } from "@db/generated/enums";
-import {
-  type AssignedRoute,
-  type adminRouteInclude,
-  type userInclude,
-} from "@/lib/queries";
+import { type adminRouteInclude, type userInclude } from "@/lib/queries";
 import {
   getRideEmailDetails,
   sendRideCancelled,
@@ -22,11 +18,9 @@ import { RIDE_NOTIFICATIONS } from "@/constants/notifications";
 import { emitToast } from "./emitToast";
 import { type ToastPayload } from "@/types/notifications";
 
-type NotificationRoute = AssignedRoute<
-  Prisma.RouteGetPayload<{
-    include: typeof adminRouteInclude;
-  }>
->;
+type NotificationRoute = Prisma.RouteGetPayload<{
+  include: typeof adminRouteInclude;
+}>;
 
 type NotificationUser = Prisma.UserGetPayload<{ include: typeof userInclude }>;
 
@@ -62,7 +56,8 @@ export function notifyRideStatusChanged(
   route: NotificationRoute,
   notificationOverride?: ToastPayload,
 ): Promise<void> {
-  const { student, driver, status } = route;
+  const { student, status } = route;
+  const driver = route.shift?.driver;
   const notification =
     notificationOverride ??
     RIDE_NOTIFICATIONS[status](
@@ -174,13 +169,13 @@ export function notifyRideSeriesCancelled(
     { driver: NotificationUser; routes: NotificationRoute[] }
   >();
   for (const route of sorted) {
-    if (!route.driver) continue;
-    const entry = byDriver.get(route.driver.id) ?? {
-      driver: route.driver,
+    if (!route.shift?.driver) continue;
+    const entry = byDriver.get(route.shift?.driver.id) ?? {
+      driver: route.shift?.driver,
       routes: [],
     };
     entry.routes.push(route);
-    byDriver.set(route.driver.id, entry);
+    byDriver.set(route.shift?.driver.id, entry);
   }
   for (const { driver, routes: driverRoutes } of byDriver.values()) {
     deliveries.push(() =>
@@ -234,7 +229,7 @@ export function notifyRideDelayed(
       ),
   ];
 
-  const driver = route.driver;
+  const driver = route.shift?.driver;
 
   if (driver) {
     deliveries.push(() =>
@@ -323,7 +318,7 @@ export function notifyRideChangesAccepted(
 ): Promise<void> {
   const rideTime = `${formatEstDate(route.scheduledPickupTime)} ${formatEstTime(route.scheduledPickupTime)}`;
 
-  const details = `Pickup: ${route.pickup.name} on ${rideTime}. Dropoff: ${route.dropoff.name}. Vehicle: ${route.vehicle?.licensePlate ?? "Unassigned"}.`;
+  const details = `Pickup: ${route.pickup.name} on ${rideTime}. Dropoff: ${route.dropoff.name}. Vehicle: ${route.shift?.vehicle?.licensePlate ?? "Unassigned"}.`;
 
   const deliveries: Delivery[] = [
     () =>
@@ -336,8 +331,8 @@ export function notifyRideChangesAccepted(
       ),
   ];
 
-  if (route.driver) {
-    const driver = route.driver;
+  if (route.shift?.driver) {
+    const driver = route.shift?.driver;
 
     deliveries.push(() =>
       emitToast(
@@ -356,7 +351,7 @@ export function notifyRideChangesAccepted(
       );
   }
 
-  if (previousDriver && previousDriver.id !== route.driverId) {
+  if (previousDriver && previousDriver.id !== route.shift?.driverId) {
     const notification = RIDE_NOTIFICATIONS.driverRideReleased(rideTime);
 
     deliveries.push(() =>

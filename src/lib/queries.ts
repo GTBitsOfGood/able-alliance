@@ -87,51 +87,13 @@ export const driverRouteInclude = {
   },
 } as const satisfies Prisma.RouteInclude;
 
-export type AssignedRoute<
-  T extends {
-    shift: {
-      driverId: string;
-      vehicleId: string;
-      driver: unknown;
-      vehicle: unknown;
-    } | null;
-  },
-> = Omit<T, "shift"> & {
-  driverId: string | null;
-  vehicleId: string | null;
-  driver: NonNullable<T["shift"]>["driver"] | null;
-  vehicle: NonNullable<T["shift"]>["vehicle"] | null;
-};
-
-export function withRouteAssignment<
-  T extends {
-    shift: {
-      driverId: string;
-      vehicleId: string;
-      driver: unknown;
-      vehicle: unknown;
-    } | null;
-  },
->(route: T): AssignedRoute<T> {
-  const { shift, ...rest } = route;
-  return {
-    ...rest,
-    driverId: shift?.driverId ?? null,
-    vehicleId: shift?.vehicleId ?? null,
-    driver: (shift?.driver ?? null) as AssignedRoute<T>["driver"],
-    vehicle: (shift?.vehicle ?? null) as AssignedRoute<T>["vehicle"],
-  };
-}
-
-type FullRoute = AssignedRoute<
-  Prisma.RouteGetPayload<{ include: typeof adminRouteInclude }>
->;
+type FullRoute = Prisma.RouteGetPayload<{ include: typeof adminRouteInclude }>;
 
 // Student responses are minimal; driver detail responses also include rider instructions.
 export function routeResponseForRole(route: FullRoute, role: UserType) {
   if (isAdmin(role)) return route;
 
-  const participant = (user: NonNullable<FullRoute["driver"]>) => ({
+  const participant = (user: NonNullable<FullRoute["shift"]>["driver"]) => ({
     id: user.id,
     firstName: user.firstName,
     lastName: user.lastName,
@@ -142,7 +104,9 @@ export function routeResponseForRole(route: FullRoute, role: UserType) {
   const response = {
     ...route,
     student: participant(route.student),
-    driver: route.driver ? participant(route.driver) : null,
+    shift: route.shift
+      ? { ...route.shift, driver: participant(route.shift.driver) }
+      : null,
   };
 
   if (role !== UserType.Driver) return response;

@@ -11,7 +11,7 @@ import type { Ride } from "@/types/autoSchedule";
 import { userTypeFilter } from "@/utils/userTypes";
 import { db } from "@db";
 import { RouteStatus, type Prisma } from "@db/generated/client";
-import { adminRouteInclude, withRouteAssignment } from "@/lib/queries";
+import { adminRouteInclude } from "@/lib/queries";
 
 const WHEELCHAIR_BOARDING_MIN = 10;
 const OTHER_ACCOMMODATION_BOARDING_MIN = 5;
@@ -73,8 +73,7 @@ export async function loadDay(
     },
   });
 
-  const toRide = (raw: (typeof routes)[number]): Ride => {
-    const r = withRouteAssignment(raw);
+  const toRide = (r: (typeof routes)[number]): Ride => {
     const accommodations =
       r.student.studentInfo?.accessibilityNeeds.map((a) => a.label) ?? [];
     const needsWheelchair = accommodations.some((a) =>
@@ -129,9 +128,7 @@ export async function loadDay(
       fitsTripWindow: fitsTripWindow(r),
       pickup: r.pickup ?? null,
       dropoff: r.dropoff ?? null,
-      driverId: r.driverId ?? undefined,
-      vehicleId: r.vehicleId ?? undefined,
-      vehicleLabel: r.vehicle?.vehicleId || r.vehicle?.name,
+      shift: r.shift,
     };
   };
 
@@ -143,23 +140,45 @@ export async function loadDay(
     .filter((r) => r.status !== RouteStatus.Requested)
     .map(toRide);
 
+  const vehiclesById = new Map(
+    vehicles.map((vehicle) => [vehicle.id, vehicle]),
+  );
+  const shifts = drivers.flatMap((driver) => {
+    if (driver.status !== Status.active) return [];
+
+    return driver.shifts.flatMap((shift) => {
+      const vehicle = vehiclesById.get(shift.vehicleId);
+      if (!vehicle) return [];
+
+      return [
+        {
+          id: shift.id,
+          driver: {
+            id: driver.id,
+            firstName: driver.firstName,
+            lastName: driver.lastName,
+          },
+          vehicle: {
+            id: vehicle.id,
+            name: vehicle.name,
+            vehicleId: vehicle.vehicleId,
+            licensePlate: vehicle.licensePlate,
+            ramp: vehicle.accessibility === VehicleAccessibility.Ramp,
+          },
+          start: minutesFromEstDate(shift.startsAt, date),
+          end: minutesFromEstDate(shift.endsAt, date),
+        },
+      ];
+    });
+  });
+
   return {
-    drivers: drivers.map((d) => ({
-      id: d.id,
-      name: `${d.firstName} ${d.lastName}`,
-      active: d.status === Status.active,
-      shifts: d.shifts.map((s) => ({
-        id: s.id,
-        vehicleId: s.vehicleId,
-        start: minutesFromEstDate(s.startsAt, date),
-        end: minutesFromEstDate(s.endsAt, date),
-      })),
+    drivers: drivers.map((driver) => ({
+      id: driver.id,
+      name: `${driver.firstName} ${driver.lastName}`,
+      shifts: shifts.filter((shift) => shift.driver.id === driver.id),
     })),
-    vehicles: vehicles.map((v) => ({
-      id: v.id,
-      label: v.vehicleId || v.name,
-      ramp: v.accessibility === VehicleAccessibility.Ramp,
-    })),
+    shifts,
     requested,
     busy,
   };

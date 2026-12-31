@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
   try {
     const route = await getEmailRoute(routeId);
 
-    if (route?.driverId !== userId) {
+    if (route?.shift?.driverId !== userId) {
       return errorResponse(new ForbiddenError());
     }
 

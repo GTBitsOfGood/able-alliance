@@ -22,7 +22,7 @@ export async function planDay(
   client: Prisma.TransactionClient = db,
 ): Promise<AutoSchedulePlan> {
   const data = await loadDay(date, client);
-  const { drivers, vehicles, requested, busy } = data;
+  const { drivers, shifts, requested, busy } = data;
   const { assignments, reasons, solverStatus } = await solveDay(data, fixed);
   const assignedRides = new Set(assignments.map((a) => a.rideId));
   const busyToday = busy.filter(rideTouchesDay);
@@ -62,8 +62,8 @@ export async function planDay(
     ScheduleResource.Vehicle,
     shownByVehicle,
     (id) =>
-      vehicles.find((v) => v.id === id)?.label ??
-      busy.find((r) => r.vehicleId === id)?.vehicleLabel ??
+      shifts.find((shift) => shift.vehicle.id === id)?.vehicle.name ??
+      busy.find((r) => r.shift?.vehicle.id === id)?.shift?.vehicle.name ??
       "Unknown vehicle",
   );
 
@@ -72,9 +72,15 @@ export async function planDay(
       return [];
     }
 
-    const d = drivers.find((dd) => dd.id === ride.driverId);
+    const d = drivers.find((dd) => dd.id === ride.shift?.driver.id);
 
-    if (!d || shiftsCoverRide(d.shifts, ride)) {
+    if (
+      !d ||
+      shiftsCoverRide(
+        d.shifts.filter((shift) => shift.id === ride.shift?.id),
+        ride,
+      )
+    ) {
       return [];
     }
 
@@ -86,6 +92,7 @@ export async function planDay(
     offShiftBookings,
     date,
     solverStatus,
+    shifts,
     drivers: drivers.map((d) => ({
       _id: d.id,
       name: d.name,
@@ -96,16 +103,18 @@ export async function planDay(
           kind: ScheduleRideKind.Existing as const,
         })),
         ...assignments
-          .filter((a) => a.driverId === d.id)
+          .filter(
+            (a) =>
+              shifts.find((shift) => shift.id === a.shiftId)?.driver.id ===
+              d.id,
+          )
           .map((a) => {
             const r = requested.find((rr) => rr.id === a.rideId)!;
-            const v = vehicles.find((vv) => vv.id === a.vehicleId)!;
+            const shift = shifts.find((shift) => shift.id === a.shiftId)!;
 
             return {
               ...r,
-              driverId: d.id,
-              vehicleId: v.id,
-              vehicleLabel: v.label,
+              shift,
               kind: ScheduleRideKind.Proposed as const,
             };
           }),
@@ -114,7 +123,7 @@ export async function planDay(
     assignments,
     // Review-only rides must stay out of the solver's assignment queue.
     unassignedChanges: busyToday.filter(
-      (ride) => ride.changeRequest && !ride.driverId,
+      (ride) => ride.changeRequest && !ride.shift?.driver.id,
     ),
     unassigned: requested
       .filter((r) => !assignedRides.has(r.id))

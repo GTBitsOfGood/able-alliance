@@ -7,7 +7,7 @@ import { HTTP_STATUS_CODE } from "@/constants/http";
 import { HttpError, ArgumentError, ConflictError } from "@/utils/errors";
 import {
   scheduleRouteWhileLocked,
-  withSchedulingLock,
+  withShiftSchedulingLock,
 } from "@/services/routes";
 import { type Assignment, applyAssignments } from "@/lib/applyAssignments";
 import { planDay, AutoScheduleConflictError } from "@/lib/autoSchedule";
@@ -68,7 +68,7 @@ function validateBody(body: unknown): string[] {
   const seen = new Set<string>();
   assignments.forEach((a: unknown, i) => {
     const entry = (a ?? {}) as Record<string, unknown>;
-    for (const field of ["rideId", "driverId", "vehicleId"] as const) {
+    for (const field of ["rideId", "shiftId"] as const) {
       const id = entry[field];
       if (typeof id !== "string" || !isValidId(id))
         problems.push(`assignments[${i}].${field} must be a valid UUID.`);
@@ -110,8 +110,7 @@ export async function POST(req: NextRequest) {
 
   const assignments = rawAssignments.map((a) => ({
     rideId: a.rideId.toLowerCase(),
-    driverId: a.driverId.toLowerCase(),
-    vehicleId: a.vehicleId.toLowerCase(),
+    shiftId: a.shiftId.toLowerCase(),
   }));
   try {
     if (validateOnly) {
@@ -123,12 +122,14 @@ export async function POST(req: NextRequest) {
     // Batches with different resources can still target the same rides.
     // Acquire route locks in a consistent order during apply.
     assignments.sort((a, b) => a.rideId.localeCompare(b.rideId));
-    const results = await withSchedulingLock(assignments, (tx, afterCommit) =>
-      applyAssignments(date, assignments, tx, afterCommit, user.userId, {
-        scheduleAssignment: scheduleRouteWhileLocked,
-        planAssignments: planDay,
-        formatPickup: formatMinutes,
-      }),
+    const results = await withShiftSchedulingLock(
+      assignments.map((assignment) => assignment.shiftId),
+      (tx, afterCommit) =>
+        applyAssignments(date, assignments, tx, afterCommit, user.userId, {
+          scheduleAssignment: scheduleRouteWhileLocked,
+          planAssignments: planDay,
+          formatPickup: formatMinutes,
+        }),
     );
     return NextResponse.json({ results }, { status: HTTP_STATUS_CODE.OK });
   } catch (e) {

@@ -27,7 +27,10 @@ export async function GET(
         user.activeType === UserType.Student &&
         route.student?.id === user.userId
       ) &&
-      !(user.activeType === UserType.Driver && route.driver?.id === user.userId)
+      !(
+        user.activeType === UserType.Driver &&
+        route.shift?.driver?.id === user.userId
+      )
     ) {
       return errorResponse(new ForbiddenError());
     }

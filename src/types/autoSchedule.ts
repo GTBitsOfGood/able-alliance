@@ -1,3 +1,4 @@
+import type { ShiftSummary } from "@/types/shifts";
 import { RouteStatus } from "@db/generated/enums";
 
 export enum ScheduleResource {
@@ -12,6 +13,8 @@ export enum ScheduleRideKind {
 }
 
 export type Point = { latitude: number; longitude: number };
+
+export type ScheduleShift = ShiftSummary & { start: number; end: number };
 
 export type Ride = {
   id: string;
@@ -30,9 +33,7 @@ export type Ride = {
   dropoff: Point | null;
   pickupName: string;
   dropoffName: string;
-  driverId?: string;
-  vehicleId?: string;
-  vehicleLabel?: string;
+  shift: ShiftSummary | null;
   changeRequest?: {
     status:
       | typeof RouteStatus.ActionRequiredByAdmin
@@ -62,10 +63,11 @@ export type AutoSchedulePlan = {
   drivers: {
     _id: string;
     name: string;
-    shifts: { id: string; vehicleId: string; start: number; end: number }[];
+    shifts: ScheduleShift[];
     rides: TimelineRide[];
   }[];
-  assignments: { rideId: string; driverId: string; vehicleId: string }[];
+  shifts: ScheduleShift[];
+  assignments: { rideId: string; shiftId: string }[];
   unassignedChanges: Ride[];
   unassigned: (Ride & { reason: string })[];
   // Pre-existing bookings that already overlap; the solver never creates these.
@@ -77,7 +79,7 @@ export type AutoSchedulePlan = {
   // Pre-existing bookings not fully inside any of their driver's shifts.
   offShiftBookings: {
     driverName: string;
-    shifts: { id: string; vehicleId: string; start: number; end: number }[];
+    shifts: ScheduleShift[];
     ride: Ride;
   }[];
 };

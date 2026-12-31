@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
 
     const route = await getRouteById(routeId, user.activeType);
 
-    const driverId = route.driver?.id;
+    const driverId = route.shift?.driver?.id;
 
     if (!driverId || driverId !== user.userId) {
       return errorResponse(

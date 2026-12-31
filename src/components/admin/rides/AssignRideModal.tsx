@@ -3,101 +3,83 @@
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
 import { ICON_SIZES } from "@/styles/iconSizes";
 import { XIcon } from "@phosphor-icons/react";
-import { getTotalDelayMinutes } from "@/utils/rideDelay";
 import { RouteStatus } from "@db/generated/enums";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Modal from "@/components/ui/Modal";
 import Button from "@/components/ui/Button";
 import Dropdown from "@/components/ui/Dropdown";
 import { formatEstDate, formatEstTime } from "@/utils/dateEst";
-import type { RouteEntry, DriverEntry, VehicleEntry } from "@/types/admin";
-
-function driverLabel(d: Pick<DriverEntry, "firstName" | "lastName">) {
-  return `${d.lastName}, ${d.firstName}`;
-}
+import type { RouteEntry } from "@/types/admin";
+import { shiftLabel } from "@/utils/shiftLabels";
+import type { AvailableShiftsResponse } from "@/types/api";
 
 /** Schedules a requested ride or updates an existing assignment. */
 export default function AssignRideModal({
   route,
-  drivers,
   onClose,
   onAssigned,
 }: {
   route: RouteEntry;
-  drivers: DriverEntry[];
-  vehicles: VehicleEntry[];
   onClose: () => void;
   onAssigned: (routeId: string) => void;
 }) {
-  const [driverId, setDriverId] = useState(route.driver?.id ?? "");
+  const [shiftId, setShiftId] = useState(route.shiftId ?? "");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [availability, setAvailability] = useState<{
     routeId: string;
-    driverIds: Set<string>;
+    shifts: AvailableShiftsResponse["shifts"];
     error: string | null;
-  }>({ routeId: "", driverIds: new Set(), error: null });
+  }>({ routeId: "", shifts: [], error: null });
 
   useEffect(() => {
     const controller = new AbortController();
-    apiRequestJson<{ driverIds: string[] }>(
-      `/api/routes/${route.id}/available-drivers`,
+    apiRequestJson<AvailableShiftsResponse>(
+      `/api/routes/${route.id}/available-shifts`,
       {
         signal: controller.signal,
       },
     )
-      .then(({ driverIds }) => {
+      .then(({ shifts }) => {
         if (controller.signal.aborted) return;
         setAvailability({
           routeId: route.id,
-          driverIds: new Set(driverIds),
+          shifts,
           error: null,
         });
-        if (route.driver && !driverIds.includes(route.driver.id)) {
-          setDriverId("");
+        if (
+          route.shiftId &&
+          !shifts.some((shift) => shift.id === route.shiftId)
+        ) {
+          setShiftId("");
         }
       })
       .catch((availabilityIssue: unknown) => {
         if (controller.signal.aborted) return;
         setAvailability({
           routeId: route.id,
-          driverIds: new Set(),
+          shifts: [],
           error:
             availabilityIssue instanceof Error
               ? availabilityIssue.message
-              : "Unable to check driver availability.",
+              : "Unable to check shift availability.",
         });
       });
     return () => controller.abort();
-  }, [route.id, route.driver]);
+  }, [route.id, route.shiftId]);
 
   const availabilityReady = availability.routeId === route.id;
   const checkingAvailability = !availabilityReady;
   const availabilityError = availabilityReady ? availability.error : null;
-  const availableDrivers = useMemo(
-    () =>
-      availabilityReady
-        ? drivers.filter((candidate) =>
-            availability.driverIds.has(candidate.id),
-          )
-        : [],
-    [drivers, availability, availabilityReady],
-  );
-  const selectedDriver = availableDrivers.find(
-    (candidate) => candidate.id === driverId,
+  const availableShifts = availabilityReady ? availability.shifts : [];
+  const selectedShift = availableShifts.find(
+    (candidate) => candidate.id === shiftId,
   );
 
   const pickupAt = new Date(route.scheduledPickupTime);
-  const assignedShift = selectedDriver?.shifts.find(
-    (shift) =>
-      new Date(shift.startsAt) <=
-        new Date(pickupAt.getTime() + getTotalDelayMinutes(route) * 60_000) &&
-      new Date(shift.endsAt) >=
-        new Date(route.estimatedDropoffTime ?? route.scheduledPickupTime),
-  );
 
   const handleConfirm = async () => {
-    if (!selectedDriver) return;
+    if (!selectedShift) return;
 
     setSubmitting(true);
     setError(null);
@@ -107,7 +89,7 @@ export default function AssignRideModal({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           routeId: route.id,
-          driverId: selectedDriver.id,
+          shiftId: selectedShift.id,
         }),
       });
       onAssigned(route.id);
@@ -140,7 +122,7 @@ export default function AssignRideModal({
         <h3 className="text-[3.2rem] leading-16 text-grey-text-strong">
           {route.status === RouteStatus.Requested
             ? "Schedule ride"
-            : "Edit driver"}
+            : "Edit shift"}
         </h3>
       }
     >
@@ -153,31 +135,31 @@ export default function AssignRideModal({
         </p>
 
         <Dropdown
-          name={`assign-driver-${route.id}`}
-          label="Choose a driver"
-          options={availableDrivers.map((candidate) => candidate.id)}
+          name={`assign-shift-${route.id}`}
+          label="Choose a shift"
+          options={availableShifts.map((candidate) => candidate.id)}
           renderOption={(id) => {
-            const candidate = drivers.find((candidate) => candidate.id === id);
+            const candidate = availableShifts.find(
+              (candidate) => candidate.id === id,
+            );
 
-            return candidate ? driverLabel(candidate) : null;
+            return candidate ? shiftLabel(candidate) : null;
           }}
           placeholder={
             checkingAvailability
               ? "Checking availability..."
-              : availableDrivers.length
+              : availableShifts.length
                 ? "Select..."
-                : "No drivers available"
+                : "No shifts available"
           }
           disabled={
             checkingAvailability ||
             Boolean(availabilityError) ||
-            availableDrivers.length === 0
+            availableShifts.length === 0
           }
-          value={driverId}
+          value={shiftId}
           onSelectionChange={(selection) =>
-            setDriverId(
-              typeof selection === "string" ? selection : selection[0],
-            )
+            setShiftId(typeof selection === "string" ? selection : selection[0])
           }
         />
         {availabilityError && (
@@ -185,11 +167,6 @@ export default function AssignRideModal({
             {availabilityError}
           </p>
         )}
-        <p>
-          {assignedShift
-            ? `Vehicle: ${assignedShift.vehicle.name} (${assignedShift.vehicle.licensePlate})`
-            : "The vehicle comes from the selected driver’s shift."}
-        </p>
 
         {error && (
           <p className={styles.error} role="alert">
@@ -210,7 +187,7 @@ export default function AssignRideModal({
           <Button
             variant="primary"
             size="large"
-            disabled={submitting || !selectedDriver}
+            disabled={submitting || !selectedShift}
             onClick={() => void handleConfirm()}
             className="font-semibold"
           >

@@ -45,7 +45,9 @@ const CANCELLABLE_STATUSES = new Set<RouteStatus>([
   RouteStatus.Pickedup,
 ]);
 
-function fullName(user: { firstName: string; lastName: string } | null) {
+function fullName(
+  user: { firstName: string; lastName: string } | null | undefined,
+) {
   return user ? `${user.firstName} ${user.lastName}` : "—";
 }
 
@@ -117,8 +119,6 @@ export default function AdminRidesPage() {
   const {
     routes,
     actionRequiredCount: actionCount,
-    drivers,
-    vehicles,
     loading,
     error,
     refreshError,
@@ -214,7 +214,7 @@ export default function AdminRidesPage() {
           ? [{ label: "Schedule ride", onSelect: () => setAssignRoute(route) }]
           : []),
         {
-          label: "Edit driver and vehicle",
+          label: "Edit shift",
           disabled:
             route.status === RouteStatus.Requested ||
             !EDITABLE_RIDE_STATUSES.has(route.status),
@@ -254,7 +254,7 @@ export default function AdminRidesPage() {
         },
         { content: fullName(route.student) },
         { content: route.student.email },
-        { content: fullName(route.driver) },
+        { content: fullName(route.shift?.driver) },
         {
           content: formatEstDate(pickupAt),
           value: pickupAt.getTime(),
@@ -285,7 +285,7 @@ export default function AdminRidesPage() {
           ),
           value: dropoffAt?.getTime() ?? Number.MAX_SAFE_INTEGER,
         },
-        { content: route.vehicle?.name ?? "—" },
+        { content: route.shift?.vehicle?.name ?? "—" },
       ],
     };
   });
@@ -367,8 +367,6 @@ export default function AdminRidesPage() {
           {assignRoute && (
             <AssignRideModal
               route={assignRoute}
-              drivers={drivers}
-              vehicles={vehicles}
               onClose={() => setAssignRoute(null)}
               onAssigned={(routeId) => {
                 refreshRoute(routeId);
@@ -384,15 +382,15 @@ export default function AdminRidesPage() {
               routeId={chatRoute.id}
               rideLabel={[
                 `Student: ${fullName(chatRoute.student)}`,
-                chatRoute.driver
-                  ? `Driver: ${fullName(chatRoute.driver)}`
+                chatRoute.shift?.driver
+                  ? `Driver: ${fullName(chatRoute.shift?.driver)}`
                   : null,
               ]
                 .filter(Boolean)
                 .join(" · ")}
               routeStatus={chatRoute.status}
               studentId={chatRoute.student.id}
-              driverId={chatRoute.driver?.id ?? null}
+              driverId={chatRoute.shift?.driver?.id ?? null}
               onClose={() => setChatRouteId(null)}
             />
           )}

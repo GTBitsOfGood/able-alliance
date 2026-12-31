@@ -1,16 +1,11 @@
 import { Prisma } from "@db/generated/client";
+import type { ScheduleAssignment as Assignment } from "@/types/autoSchedule";
+export type { ScheduleAssignment as Assignment } from "@/types/autoSchedule";
 import { ScheduleRideKind } from "@/types/autoSchedule";
-
-export type Assignment = {
-  rideId: string;
-  driverId: string;
-  vehicleId: string;
-};
 
 export type ScheduleAssignment = (
   routeId: string,
-  driverId: string,
-  vehicleId: string,
+  shiftId: string,
   tx: Prisma.TransactionClient,
   afterCommit: (() => void)[],
   actorId: string,
@@ -24,7 +19,7 @@ type AssignmentPlan = {
       kind: ScheduleRideKind.Existing | ScheduleRideKind.Proposed;
       studentName: string;
       start: number;
-      vehicleLabel?: string;
+      shift: { vehicle: { name: string } } | null;
     }[];
   }[];
 };
@@ -63,8 +58,7 @@ export async function applyAssignments(
     const found = info.get(assignment.rideId);
     await scheduleAssignment(
       assignment.rideId,
-      assignment.driverId,
-      assignment.vehicleId,
+      assignment.shiftId,
       tx,
       afterCommit,
       actorId,
@@ -74,7 +68,7 @@ export async function applyAssignments(
       studentName: found?.ride.studentName ?? "Unknown student",
       pickup: found ? formatPickup(found.ride.start) : "",
       driverName: found?.driverName ?? "Unknown driver",
-      vehicleLabel: found?.ride.vehicleLabel ?? "",
+      vehicleLabel: found?.ride.shift?.vehicle.name ?? "",
       success: true,
     });
   }

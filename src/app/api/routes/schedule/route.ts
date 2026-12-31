@@ -16,35 +16,25 @@ export async function POST(request: NextRequest) {
   if (response) return response;
   try {
     const body = await readJsonObjectBody(request, "Malformed request body");
-    const { routeId, driverId, vehicleId } = body;
-    if (!routeId || !driverId) {
+    const { routeId, shiftId } = body;
+    if (!routeId || !shiftId) {
       return errorResponse(
-        new ArgumentError("routeId and driverId are required"),
+        new ArgumentError("routeId and shiftId are required"),
       );
     }
-    if (
-      !isValidId(routeId) ||
-      !isValidId(driverId) ||
-      (vehicleId !== undefined && !isValidId(vehicleId))
-    ) {
+    if (!isValidId(routeId) || !isValidId(shiftId)) {
       return errorResponse(new ArgumentError("Invalid UUID(s)"));
     }
     // Only allow: Admin, SuperAdmin
     if (!isAdmin(user.activeType)) {
       return errorResponse(new ForbiddenError());
     }
-    const updated = await scheduleRoute(
-      routeId,
-      driverId,
-      vehicleId,
-      user.userId,
-      [
-        RouteStatus.Requested,
-        RouteStatus.Scheduled,
-        RouteStatus.ActionRequiredByAdmin,
-        RouteStatus.ActionRequiredByStudent,
-      ],
-    );
+    const updated = await scheduleRoute(routeId, shiftId, user.userId, [
+      RouteStatus.Requested,
+      RouteStatus.Scheduled,
+      RouteStatus.ActionRequiredByAdmin,
+      RouteStatus.ActionRequiredByStudent,
+    ]);
     return NextResponse.json(updated, { status: HTTP_STATUS_CODE.OK });
   } catch (error) {
     return errorResponse(error);

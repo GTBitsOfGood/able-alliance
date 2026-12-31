@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
     const route = await getRouteById(routeId, user.activeType);
 
     // Validate caller is the assigned driver
-    const driverId = route.driver?.id;
+    const driverId = route.shift?.driver?.id;
     if (!driverId || driverId !== user.userId) {
       return errorResponse(new ForbiddenError());
     }

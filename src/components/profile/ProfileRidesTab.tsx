@@ -227,16 +227,16 @@ export function ProfileRidesTab({
                 filtered.map((route) => {
                   const col1 =
                     userType === UserType.Student
-                      ? route.driver
-                        ? `${route.driver.firstName} ${route.driver.lastName}`.trim()
+                      ? route.shift?.driver
+                        ? `${route.shift?.driver.firstName} ${route.shift?.driver.lastName}`.trim()
                         : "—"
                       : `${route.student.preferredName || route.student.firstName} ${route.student.lastName}`.trim();
                   const col2 =
                     userType === "Vehicle"
-                      ? route.driver
-                        ? `${route.driver.firstName} ${route.driver.lastName}`.trim()
+                      ? route.shift?.driver
+                        ? `${route.shift?.driver.firstName} ${route.shift?.driver.lastName}`.trim()
                         : "—"
-                      : (route.vehicle?.vehicleId ?? "—");
+                      : (route.shift?.vehicle?.vehicleId ?? "—");
                   const pickup = `${fmtTime(route.scheduledPickupTime, getTotalDelayMinutes(route))} @ ${route.pickup.name}`;
                   const dropoff = route.estimatedDropoffTime
                     ? `${fmtTime(route.estimatedDropoffTime, getTotalDelayMinutes(route))} @ ${route.dropoff.name}`

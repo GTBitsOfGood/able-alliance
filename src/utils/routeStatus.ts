@@ -37,12 +37,12 @@ export function isRideChatOpen(status: RouteStatus): boolean {
 }
 
 export function studentDriverChatDisabledReason(route: {
-  driver: { id: string } | null;
+  shift: { driver: { id: string } } | null;
   status: RouteStatus;
 }): string | undefined {
   if (!isRideChatOpen(route.status)) return undefined;
 
-  return route.driver?.id
+  return route.shift?.driver?.id
     ? undefined
     : "Chat will be available once a driver is assigned.";
 }

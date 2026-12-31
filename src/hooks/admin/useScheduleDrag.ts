@@ -10,9 +10,11 @@ import {
 import {
   ScheduleRideKind,
   type ScheduleRide,
+  type ScheduleShift,
   type TimeRequest,
 } from "@/types/autoSchedule";
 import { belowDragThreshold, clamp, scrollAtEdge } from "@/utils/calendarDrag";
+import { toast } from "react-toast";
 import { estimateTravelMinutes } from "@/utils/rideScheduling";
 
 type Preview = {
@@ -35,7 +37,8 @@ export function useScheduleDrag(
   start: number,
   duration: number,
   disabled: boolean,
-  onReassign: (rideId: string, driverId: string) => Promise<void>,
+  onReassign: (rideId: string, shiftId: string) => Promise<void>,
+  shifts: ScheduleShift[],
 ) {
   const gesture = useRef<Gesture | null>(null);
   const suppressClick = useRef(false);
@@ -88,7 +91,7 @@ export function useScheduleDrag(
     scroll.scrollTop += scrollAtEdge(event.clientY, top, bounds.bottom);
 
     const { ride, track } = drag;
-    const origin = ride.driverId ?? ScheduleRideKind.Unassigned;
+    const origin = ride.shift?.driver.id ?? ScheduleRideKind.Unassigned;
     let driverId = origin;
     if (ride.kind === ScheduleRideKind.Proposed) {
       const y = clamp(event.clientY, top, bounds.bottom - 1);
@@ -141,8 +144,17 @@ export function useScheduleDrag(
     cancel();
     if (disabled || !drag.preview) return;
     const { driverId, request, ride } = drag.preview;
-    if (!request) void onReassign(ride.id, driverId);
-    else if (request.valid && request.start !== ride.start) setPending(request);
+    if (!request) {
+      const shift = shifts.find(
+        (shift) =>
+          shift.driver.id === driverId &&
+          shift.start <= ride.start &&
+          shift.end >= ride.end,
+      );
+      if (shift) void onReassign(ride.id, shift.id);
+      else toast.warn("That driver has no shift covering the whole ride.");
+    } else if (request.valid && request.start !== ride.start)
+      setPending(request);
   }
 
   function onClickCapture(event: MouseEvent<HTMLDivElement>) {
