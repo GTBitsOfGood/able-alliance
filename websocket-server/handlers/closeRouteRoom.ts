@@ -1,8 +1,7 @@
 import type { AppServer, AppSocket } from "../types.js";
-import { getRouteStatus, isChatClosed } from "../actions.js";
-// Purely a socket.io room operation now — creating and archiving the chat
-// record lives in RouteAction.ts (Next.js), tied to the route's actual
-// status transitions rather than to a client's socket being connected.
+import { getRouteStatus } from "../actions.js";
+import { isChatClosed } from "@db/chatPolicy";
+
 export function registerCloseRouteRoomHandler(
   io: AppServer,
   socket: AppSocket,

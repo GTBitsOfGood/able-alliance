@@ -1,7 +1,7 @@
+import { isChatClosed } from "@db/chatPolicy";
 import { db } from "@db";
 import {
   Prisma,
-  RouteStatus,
   UserType,
   type Message,
   type User,
@@ -64,17 +64,6 @@ export async function getChatHistory(routeId: string) {
     include: { sender: { select: chatSenderSelect } },
   });
   return messages.map(messageForChat);
-}
-
-const closedChatStatuses = new Set<RouteStatus>([
-  RouteStatus.Completed,
-  RouteStatus.Missing,
-  RouteStatus.CancelledByStudent,
-  RouteStatus.CancelledByAdmin,
-]);
-
-export function isChatClosed(status: RouteStatus) {
-  return closedChatStatuses.has(status);
 }
 
 export async function getRouteStatus(routeId: string) {

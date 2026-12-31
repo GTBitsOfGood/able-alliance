@@ -1,3 +1,4 @@
+import { isChatClosed } from "@db/chatPolicy";
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
 import { STUDENT_EDIT_MIN_NOTICE_HOURS } from "./consts";
 import { RouteStatus } from "@db/generated/enums";
@@ -30,16 +31,9 @@ type StatusRoute = {
   driverDelayMinutes?: number | null;
 };
 
-const CLOSED_CHAT_STATUSES: ReadonlySet<RouteStatus> = new Set([
-  RouteStatus.Completed,
-  RouteStatus.Missing,
-  RouteStatus.CancelledByStudent,
-  RouteStatus.CancelledByAdmin,
-]);
-
 /** Participant chat is available on every date while the ride is open. */
 export function isRideChatOpen(status: RouteStatus): boolean {
-  return !CLOSED_CHAT_STATUSES.has(status);
+  return !isChatClosed(status);
 }
 
 export function studentDriverChatDisabledReason(route: {

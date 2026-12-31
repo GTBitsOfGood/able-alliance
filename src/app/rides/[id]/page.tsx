@@ -20,7 +20,6 @@ import { useWindowSize } from "react-use";
 import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { io, Socket } from "socket.io-client";
 import mapboxgl from "mapbox-gl";
 import {
   createRidePin,
@@ -34,19 +33,15 @@ import CancelScopeOptions from "@/components/CancelScopeOptions";
 import { CancelScope } from "@/types/rideSeries";
 import StopTime from "./StopTime";
 import RideChat from "@/components/RideChat";
-import { mergeChatMessages } from "@/utils/chat";
+import { useRideChat } from "@/hooks/useRideChat";
 import DriverRideActions from "../DriverRideActions";
 import { getStudentStatusChipClass } from "@/app/rides/RideCard";
 import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 import { useLatestRequest } from "@/hooks/useLatestRequest";
-import {
-  type ChatMessageResponse,
-  type RouteDetailResponse as RouteData,
-} from "@/types/api";
+import { type RouteDetailResponse as RouteData } from "@/types/api";
 import DriverDelayButton from "@/components/DriverDelayButton";
 import DelayRideModal from "@/components/DelayRideModal";
 import { withDelay } from "@/utils/dateEst";
-import { toast } from "react-toast";
 
 const CANCELLABLE_STATUSES = new Set<RouteStatus>([
   RouteStatus.Requested,
@@ -106,10 +101,7 @@ export default function RideDetailPage({
     CancelScope.Single,
   );
 
-  // Chat state
-  const [socket, setSocket] = useState<Socket | null>(null);
-  const socketRef = useRef<Socket | null>(null);
-  const socketIdentityRef = useRef<string | null>(null);
+  // Map state
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   // map.loaded() is false whenever the camera is moving or tiles are loading,
@@ -129,15 +121,18 @@ export default function RideDetailPage({
     latitude: number;
     longitude: number;
   } | null>(null);
-  const [messages, setMessages] = useState<ChatMessageResponse[]>([]);
-  const [chatRevision, setChatRevision] = useState(0);
-  const [chatInput, setChatInput] = useState("");
-  const wsUrl = process.env.NEXT_PUBLIC_WS_URL;
-  const [chatError, setChatError] = useState<string | null>(null);
-  const [chatHistoryError, setChatHistoryError] = useState<string | null>(null);
   const [showChatModal, setShowChatModal] = useState(false);
   const openedChatDeepLink = useRef<string | null>(null);
-  const [sendingMessage, setSendingMessage] = useState(false);
+  const chat = useRideChat({
+    routeId,
+    routeStatus: route?.status,
+    enabled:
+      session?.user?.activeType === UserType.Driver ||
+      session?.user?.activeType === UserType.Student,
+    refreshKey: showChatModal,
+    onLocation: setOtherPartyLocation,
+  });
+  const { socketRef } = chat;
 
   // Open live and archived chat links once the ride is loaded.
   useEffect(() => {
@@ -254,40 +249,9 @@ export default function RideDetailPage({
   useRouteUpdates(
     () => {
       void fetchRoute({ silent: true });
-      setChatRevision((current) => current + 1);
     },
     { routeId },
   );
-
-  // Fetch the persisted timeline on status changes, including the final event
-  // after the ride's chat socket disconnects. Opening archived chats works too.
-  useEffect(() => {
-    if (!routeId || !route?.status || sessionStatus !== "authenticated") return;
-    let cancelled = false;
-    void apiRequestJson<ChatMessageResponse[]>(
-      `/api/routes/${routeId}/messages`,
-    )
-      .then((history) => {
-        if (!cancelled) {
-          setMessages((current) =>
-            mergeChatMessages(
-              current.filter((message) => message.routeId === routeId),
-              history,
-            ),
-          );
-          setChatHistoryError(null);
-        }
-      })
-      .catch(() => {
-        if (!cancelled)
-          setChatHistoryError(
-            "Unable to load ride chat history. Reopen the chat to retry.",
-          );
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [routeId, route?.status, sessionStatus, showChatModal, chatRevision]);
 
   // Initialize and update Mapbox map
   useEffect(() => {
@@ -467,129 +431,6 @@ export default function RideDetailPage({
     };
   }, []);
 
-  // ── WebSocket lifecycle ─────────────────────────────────────────────────────
-  //
-  // Keep the connection across modal/status updates. Reconnect when the
-  // authenticated user or active role changes; disconnect on unmount.
-  //
-  // Keep participant chat available for the full lifetime of an open ride,
-  // regardless of its scheduled date. The server enforces terminal statuses.
-  //
-  useEffect(() => {
-    const isDriver = session?.user?.activeType === UserType.Driver;
-    const isStudent = session?.user?.activeType === UserType.Student;
-    const identity = `${routeId}:${session?.user?.userId}:${session?.user?.activeType}:${session?.user?.accessToken}`;
-    if (socketIdentityRef.current !== identity) {
-      socketRef.current?.disconnect();
-      socketRef.current = null;
-      socketIdentityRef.current = identity;
-      setSocket(null);
-      setChatInput("");
-    }
-
-    const shouldConnect =
-      !!route &&
-      isRideChatOpen(route.status) &&
-      !!routeId &&
-      !!session?.user?.accessToken &&
-      (isDriver || isStudent);
-
-    if (!shouldConnect) {
-      if (route && !isRideChatOpen(route.status) && socketRef.current) {
-        socketRef.current.disconnect();
-        socketRef.current = null;
-        setSocket(null);
-      }
-      return;
-    }
-    if (socketRef.current) return;
-
-    if (!wsUrl) return;
-
-    const newSocket = io(wsUrl, {
-      auth: { routeId, token: session.user.accessToken },
-      reconnection: true,
-      reconnectionDelay: 1000,
-      reconnectionDelayMax: 30000,
-      reconnectionAttempts: 20,
-    });
-
-    socketRef.current = newSocket;
-
-    newSocket.on("connect", () => {
-      if (socketRef.current !== newSocket) return;
-      setSocket(newSocket);
-      setChatError(null);
-    });
-
-    newSocket.on("disconnect", (reason) => {
-      // "io server disconnect" = server explicitly closed the connection.
-      // All other reasons (transport error, ping timeout, etc.) are handled
-      // by Socket.IO's built-in reconnection — don't touch the ref here.
-      if (reason === "io server disconnect") {
-        socketRef.current = null;
-        setSocket(null);
-      }
-    });
-
-    // Don't call disconnect() here — doing so cancels Socket.IO's own
-    // reconnection logic.  Just surface the error and let it retry.
-    newSocket.on("connect_error", () => {
-      setChatError("Connection issue — retrying…");
-    });
-
-    // Reconnection events come from the Socket.IO Manager (.io), not the socket.
-    newSocket.io.on("reconnect", () => setChatError(null));
-
-    newSocket.io.on("reconnect_failed", () => {
-      setChatError("Could not connect to chat. Please refresh the page.");
-      socketRef.current = null;
-      setSocket(null);
-    });
-
-    newSocket.on("chatHistory", (history: ChatMessageResponse[]) => {
-      if (socketRef.current !== newSocket) return;
-      setChatRevision((current) => current + 1);
-      setMessages((current) =>
-        mergeChatMessages(
-          current.filter((message) => message.routeId === routeId),
-          history,
-        ),
-      );
-    });
-
-    newSocket.on("routeClosed", () => {
-      setChatError("This ride has ended. The chat is now read-only.");
-      socketRef.current?.disconnect();
-      socketRef.current = null;
-      setSocket(null);
-    });
-
-    newSocket.on("receiveChatMessage", (message: ChatMessageResponse) => {
-      if (socketRef.current !== newSocket) return;
-      setMessages((prev) => mergeChatMessages(prev, [message]));
-    });
-
-    newSocket.on(
-      "broadcastLocation",
-      (loc: { latitude: number; longitude: number }) => {
-        setOtherPartyLocation(loc);
-      },
-    );
-
-    newSocket.on("chatError", (msg: string) => toast.error(msg));
-  }, [route, routeId, session, wsUrl]);
-
-  // Disconnect only on unmount — not on dep changes
-  useEffect(() => {
-    return () => {
-      if (socketRef.current) {
-        socketRef.current.disconnect();
-        socketRef.current = null;
-      }
-    };
-  }, []);
-
   // Keep routeStatusRef in sync so watchPosition callback can read it without a stale closure
   useEffect(() => {
     routeStatusRef.current = route?.status;
@@ -659,7 +500,7 @@ export default function RideDetailPage({
         watchIdRef.current = null;
       }
     };
-  }, []);
+  }, [socketRef]);
 
   // Place/update "You" dot on the map as self location changes
   useEffect(() => {
@@ -685,20 +526,6 @@ export default function RideDetailPage({
     }
   }, [selfLocation]);
 
-  const handleSendMessage = useCallback(() => {
-    if (!chatInput.trim() || !socket || sendingMessage) return;
-    const identity = `${routeId}:${session?.user?.userId}:${session?.user?.activeType}:${session?.user?.accessToken}`;
-    if (socketIdentityRef.current !== identity || !socket.connected) return;
-
-    setSendingMessage(true);
-    // Server broadcasts receiveChatMessage back to all room members including
-    // the sender, so we don't optimistically add here — the echo is the add.
-    socket.emit("sendChatMessage", chatInput.trim());
-    setChatInput("");
-    setChatError(null);
-    setSendingMessage(false);
-  }, [chatInput, socket, sendingMessage, routeId, session]);
-
   const handleCancelRide = useCallback(async () => {
     if (!routeId) return;
     setCancellingRide(true);
@@ -716,7 +543,7 @@ export default function RideDetailPage({
     } finally {
       setCancellingRide(false);
     }
-  }, [routeId, router, cancelScope]);
+  }, [routeId, router, cancelScope, socketRef]);
 
   const handleDriverAction = useCallback(
     async (endpoint: string, errorMsg: string, terminal = false) => {
@@ -740,7 +567,7 @@ export default function RideDetailPage({
         setDriverActionBusy(false);
       }
     },
-    [routeId, beginRequest],
+    [routeId, beginRequest, socketRef],
   );
 
   const handleStartRide = useCallback(
@@ -791,7 +618,7 @@ export default function RideDetailPage({
     } finally {
       setMarkingMissing(false);
     }
-  }, [routeId, beginRequest]);
+  }, [routeId, beginRequest, socketRef]);
 
   const handleMarkDelay = useCallback(
     async (minutes: number) => {
@@ -929,19 +756,20 @@ export default function RideDetailPage({
               ? `Chat with Driver: ${driverName}`
               : "Ride chat"
         }
-        messages={messages}
+        messages={chat.messages}
         subtitle={`${pickupLocationName} → ${dropoffLocationName} · ${formatTime(scheduledPickup)}`}
         currentUserId={session?.user?.userId ?? ""}
         currentUserType={session?.user?.activeType ?? UserType.Student}
         studentId={route.student.id}
         driverId={route.driver?.id ?? null}
-        input={chatInput}
-        onInputChange={setChatInput}
-        onSend={handleSendMessage}
+        input={chat.input}
+        onInputChange={chat.setInput}
+        onSend={chat.sendMessage}
         onClose={() => setShowChatModal(false)}
-        connected={!!socket?.connected && !sendingMessage}
-        readOnly={!isRideChatOpen(route.status)}
-        error={chatHistoryError ?? chatError}
+        connected={chat.connected}
+        readOnly={chat.readOnly}
+        loading={chat.loading}
+        error={chat.error}
       />
     );
 
