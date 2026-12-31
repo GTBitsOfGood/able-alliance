@@ -1,4 +1,9 @@
-import { HttpError, NotFoundError } from "@/utils/errors";
+import {
+  HttpError,
+  NotFoundError,
+  ForbiddenError,
+  UnauthorizedError,
+} from "@/utils/errors";
 import { errorResponse } from "@/lib/apiRoute";
 import { after, NextRequest, NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
@@ -35,7 +40,7 @@ export async function POST(req: NextRequest) {
 
     userId = z.object({ userId: z.string() }).parse(claims).userId;
   } catch {
-    return errorResponse(new HttpError(401, "Unauthorized"));
+    return errorResponse(new UnauthorizedError());
   }
 
   const body = requestSchema.safeParse(await req.json().catch(() => null));
@@ -50,11 +55,11 @@ export async function POST(req: NextRequest) {
     const route = await getEmailRoute(routeId);
 
     if (route?.driverId !== userId) {
-      return errorResponse(new HttpError(403, "Forbidden"));
+      return errorResponse(new ForbiddenError());
     }
 
     if (!(await isUserActive(userId))) {
-      return errorResponse(new HttpError(403, "Forbidden"));
+      return errorResponse(new ForbiddenError());
     }
 
     const message = await getRouteMessage(routeId, messageId);

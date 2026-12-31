@@ -6,7 +6,13 @@ import { type User } from "@db/generated/browser";
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { type ApiErrorResponse } from "@/schemas/api";
-import { ArgumentError, HttpError, InternalError } from "@/utils/errors";
+import {
+  ArgumentError,
+  HttpError,
+  InternalError,
+  ForbiddenError,
+  UnauthorizedError,
+} from "@/utils/errors";
 import { HTTP_STATUS_CODE } from "@/utils/consts";
 import { Status } from "@db/generated/enums";
 
@@ -55,17 +61,13 @@ export async function authorizeRequest(
     user = await getUserFromRequest();
   } catch {
     return {
-      response: errorResponse(
-        new HttpError(HTTP_STATUS_CODE.UNAUTHORIZED, "Unauthorized"),
-      ),
+      response: errorResponse(new UnauthorizedError()),
     };
   }
 
   if (allowed && !allowed(user)) {
     return {
-      response: errorResponse(
-        new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden"),
-      ),
+      response: errorResponse(new ForbiddenError()),
     };
   }
 

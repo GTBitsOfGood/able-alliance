@@ -1,4 +1,4 @@
-import { HttpError, ArgumentError } from "@/utils/errors";
+import { ArgumentError, ForbiddenError } from "@/utils/errors";
 import { NextRequest, NextResponse } from "next/server";
 import { isValidId } from "@/utils/ids";
 import {
@@ -15,9 +15,7 @@ export async function POST(request: NextRequest) {
   const { user, response } = await authorizeRequest();
   if (response) return response;
   if (user.activeType !== UserType.Driver) {
-    return errorResponse(
-      new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden"),
-    );
+    return errorResponse(new ForbiddenError());
   }
   try {
     const body = await readJsonObjectBody(request, "Malformed request body");
@@ -32,8 +30,7 @@ export async function POST(request: NextRequest) {
 
     if (!driverId || driverId !== user.userId) {
       return errorResponse(
-        new HttpError(
-          HTTP_STATUS_CODE.FORBIDDEN,
+        new ForbiddenError(
           "Forbidden: you are not the assigned driver for this route",
         ),
       );

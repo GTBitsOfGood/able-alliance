@@ -1,4 +1,4 @@
-import { HttpError, ArgumentError } from "@/utils/errors";
+import { ArgumentError, ForbiddenError } from "@/utils/errors";
 import { NextRequest, NextResponse } from "next/server";
 import {
   errorResponse,
@@ -16,9 +16,7 @@ export async function POST(request: NextRequest) {
   if (response) return response;
 
   if (user.activeType !== UserType.Driver) {
-    return errorResponse(
-      new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden"),
-    );
+    return errorResponse(new ForbiddenError());
   }
 
   try {
@@ -34,9 +32,7 @@ export async function POST(request: NextRequest) {
     // Validate caller is the assigned driver
     const driverId = route.driver?.id;
     if (!driverId || driverId !== user.userId) {
-      return errorResponse(
-        new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden"),
-      );
+      return errorResponse(new ForbiddenError());
     }
 
     const updated = await markRouteMissing(routeId, user.userId);

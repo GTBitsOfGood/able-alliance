@@ -1,4 +1,4 @@
-import { ArgumentError, HttpError } from "@/utils/errors";
+import { ArgumentError, ForbiddenError } from "@/utils/errors";
 import { NextRequest, NextResponse } from "next/server";
 import {
   authorizeRequest,
@@ -28,14 +28,10 @@ export async function POST(request: NextRequest) {
     if (type === UserType.Driver) {
       const route = await getRouteById(routeId, type);
       if (route.driver?.id !== userId) {
-        return errorResponse(
-          new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden"),
-        );
+        return errorResponse(new ForbiddenError());
       }
     } else if (!isAdmin(type)) {
-      return errorResponse(
-        new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden"),
-      );
+      return errorResponse(new ForbiddenError());
     }
     const updated = await completeRoute(
       routeId,

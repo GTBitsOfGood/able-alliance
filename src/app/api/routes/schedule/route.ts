@@ -1,4 +1,4 @@
-import { ArgumentError, HttpError } from "@/utils/errors";
+import { ArgumentError, ForbiddenError } from "@/utils/errors";
 import { RouteStatus } from "@db/generated/enums";
 import { NextRequest, NextResponse } from "next/server";
 import {
@@ -31,9 +31,7 @@ export async function POST(request: NextRequest) {
     }
     // Only allow: Admin, SuperAdmin
     if (!isAdmin(user.activeType)) {
-      return errorResponse(
-        new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden"),
-      );
+      return errorResponse(new ForbiddenError());
     }
     const updated = await scheduleRoute(
       routeId,

@@ -1,5 +1,5 @@
 import { editRouteSchema, rideReviewSchema } from "@/schemas/ride";
-import { ArgumentError, HttpError } from "@/utils/errors";
+import { ArgumentError, ForbiddenError } from "@/utils/errors";
 import {
   acceptRideChange,
   declineRideChange,
@@ -36,9 +36,7 @@ export async function GET(
     ) {
       return NextResponse.json(route, { status: HTTP_STATUS_CODE.OK });
     }
-    return errorResponse(
-      new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden"),
-    );
+    return errorResponse(new ForbiddenError());
   } catch (error) {
     return errorResponse(error);
   }

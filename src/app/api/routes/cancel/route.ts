@@ -1,4 +1,4 @@
-import { ArgumentError, HttpError } from "@/utils/errors";
+import { ArgumentError, ForbiddenError } from "@/utils/errors";
 import { NextRequest, NextResponse } from "next/server";
 import {
   authorizeRequest,
@@ -41,14 +41,10 @@ export async function POST(request: NextRequest) {
     // Ownership/role check
     if (type === UserType.Student) {
       if (route.student.id !== userId) {
-        return errorResponse(
-          new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden"),
-        );
+        return errorResponse(new ForbiddenError());
       }
     } else if (!isAdmin(type)) {
-      return errorResponse(
-        new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden"),
-      );
+      return errorResponse(new ForbiddenError());
     }
     // Set cancellation status based on caller type
     const cancelStatus =

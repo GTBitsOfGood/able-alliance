@@ -1,4 +1,4 @@
-import { HttpError, ArgumentError } from "@/utils/errors";
+import { ArgumentError, ForbiddenError } from "@/utils/errors";
 import { NextRequest, NextResponse } from "next/server";
 import {
   errorResponse,
@@ -25,9 +25,7 @@ export async function POST(request: NextRequest) {
     user.activeType !== UserType.Student &&
     user.activeType !== UserType.Driver
   ) {
-    return errorResponse(
-      new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden"),
-    );
+    return errorResponse(new ForbiddenError());
   }
 
   try {
@@ -71,9 +69,7 @@ export async function POST(request: NextRequest) {
         ? route.driverId
         : route.student.id) !== user.userId
     ) {
-      return errorResponse(
-        new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden"),
-      );
+      return errorResponse(new ForbiddenError());
     }
 
     const updated = await delayRoute(

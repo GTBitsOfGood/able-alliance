@@ -17,6 +17,18 @@ export class ArgumentError extends HttpError {
   }
 }
 
+export class UnauthorizedError extends HttpError {
+  constructor(message = "Unauthorized", details: string[] = []) {
+    super(HTTP_STATUS_CODE.UNAUTHORIZED, message, details);
+  }
+}
+
+export class ForbiddenError extends HttpError {
+  constructor(message = "Forbidden", details: string[] = []) {
+    super(HTTP_STATUS_CODE.FORBIDDEN, message, details);
+  }
+}
+
 export class NotFoundError extends HttpError {
   constructor(message: string, details: string[] = []) {
     super(HTTP_STATUS_CODE.NOT_FOUND, message, details);

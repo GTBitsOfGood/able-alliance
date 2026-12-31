@@ -1,4 +1,4 @@
-import { ArgumentError, HttpError } from "@/utils/errors";
+import { ArgumentError, ForbiddenError } from "@/utils/errors";
 import { hasAdminType, hasUserType, isAdmin } from "@/utils/userTypes";
 import { NextRequest, NextResponse } from "next/server";
 import { errorResponse, authorizeRequest } from "@/lib/apiRoute";
@@ -41,9 +41,7 @@ export async function GET(
     if (isAdmin(authUser.activeType) || user.id === authUser.userId) {
       return NextResponse.json(user, { status: HTTP_STATUS_CODE.OK });
     }
-    return errorResponse(
-      new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden"),
-    );
+    return errorResponse(new ForbiddenError());
   } catch (error) {
     return errorResponse(error);
   }
@@ -89,9 +87,7 @@ export async function PATCH(
   const viewerIsAdmin = isAdmin(viewerType);
 
   if (!isSelf && !viewerIsAdmin) {
-    return errorResponse(
-      new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden"),
-    );
+    return errorResponse(new ForbiddenError());
   }
 
   let body: unknown;
@@ -155,10 +151,7 @@ export async function PATCH(
         "shifts" in body
       ) {
         return errorResponse(
-          new HttpError(
-            HTTP_STATUS_CODE.FORBIDDEN,
-            "Only admins can update driver shifts",
-          ),
+          new ForbiddenError("Only admins can update driver shifts"),
         );
       }
       parsed = driverShiftsPatchSchema.safeParse(body);
@@ -206,16 +199,11 @@ export async function DELETE(
       !isAdmin(authUser.activeType) ||
       (hasAdminType(user) && authUser.activeType !== UserType.SuperAdmin)
     ) {
-      return errorResponse(
-        new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden"),
-      );
+      return errorResponse(new ForbiddenError());
     }
     if (hasUserType(user, UserType.SuperAdmin)) {
       return errorResponse(
-        new HttpError(
-          HTTP_STATUS_CODE.FORBIDDEN,
-          "Super admins cannot be archived",
-        ),
+        new ForbiddenError("Super admins cannot be archived"),
       );
     }
     await archiveUser(id, authUser.userId);

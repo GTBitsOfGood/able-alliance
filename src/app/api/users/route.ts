@@ -17,7 +17,7 @@ import {
 import { HTTP_STATUS_CODE } from "@/utils/consts";
 import { findInvalidAccommodations } from "@/services/accommodations";
 
-import { ArgumentError, HttpError } from "@/utils/errors";
+import { ArgumentError, ForbiddenError } from "@/utils/errors";
 
 export async function GET(request: NextRequest) {
   const { response } = await authorizeRequest((user) =>
@@ -92,9 +92,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (user.activeType !== UserType.SuperAdmin && hasAdminType(parsed.data)) {
-      return errorResponse(
-        new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden"),
-      );
+      return errorResponse(new ForbiddenError());
     }
 
     const data = parsed.data;

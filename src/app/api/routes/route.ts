@@ -13,7 +13,7 @@ import { recurrenceRequestSchema } from "@/schemas/rideSeries";
 import { RouteStatus } from "@db/generated/client";
 import { HTTP_STATUS_CODE } from "@/utils/consts";
 
-import { ArgumentError, HttpError } from "@/utils/errors";
+import { ArgumentError, ForbiddenError } from "@/utils/errors";
 import { getRideTimingError } from "@/utils/rideTiming";
 import { UserType } from "@db/generated/enums";
 
@@ -38,9 +38,7 @@ export async function GET(req: NextRequest) {
       ) {
         return NextResponse.json(route, { status: HTTP_STATUS_CODE.OK });
       }
-      return errorResponse(
-        new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden"),
-      );
+      return errorResponse(new ForbiddenError());
     }
 
     const { activeType: userType, userId: loggedInUserId } = user;
@@ -129,9 +127,7 @@ export async function POST(request: NextRequest) {
         return errorResponse(batch.error);
       }
       if (user.activeType !== UserType.Student) {
-        return errorResponse(
-          new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden"),
-        );
+        return errorResponse(new ForbiddenError());
       }
 
       // Reject timing errors before creating any of the batch's rides.
@@ -174,9 +170,7 @@ export async function POST(request: NextRequest) {
       user.activeType === UserType.Student &&
       user.userId === parsed.data.student
     )) {
-      return errorResponse(
-        new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden"),
-      );
+      return errorResponse(new ForbiddenError());
     }
     // seriesId is assigned by the recurring-ride job, never by a client.
     if (body.seriesId != null) {

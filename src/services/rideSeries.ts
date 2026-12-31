@@ -39,10 +39,9 @@ import {
 import {
   ArgumentError,
   ConflictError,
-  HttpError,
   NotFoundError,
+  ForbiddenError,
 } from "@/utils/errors";
-import { HTTP_STATUS_CODE } from "@/utils/consts";
 import { recordAudit } from "@db/audit";
 
 import { nextOccurrence } from "@/utils/rideRecurrence";
@@ -496,7 +495,7 @@ export async function cancelRideSeriesFrom(
         status === RouteStatus.CancelledByStudent &&
         current.studentId !== actorId
       )
-        throw new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden");
+        throw new ForbiddenError();
 
       const route = await cancelRoute(current.id, status, actorId, { tx });
       const cancelled = [route];

@@ -1,4 +1,4 @@
-import { HttpError, ArgumentError } from "@/utils/errors";
+import { ArgumentError, ForbiddenError } from "@/utils/errors";
 import { NextResponse } from "next/server";
 import { getAvailableDriversForRoute } from "@/lib/autoSchedule";
 import { errorResponse, authorizeRequest } from "@/lib/apiRoute";
@@ -14,9 +14,7 @@ export async function GET(
   if (response) return response;
 
   if (!isAdmin(user.activeType)) {
-    return errorResponse(
-      new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden"),
-    );
+    return errorResponse(new ForbiddenError());
   }
 
   const { id } = await context.params;

@@ -1,4 +1,4 @@
-import { ArgumentError, HttpError } from "@/utils/errors";
+import { ArgumentError, ForbiddenError } from "@/utils/errors";
 import { NextRequest, NextResponse } from "next/server";
 import { errorResponse, authorizeRequest } from "@/lib/apiRoute";
 import { isAdmin } from "@/utils/userTypes";
@@ -30,9 +30,7 @@ export async function GET(
       ) &&
       !(user.activeType === UserType.Driver && route.driver?.id === user.userId)
     ) {
-      return errorResponse(
-        new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden"),
-      );
+      return errorResponse(new ForbiddenError());
     }
     const messages = await getMessagesForRoute(routeId);
     return NextResponse.json(messages, { status: HTTP_STATUS_CODE.OK });

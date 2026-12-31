@@ -7,7 +7,6 @@ import { getShiftForRoute } from "@/lib/autoSchedule/availability";
 import {
   DRIVER_DELAY_MINUTE_INCREMENT,
   DRIVER_MAX_DELAY_MINUTES,
-  HTTP_STATUS_CODE,
   RIDE_NOTIFICATIONS,
   STUDENT_DELAY_MINUTE_INCREMENT,
   STUDENT_EDIT_MIN_NOTICE_HOURS,
@@ -35,7 +34,7 @@ import {
   ArgumentError,
   ConflictError,
   NotFoundError,
-  HttpError,
+  ForbiddenError,
 } from "@/utils/errors";
 import { getMapboxTravelDuration } from "@/lib/mapbox";
 import { estDateKey, formatEstTime } from "@/utils/dateEst";
@@ -731,8 +730,7 @@ export async function transitionRoute(
         options?.driverId &&
         current.shift?.driverId !== options.driverId.toLowerCase()
       )
-        throw new HttpError(
-          HTTP_STATUS_CODE.FORBIDDEN,
+        throw new ForbiddenError(
           "Forbidden: you are not the assigned driver for this route",
         );
       throw new ConflictError("Route is in an incompatible state");
@@ -796,7 +794,7 @@ async function lockEditableRide(
     !isAdmin(actor.activeType) &&
     (actor.activeType !== UserType.Student || before.studentId !== actor.userId)
   )
-    throw new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden");
+    throw new ForbiddenError();
   if (!EDITABLE_RIDE_STATUSES.has(before.status))
     throw new ConflictError("This ride can no longer be edited or reviewed.");
   return before;
@@ -1152,8 +1150,7 @@ export async function declineRideChangeKeepingOriginal(
         changeId,
       );
       if (!admin)
-        throw new HttpError(
-          HTTP_STATUS_CODE.FORBIDDEN,
+        throw new ForbiddenError(
           "Only administrators can keep the original ride when declining.",
         );
       const status = before.shiftId
