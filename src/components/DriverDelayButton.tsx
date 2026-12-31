@@ -1,10 +1,11 @@
 "use client";
 
+import { apiRequestJson } from "@/lib/apiClient";
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
 import { useRef, useState } from "react";
 import DelayRideModal from "./DelayRideModal";
-import type { DriverRouteResponse } from "@/types/api";
-import { RouteStatus } from "@db/generated/enums";
+import { type DriverRouteResponse } from "@/types/api";
+import { RouteStatus, UserType } from "@db/generated/enums";
 
 type Props = {
   route: DriverRouteResponse;
@@ -36,13 +37,14 @@ export default function DriverDelayButton({
     setBusy(true);
     setError(undefined);
     try {
-      const response = await fetch("/api/routes/delay", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ routeId: route.id, delayMinutes: minutes }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error ?? "Failed to update delay");
+      const data = await apiRequestJson<DriverRouteResponse>(
+        "/api/routes/delay",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ routeId: route.id, delayMinutes: minutes }),
+        },
+      );
       onUpdated?.(data);
       setOpen(false);
     } catch (error) {
@@ -71,7 +73,7 @@ export default function DriverDelayButton({
       <DelayRideModal
         open={open}
         onOpenChange={setOpen}
-        role="Driver"
+        role={UserType.Driver}
         currentDelayMinutes={getTotalDelayMinutes(route)}
         onConfirm={submit}
         confirming={busy}

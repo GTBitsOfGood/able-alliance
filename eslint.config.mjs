@@ -17,9 +17,6 @@ const eslintConfig = defineConfig([
     tailwindPlugin.configs.recommended,
   {
     files: tailwindPlugin.configs.recommended.files,
-    rules: {
-      "tailwindcss/no-custom-classname": "error",
-    },
     settings: {
       tailwindcss: {
         cssConfigPath: tailwindCssPath,

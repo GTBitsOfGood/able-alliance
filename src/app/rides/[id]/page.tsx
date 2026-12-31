@@ -1,13 +1,12 @@
 "use client";
 
-import { ICON_SIZES } from "@/utils/iconSizes";
-
+import "mapbox-gl/dist/mapbox-gl.css";
+import { apiRequest, apiRequestJson } from "@/lib/apiClient";
+import { HttpError } from "@/utils/errors";
+import { ICON_SIZES } from "@/styles/iconSizes";
 import { ArrowLeftIcon, ChatsCircleIcon } from "@phosphor-icons/react";
-
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
-
-import { RouteStatus } from "@db/generated/enums";
-
+import { RouteStatus, UserType } from "@db/generated/enums";
 import {
   canStudentEditRide,
   studentEditDisabledReason,
@@ -15,13 +14,12 @@ import {
   routeDisplayLabel,
   isRouteDelayed,
   isRideChatOpen,
-} from "@/utils/route-status";
+} from "@/utils/routeStatus";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useWindowSize } from "react-use";
 import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { io, type Socket } from "socket.io-client";
 import mapboxgl from "mapbox-gl";
 import {
   createRidePin,
@@ -29,28 +27,20 @@ import {
   getRouteLinePaint,
   type LineStringGeometry,
 } from "@/utils/mapbox";
-import "mapbox-gl/dist/mapbox-gl.css";
 import Button from "@/components/ui/Button";
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
-import CancelScopeOptions, {
-  type CancelScope,
-} from "@/components/CancelScopeOptions";
-import StopTime from "./StopTime";
+import CancelScopeOptions from "@/components/CancelScopeOptions";
+import { CancelScope } from "@/types/rideSeries";
 import RideChat from "@/components/RideChat";
-import { mergeChatMessages } from "@/utils/chat";
-import DriverRideActions from "../DriverRideActions";
-import { getStudentStatusChipClass } from "@/app/rides/RideCard";
-
+import { useRideChat } from "@/hooks/useRideChat";
+import DriverRideActions from "@/components/rides/DriverRideActions";
+import { getStudentStatusChipClass } from "@/styles/rideStatus";
 import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 import { useLatestRequest } from "@/hooks/useLatestRequest";
-import type {
-  RouteDetailResponse as RouteData,
-  ChatMessageResponse,
-} from "@/types/api";
+import { type RouteDetailResponse as RouteData } from "@/types/api";
 import DriverDelayButton from "@/components/DriverDelayButton";
 import DelayRideModal from "@/components/DelayRideModal";
 import { withDelay } from "@/utils/dateEst";
-import { toast } from "react-toast";
 
 const CANCELLABLE_STATUSES = new Set<RouteStatus>([
   RouteStatus.Requested,
@@ -76,7 +66,9 @@ function getStudentId(student: RouteData["student"]): string {
   return student.id;
 }
 
-function getDriverName(driver: RouteData["driver"]): string | null {
+function getDriverName(
+  driver: NonNullable<RouteData["shift"]>["driver"] | null | undefined,
+): string | null {
   if (!driver) return null;
   return (
     `${driver.preferredName || driver.firstName} ${driver.lastName}`.trim() ||
@@ -84,7 +76,9 @@ function getDriverName(driver: RouteData["driver"]): string | null {
   );
 }
 
-function getDriverId(driver: RouteData["driver"]): string | null {
+function getDriverId(
+  driver: NonNullable<RouteData["shift"]>["driver"] | null | undefined,
+): string | null {
   return driver?.id ?? null;
 }
 
@@ -106,12 +100,11 @@ export default function RideDetailPage({
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [cancellingRide, setCancellingRide] = useState(false);
-  const [cancelScope, setCancelScope] = useState<CancelScope>("single");
+  const [cancelScope, setCancelScope] = useState<CancelScope>(
+    CancelScope.Single,
+  );
 
-  // Chat state
-  const [socket, setSocket] = useState<Socket | null>(null);
-  const socketRef = useRef<Socket | null>(null);
-  const socketIdentityRef = useRef<string | null>(null);
+  // Map state
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   // map.loaded() is false whenever the camera is moving or tiles are loading,
@@ -131,15 +124,21 @@ export default function RideDetailPage({
     latitude: number;
     longitude: number;
   } | null>(null);
-  const [messages, setMessages] = useState<ChatMessageResponse[]>([]);
-  const [chatRevision, setChatRevision] = useState(0);
-  const [chatInput, setChatInput] = useState("");
-  const wsUrl = process.env.NEXT_PUBLIC_WS_URL;
-  const [chatError, setChatError] = useState<string | null>(null);
-  const [chatHistoryError, setChatHistoryError] = useState<string | null>(null);
   const [showChatModal, setShowChatModal] = useState(false);
   const openedChatDeepLink = useRef<string | null>(null);
-  const [sendingMessage, setSendingMessage] = useState(false);
+  const chat = useRideChat({
+    routeId,
+    routeStatus: route?.status,
+    enabled:
+      session?.user?.activeType === UserType.Driver ||
+      session?.user?.activeType === UserType.Student,
+    onLocation: setOtherPartyLocation,
+  });
+  const { socketRef, refreshHistory } = chat;
+  const openChat = useCallback(() => {
+    refreshHistory();
+    setShowChatModal(true);
+  }, [refreshHistory]);
 
   // Open live and archived chat links once the ride is loaded.
   useEffect(() => {
@@ -150,13 +149,13 @@ export default function RideDetailPage({
     if (
       route &&
       openedChatDeepLink.current !== route.id &&
-      (session?.user?.activeType === "Driver" ||
+      (session?.user?.activeType === UserType.Driver ||
         !studentDriverChatDisabledReason(route))
     ) {
       openedChatDeepLink.current = route.id;
-      setShowChatModal(true);
+      openChat();
     }
-  }, [searchParams, route, session?.user?.activeType]);
+  }, [searchParams, route, session?.user?.activeType, openChat]);
 
   // Driver actions
   const [markingMissing, setMarkingMissing] = useState(false);
@@ -199,30 +198,19 @@ export default function RideDetailPage({
       let unavailable = false;
 
       try {
-        const res = await fetch(`/api/routes/${routeId}`);
-
-        if (!res.ok) {
-          if (res.status === 404) {
-            unavailable = true;
-            throw new Error("Route not found");
-          } else if (res.status === 403) {
-            unavailable = true;
-            throw new Error("You do not have access to this route");
-          }
-          throw new Error("Failed to fetch route");
-        }
-
-        const routeData: RouteData = await res.json();
+        const routeData = await apiRequestJson<RouteData>(
+          `/api/routes/${routeId}`,
+        );
         if (!isLatest()) return;
 
         unavailable = true;
-        if (session.user.activeType === "Student") {
+        if (session.user.activeType === UserType.Student) {
           const studentId = getStudentId(routeData.student);
           if (studentId !== session.user.userId) {
             throw new Error("You are not the student for this route");
           }
-        } else if (session.user.activeType === "Driver") {
-          const driverId = getDriverId(routeData.driver);
+        } else if (session.user.activeType === UserType.Driver) {
+          const driverId = getDriverId(routeData.shift?.driver);
           if (driverId !== session.user.userId) {
             router.push("/rides");
             return;
@@ -236,6 +224,12 @@ export default function RideDetailPage({
         setRefreshError(null);
       } catch (e) {
         if (!isLatest()) return;
+        if (
+          e instanceof HttpError &&
+          (e.statusCode === 404 || e.statusCode === 403)
+        ) {
+          unavailable = true;
+        }
         if (options?.silent && !unavailable) {
           setRefreshError(
             "Couldn't refresh this ride. Showing the last loaded details.",
@@ -261,40 +255,9 @@ export default function RideDetailPage({
   useRouteUpdates(
     () => {
       void fetchRoute({ silent: true });
-      setChatRevision((current) => current + 1);
     },
     { routeId },
   );
-
-  // Fetch the persisted timeline on status changes, including the final event
-  // after the ride's chat socket disconnects. Opening archived chats works too.
-  useEffect(() => {
-    if (!routeId || !route?.status || sessionStatus !== "authenticated") return;
-    let cancelled = false;
-    void fetch(`/api/routes/${routeId}/messages`)
-      .then(async (response) => {
-        if (!response.ok) throw new Error("Unable to load ride chat history.");
-        const history: ChatMessageResponse[] = await response.json();
-        if (!cancelled) {
-          setMessages((current) =>
-            mergeChatMessages(
-              current.filter((message) => message.routeId === routeId),
-              history,
-            ),
-          );
-          setChatHistoryError(null);
-        }
-      })
-      .catch(() => {
-        if (!cancelled)
-          setChatHistoryError(
-            "Unable to load ride chat history. Reopen the chat to retry.",
-          );
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [routeId, route?.status, sessionStatus, showChatModal, chatRevision]);
 
   // Initialize and update Mapbox map
   useEffect(() => {
@@ -474,129 +437,6 @@ export default function RideDetailPage({
     };
   }, []);
 
-  // ── WebSocket lifecycle ─────────────────────────────────────────────────────
-  //
-  // Keep the connection across modal/status updates. Reconnect when the
-  // authenticated user or active role changes; disconnect on unmount.
-  //
-  // Keep participant chat available for the full lifetime of an open ride,
-  // regardless of its scheduled date. The server enforces terminal statuses.
-  //
-  useEffect(() => {
-    const isDriver = session?.user?.activeType === "Driver";
-    const isStudent = session?.user?.activeType === "Student";
-    const identity = `${routeId}:${session?.user?.userId}:${session?.user?.activeType}:${session?.user?.accessToken}`;
-    if (socketIdentityRef.current !== identity) {
-      socketRef.current?.disconnect();
-      socketRef.current = null;
-      socketIdentityRef.current = identity;
-      setSocket(null);
-      setChatInput("");
-    }
-
-    const shouldConnect =
-      !!route &&
-      isRideChatOpen(route.status) &&
-      !!routeId &&
-      !!session?.user?.accessToken &&
-      (isDriver || isStudent);
-
-    if (!shouldConnect) {
-      if (route && !isRideChatOpen(route.status) && socketRef.current) {
-        socketRef.current.disconnect();
-        socketRef.current = null;
-        setSocket(null);
-      }
-      return;
-    }
-    if (socketRef.current) return;
-
-    if (!wsUrl) return;
-
-    const newSocket = io(wsUrl, {
-      auth: { routeId, token: session.user.accessToken },
-      reconnection: true,
-      reconnectionDelay: 1000,
-      reconnectionDelayMax: 30000,
-      reconnectionAttempts: 20,
-    });
-
-    socketRef.current = newSocket;
-
-    newSocket.on("connect", () => {
-      if (socketRef.current !== newSocket) return;
-      setSocket(newSocket);
-      setChatError(null);
-    });
-
-    newSocket.on("disconnect", (reason) => {
-      // "io server disconnect" = server explicitly closed the connection.
-      // All other reasons (transport error, ping timeout, etc.) are handled
-      // by Socket.IO's built-in reconnection — don't touch the ref here.
-      if (reason === "io server disconnect") {
-        socketRef.current = null;
-        setSocket(null);
-      }
-    });
-
-    // Don't call disconnect() here — doing so cancels Socket.IO's own
-    // reconnection logic.  Just surface the error and let it retry.
-    newSocket.on("connect_error", () => {
-      setChatError("Connection issue — retrying…");
-    });
-
-    // Reconnection events come from the Socket.IO Manager (.io), not the socket.
-    newSocket.io.on("reconnect", () => setChatError(null));
-
-    newSocket.io.on("reconnect_failed", () => {
-      setChatError("Could not connect to chat. Please refresh the page.");
-      socketRef.current = null;
-      setSocket(null);
-    });
-
-    newSocket.on("chatHistory", (history: ChatMessageResponse[]) => {
-      if (socketRef.current !== newSocket) return;
-      setChatRevision((current) => current + 1);
-      setMessages((current) =>
-        mergeChatMessages(
-          current.filter((message) => message.routeId === routeId),
-          history,
-        ),
-      );
-    });
-
-    newSocket.on("routeClosed", () => {
-      setChatError("This ride has ended. The chat is now read-only.");
-      socketRef.current?.disconnect();
-      socketRef.current = null;
-      setSocket(null);
-    });
-
-    newSocket.on("receiveChatMessage", (message: ChatMessageResponse) => {
-      if (socketRef.current !== newSocket) return;
-      setMessages((prev) => mergeChatMessages(prev, [message]));
-    });
-
-    newSocket.on(
-      "broadcastLocation",
-      (loc: { latitude: number; longitude: number }) => {
-        setOtherPartyLocation(loc);
-      },
-    );
-
-    newSocket.on("chatError", (msg: string) => toast.error(msg));
-  }, [route, routeId, session, wsUrl]);
-
-  // Disconnect only on unmount — not on dep changes
-  useEffect(() => {
-    return () => {
-      if (socketRef.current) {
-        socketRef.current.disconnect();
-        socketRef.current = null;
-      }
-    };
-  }, []);
-
   // Keep routeStatusRef in sync so watchPosition callback can read it without a stale closure
   useEffect(() => {
     routeStatusRef.current = route?.status;
@@ -606,9 +446,12 @@ export default function RideDetailPage({
   useEffect(() => {
     if (!otherPartyLocation || !mapRef.current) return;
 
-    const label = session?.user?.activeType === "Driver" ? "Student" : "Driver";
+    const label =
+      session?.user?.activeType === UserType.Driver
+        ? UserType.Student
+        : UserType.Driver;
     const color =
-      session?.user?.activeType === "Driver" ? "#ea580c" : "#16a34a";
+      session?.user?.activeType === UserType.Driver ? "#ea580c" : "#16a34a";
 
     if (!otherPartyMarkerRef.current) {
       otherPartyMarkerRef.current = new mapboxgl.Marker({
@@ -663,7 +506,7 @@ export default function RideDetailPage({
         watchIdRef.current = null;
       }
     };
-  }, []);
+  }, [socketRef]);
 
   // Place/update "You" dot on the map as self location changes
   useEffect(() => {
@@ -689,33 +532,15 @@ export default function RideDetailPage({
     }
   }, [selfLocation]);
 
-  const handleSendMessage = useCallback(() => {
-    if (!chatInput.trim() || !socket || sendingMessage) return;
-    const identity = `${routeId}:${session?.user?.userId}:${session?.user?.activeType}:${session?.user?.accessToken}`;
-    if (socketIdentityRef.current !== identity || !socket.connected) return;
-
-    setSendingMessage(true);
-    // Server broadcasts receiveChatMessage back to all room members including
-    // the sender, so we don't optimistically add here — the echo is the add.
-    socket.emit("sendChatMessage", chatInput.trim());
-    setChatInput("");
-    setChatError(null);
-    setSendingMessage(false);
-  }, [chatInput, socket, sendingMessage, routeId, session]);
-
   const handleCancelRide = useCallback(async () => {
     if (!routeId) return;
     setCancellingRide(true);
     try {
-      const res = await fetch("/api/routes/cancel", {
+      await apiRequest("/api/routes/cancel", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ routeId, scope: cancelScope }),
       });
-      if (!res.ok) {
-        const body = await res.json();
-        throw new Error(body.error ?? res.statusText);
-      }
       socketRef.current?.emit("closeRouteRoom");
       setShowCancelModal(false);
       router.push("/rides");
@@ -724,7 +549,7 @@ export default function RideDetailPage({
     } finally {
       setCancellingRide(false);
     }
-  }, [routeId, router, cancelScope]);
+  }, [routeId, router, cancelScope, socketRef]);
 
   const handleDriverAction = useCallback(
     async (endpoint: string, errorMsg: string, terminal = false) => {
@@ -732,16 +557,11 @@ export default function RideDetailPage({
       setDriverActionBusy(true);
       setDriverActionError(null);
       try {
-        const res = await fetch(endpoint, {
+        const updated = await apiRequestJson<RouteData>(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ routeId }),
         });
-        if (!res.ok) {
-          const body = await res.json();
-          throw new Error(body.error ?? res.statusText);
-        }
-        const updated: RouteData = await res.json();
         beginRequest();
         setRoute(updated);
         if (terminal) socketRef.current?.emit("closeRouteRoom");
@@ -753,7 +573,7 @@ export default function RideDetailPage({
         setDriverActionBusy(false);
       }
     },
-    [routeId, beginRequest],
+    [routeId, beginRequest, socketRef],
   );
 
   const handleStartRide = useCallback(
@@ -787,16 +607,11 @@ export default function RideDetailPage({
     setMarkingMissing(true);
     setMissingError(null);
     try {
-      const res = await fetch("/api/routes/missing", {
+      const updated = await apiRequestJson<RouteData>("/api/routes/missing", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ routeId }),
       });
-      if (!res.ok) {
-        const body = await res.json();
-        throw new Error(body.error ?? res.statusText);
-      }
-      const updated: RouteData = await res.json();
       beginRequest();
       setRoute(updated);
       socketRef.current?.emit("closeRouteRoom");
@@ -809,7 +624,7 @@ export default function RideDetailPage({
     } finally {
       setMarkingMissing(false);
     }
-  }, [routeId, beginRequest]);
+  }, [routeId, beginRequest, socketRef]);
 
   const handleMarkDelay = useCallback(
     async (minutes: number) => {
@@ -818,16 +633,11 @@ export default function RideDetailPage({
       setDelayActionBusy(true);
       setDelayActionError(null);
       try {
-        const res = await fetch("/api/routes/delay", {
+        const updated = await apiRequestJson<RouteData>("/api/routes/delay", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ routeId, delayMinutes: minutes }),
         });
-        if (!res.ok) {
-          const body = await res.json();
-          throw new Error(body.error ?? res.statusText);
-        }
-        const updated: RouteData = await res.json();
         beginRequest();
         setRoute(updated);
         return true;
@@ -886,7 +696,7 @@ export default function RideDetailPage({
 
   const pickupLocationName = route.pickup.name;
   const dropoffLocationName = route.dropoff.name;
-  const driverName = getDriverName(route.driver);
+  const driverName = getDriverName(route.shift?.driver);
   const hasDriver = !!driverName;
   const studentChatDisabledReason = studentDriverChatDisabledReason(route);
 
@@ -941,29 +751,32 @@ export default function RideDetailPage({
   );
 
   const chatModal = showChatModal &&
-    (session?.user?.activeType === "Driver" || !studentChatDisabledReason) && (
+    (session?.user?.activeType === UserType.Driver ||
+      !studentChatDisabledReason) && (
       <RideChat
         presentation="dialog"
         title={
-          session?.user?.activeType === "Driver"
+          session?.user?.activeType === UserType.Driver
             ? `Chat with Student: ${route.student.preferredName || route.student.firstName} ${route.student.lastName}`
             : driverName
               ? `Chat with Driver: ${driverName}`
               : "Ride chat"
         }
-        messages={messages}
+        messages={chat.messages}
+        failedMessages={chat.failedMessages}
         subtitle={`${pickupLocationName} → ${dropoffLocationName} · ${formatTime(scheduledPickup)}`}
         currentUserId={session?.user?.userId ?? ""}
-        currentUserType={session?.user?.activeType ?? "Student"}
+        currentUserType={session?.user?.activeType ?? UserType.Student}
         studentId={route.student.id}
-        driverId={route.driver?.id ?? null}
-        input={chatInput}
-        onInputChange={setChatInput}
-        onSend={handleSendMessage}
+        driverId={route.shift?.driver?.id ?? null}
+        input={chat.input}
+        onInputChange={chat.setInput}
+        onSend={chat.sendMessage}
         onClose={() => setShowChatModal(false)}
-        connected={!!socket?.connected && !sendingMessage}
-        readOnly={!isRideChatOpen(route.status)}
-        error={chatHistoryError ?? chatError}
+        connected={chat.connected}
+        readOnly={chat.readOnly}
+        loading={chat.loading}
+        error={chat.error}
       />
     );
 
@@ -993,7 +806,7 @@ export default function RideDetailPage({
     />
   );
 
-  if (session?.user?.activeType === "Driver") {
+  if (session?.user?.activeType === UserType.Driver) {
     const studentObj = route.student;
     const studentName = studentObj
       ? `${studentObj.preferredName || studentObj.firstName} ${studentObj.lastName}`.trim()
@@ -1174,7 +987,7 @@ export default function RideDetailPage({
                 <button
                   type="button"
                   className="box-border flex h-20 w-full cursor-pointer items-center justify-center gap-[0.8rem] rounded-[0.4rem] border-none bg-brand-text p-[1.2rem] font-paragraph text-[1.8rem] font-semibold text-white [transition:background_0.15s] focus:outline-none enabled:hover:bg-brand-accent disabled:cursor-not-allowed disabled:opacity-45 tablet-down:text-[1.6rem] tablet-down:leading-8"
-                  onClick={() => setShowChatModal(true)}
+                  onClick={openChat}
                 >
                   <ChatsCircleIcon
                     size={ICON_SIZES.control}
@@ -1241,7 +1054,7 @@ export default function RideDetailPage({
         onOpenChange={(open) => {
           if (!open) {
             setShowCancelModal(false);
-            setCancelScope("single");
+            setCancelScope(CancelScope.Single);
           }
         }}
         onConfirm={() => void handleCancelRide()}
@@ -1252,7 +1065,9 @@ export default function RideDetailPage({
             ? "This is a recurring ride. Which rides do you want to cancel?"
             : "Are you sure you want to cancel this ride?"
         }
-        confirmLabel={cancelScope === "series" ? "Cancel rides" : "Cancel ride"}
+        confirmLabel={
+          cancelScope === CancelScope.Series ? "Cancel rides" : "Cancel ride"
+        }
         confirmingLabel="Cancelling…"
         cancelLabel="Nevermind"
         confirming={cancellingRide}
@@ -1406,7 +1221,7 @@ export default function RideDetailPage({
                     Vehicle ID
                   </span>
                   <span className="text-right font-paragraph text-[1.8rem] font-medium text-grey-text-strong tablet-down:text-[1.6rem] tablet-down:leading-8 tablet-down:font-normal">
-                    {hasDriver ? route.vehicle?.name || "--" : "--"}
+                    {hasDriver ? route.shift?.vehicle?.name || "--" : "--"}
                   </span>
                 </div>
                 <div className="grid grid-cols-[1fr_auto] items-center gap-4">
@@ -1414,7 +1229,9 @@ export default function RideDetailPage({
                     License Plate
                   </span>
                   <span className="text-right font-paragraph text-[1.8rem] font-medium text-grey-text-strong tablet-down:text-[1.6rem] tablet-down:leading-8 tablet-down:font-normal">
-                    {hasDriver ? route.vehicle?.licensePlate || "--" : "--"}
+                    {hasDriver
+                      ? route.shift?.vehicle?.licensePlate || "--"
+                      : "--"}
                   </span>
                 </div>
                 <div className="grid grid-cols-[1fr_auto] items-center gap-4">
@@ -1422,7 +1239,9 @@ export default function RideDetailPage({
                     Description
                   </span>
                   <span className="text-right font-paragraph text-[1.8rem] font-medium text-grey-text-strong tablet-down:text-[1.6rem] tablet-down:leading-8 tablet-down:font-normal">
-                    {hasDriver ? route.vehicle?.description || "--" : "--"}
+                    {hasDriver
+                      ? route.shift?.vehicle?.description || "--"
+                      : "--"}
                   </span>
                 </div>
                 <div className="grid grid-cols-[1fr_auto] items-center gap-4">
@@ -1441,7 +1260,7 @@ export default function RideDetailPage({
               className="box-border flex h-20 w-full cursor-pointer items-center justify-center gap-[0.8rem] rounded-[0.4rem] border-none bg-brand-text p-[1.2rem] font-paragraph text-[1.8rem] font-semibold text-white [transition:background_0.15s] focus:outline-none enabled:hover:bg-brand-accent disabled:cursor-not-allowed disabled:opacity-45 tablet-down:text-[1.6rem] tablet-down:leading-8"
               disabled={!!studentChatDisabledReason}
               title={studentChatDisabledReason}
-              onClick={() => setShowChatModal(true)}
+              onClick={openChat}
             >
               <ChatsCircleIcon size={ICON_SIZES.control} aria-hidden="true" />
               <span>View chat</span>
@@ -1509,5 +1328,30 @@ export default function RideDetailPage({
 
       {chatModal}
     </div>
+  );
+}
+
+type StopTimeProps = {
+  /** Time to show now (already includes any delay). */
+  time: string;
+  /** Original time, shown struck through when the ride is delayed. */
+  originalTime?: string;
+};
+
+function StopTime({ time, originalTime }: StopTimeProps) {
+  return (
+    <>
+      <span
+        className={`font-heading text-desktop-heading-2 whitespace-nowrap text-grey-text-strong tablet-down:text-[2.4rem] tablet-down:leading-[3.2rem] ${originalTime ? "text-status-red-text" : ""}`}
+      >
+        {time}
+      </span>
+      {originalTime && (
+        <span className="font-paragraph text-desktop-paragraph-2 text-grey-text-weak line-through">
+          <span className="sr-only">Originally </span>
+          {originalTime}
+        </span>
+      )}
+    </>
   );
 }

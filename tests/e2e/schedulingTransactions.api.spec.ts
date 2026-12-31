@@ -9,7 +9,7 @@ import { PrismaClient, RouteStatus } from "@db/generated/client";
 import {
   applyAssignments,
   type ScheduleAssignment,
-} from "@/server/applyAssignments";
+} from "@/lib/applyAssignments";
 import { test, expect } from "./fixtures";
 import { E2E } from "./env";
 import { PERSONAS } from "./seed";
@@ -23,6 +23,7 @@ import {
   routeUpdateAuditCount,
   studentApi,
 } from "./schedulingTestHelpers";
+import { ScheduleRideKind } from "@/types/autoSchedule";
 
 const TZ = "America/New_York";
 
@@ -68,13 +69,11 @@ test("scheduling transactions: failed batch leaves no partial changes", async ({
         assignments: [
           {
             rideId: validRoute,
-            driverId: driver.id,
-            vehicleId: vehicle.id,
+            shiftId: driver.shiftId,
           },
           {
             rideId: cancelledRoute,
-            driverId: driver.id,
-            vehicleId: vehicle.id,
+            shiftId: driver.shiftId,
           },
         ],
       },
@@ -88,8 +87,7 @@ test("scheduling transactions: failed batch leaves no partial changes", async ({
     expect(body.results).toBeUndefined();
     expect(await routeState(admin, validRoute)).toMatchObject({
       status: "Requested",
-      driver: null,
-      vehicle: null,
+      shift: null,
     });
     expect((await routeState(admin, cancelledRoute)).status).toBe(
       "CancelledByStudent",
@@ -126,38 +124,24 @@ test("scheduling transactions: later write failure rolls back earlier assignment
     const secondRoute = await createRide(clients[1], futureSlot(35, "14:00"));
     const assignments = [firstRoute, secondRoute].map((rideId) => ({
       rideId,
-      driverId: driver.id,
-      vehicleId: vehicle.id,
+      shiftId: driver.shiftId,
     }));
     const auditBefore = await routeUpdateAuditCount(admin, [
       firstRoute,
       secondRoute,
     ]);
     const attempted: string[] = [];
-    const failSecond: ScheduleAssignment = async (
-      routeId,
-      driverId,
-      vehicleId,
-      tx,
-    ) => {
+    const failSecond: ScheduleAssignment = async (routeId, shiftId, tx) => {
       attempted.push(routeId);
       if (routeId === secondRoute)
         throw new Error("Injected later assignment failure");
       const before = await tx.route.findUniqueOrThrow({
         where: { id: routeId },
       });
-      const shift = await tx.shift.findFirstOrThrow({
-        where: {
-          driverId,
-          vehicleId,
-          startsAt: { lte: before.scheduledPickupTime },
-          endsAt: { gt: before.scheduledPickupTime },
-        },
-      });
       const updated = await tx.route.update({
         where: { id: routeId },
         data: {
-          shiftId: shift.id,
+          shiftId,
           status: RouteStatus.Scheduled,
         },
       });
@@ -188,10 +172,10 @@ test("scheduling transactions: later write failure rolls back earlier assignment
                   name: `${driver.firstName} ${driver.lastName}`,
                   rides: assignments.map((assignment, index) => ({
                     id: assignment.rideId,
-                    kind: "proposed" as const,
+                    kind: ScheduleRideKind.Proposed as const,
                     studentName: `${students[index].firstName} ${students[index].lastName}`,
                     start: index === 0 ? 10 * 60 : 14 * 60,
-                    vehicleLabel: vehicle.name,
+                    shift: { vehicle: { name: vehicle.name } },
                   })),
                 },
               ],
@@ -206,8 +190,7 @@ test("scheduling transactions: later write failure rolls back earlier assignment
     for (const routeId of [firstRoute, secondRoute]) {
       expect(await routeState(admin, routeId)).toMatchObject({
         status: "Requested",
-        driver: null,
-        vehicle: null,
+        shift: null,
       });
     }
     expect(await routeUpdateAuditCount(admin, [firstRoute, secondRoute])).toBe(

@@ -1,3 +1,5 @@
+import { apiRequestJson } from "@/lib/apiClient";
+
 export type LineStringGeometry = {
   type: "LineString";
   coordinates: [number, number][];
@@ -15,17 +17,11 @@ export async function getDirectionsGeometry(
     geometries: "geojson",
     access_token: token,
   });
-  const response = await fetch(
+  const data = await apiRequestJson<{
+    routes?: Array<{ geometry?: LineStringGeometry }>;
+  }>(
     `https://api.mapbox.com/directions/v5/mapbox/${profile}/${coordinates}?${query}`,
   );
-
-  if (!response.ok) {
-    throw new Error(`Directions API responded with ${response.status}`);
-  }
-
-  const data = (await response.json()) as {
-    routes?: Array<{ geometry?: LineStringGeometry }>;
-  };
   return data.routes?.[0]?.geometry ?? null;
 }
 

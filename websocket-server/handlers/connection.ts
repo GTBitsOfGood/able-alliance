@@ -1,6 +1,6 @@
 import type { AppServer, AppSocket } from "../types.js";
 import { debugLog } from "../utils/logger.js";
-import { getChatHistory } from "../actions.js";
+import { getChatHistory } from "../services.js";
 import { registerChatHandler } from "./chat.js";
 import { registerLocationHandler } from "./location.js";
 import { registerCloseRouteRoomHandler } from "./closeRouteRoom.js";

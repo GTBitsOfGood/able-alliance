@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { encode } from "next-auth/jwt";
-import { getProvisionedUserFromCAS } from "@/server/actions/UserAction";
+import { getProvisionedUserFromCAS } from "@/services/users";
 import { authConfig } from "@/auth";
 import {
   casServiceUrl,
@@ -9,7 +9,8 @@ import {
   loginErrorRedirect,
   readCASConfig,
   parseCASResponse,
-} from "@/server/cas";
+} from "@/lib/cas";
+import { Status } from "@db/generated/enums";
 
 /**
  * GET /api/auth/cas/callback?ticket=ST-xxx
@@ -90,7 +91,7 @@ export async function GET(request: NextRequest) {
       return loginErrorRedirect(request, "user_not_found", appUrl);
     }
 
-    if (user.status === "archived") {
+    if (user.status === Status.archived) {
       console.error(
         `[CAS Callback] CAS user "${username}" is archived and cannot log in`,
       );

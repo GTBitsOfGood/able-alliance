@@ -1,33 +1,25 @@
+import { ArgumentError } from "@/utils/errors";
 import { NextRequest, NextResponse } from "next/server";
-import { getUserFromRequest, isAdmin } from "@/utils/authUser";
+import { isAdmin } from "@/utils/userTypes";
+import { authorizeRequest, readJsonBody, errorResponse } from "@/lib/apiRoute";
 import { isValidId } from "@/utils/ids";
-import { HTTP_STATUS_CODE } from "@/utils/consts";
+import { HTTP_STATUS_CODE } from "@/constants/http";
 import { vehicleSchema } from "@/schemas/vehicle";
 import {
   archiveVehicle,
   getVehicleById,
   updateVehicle,
-} from "@/server/actions/VehicleAction";
-import { ArgumentError, errorResponse } from "@/utils/errors";
+} from "@/services/vehicles";
 
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  try {
-    await getUserFromRequest();
-  } catch {
-    return NextResponse.json(
-      { error: "Unauthorized" },
-      { status: HTTP_STATUS_CODE.UNAUTHORIZED },
-    );
-  }
+  const { response } = await authorizeRequest();
+  if (response) return response;
   const { id } = await params;
   if (!isValidId(id)) {
-    return NextResponse.json(
-      { error: "Invalid vehicle ID" },
-      { status: HTTP_STATUS_CODE.BAD_REQUEST },
-    );
+    return errorResponse(new ArgumentError("Invalid vehicle ID"));
   }
   try {
     const vehicle = await getVehicleById(id);
@@ -41,27 +33,13 @@ export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  let user;
-  try {
-    user = await getUserFromRequest();
-  } catch {
-    return NextResponse.json(
-      { error: "Unauthorized" },
-      { status: HTTP_STATUS_CODE.UNAUTHORIZED },
-    );
-  }
-  if (!isAdmin(user.activeType)) {
-    return NextResponse.json(
-      { error: "Forbidden" },
-      { status: HTTP_STATUS_CODE.FORBIDDEN },
-    );
-  }
+  const { user, response } = await authorizeRequest((user) =>
+    isAdmin(user.activeType),
+  );
+  if (response) return response;
   const { id } = await params;
   if (!isValidId(id)) {
-    return NextResponse.json(
-      { error: "Invalid vehicle ID" },
-      { status: HTTP_STATUS_CODE.BAD_REQUEST },
-    );
+    return errorResponse(new ArgumentError("Invalid vehicle ID"));
   }
   try {
     await archiveVehicle(id, user.userId);
@@ -78,38 +56,19 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  let user;
-  try {
-    user = await getUserFromRequest();
-  } catch {
-    return NextResponse.json(
-      { error: "Unauthorized" },
-      { status: HTTP_STATUS_CODE.UNAUTHORIZED },
-    );
-  }
-  if (!isAdmin(user.activeType)) {
-    return NextResponse.json(
-      { error: "Forbidden" },
-      { status: HTTP_STATUS_CODE.FORBIDDEN },
-    );
-  }
+  const { user, response } = await authorizeRequest((user) =>
+    isAdmin(user.activeType),
+  );
+  if (response) return response;
   const { id } = await params;
   if (!isValidId(id)) {
-    return NextResponse.json(
-      { error: "Invalid vehicle ID" },
-      { status: HTTP_STATUS_CODE.BAD_REQUEST },
-    );
+    return errorResponse(new ArgumentError("Invalid vehicle ID"));
   }
   try {
-    const body = await req.json().catch(() => {
-      throw new ArgumentError("Invalid JSON body");
-    });
+    const body = await readJsonBody(req);
     const parsed = vehicleSchema.partial().safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json(
-        { error: parsed.error.flatten() },
-        { status: HTTP_STATUS_CODE.BAD_REQUEST },
-      );
+      return errorResponse(parsed.error);
     }
     const updated = await updateVehicle(id, parsed.data, user.userId);
     return NextResponse.json(updated, { status: HTTP_STATUS_CODE.OK });

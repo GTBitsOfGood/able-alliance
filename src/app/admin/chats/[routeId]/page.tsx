@@ -1,16 +1,17 @@
 "use client";
 
+import { apiRequestJson } from "@/lib/apiClient";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
 import AdminChatView from "@/components/admin/AdminChatView";
-import { routeStatusLabels } from "@/utils/route-status";
+import { routeStatusLabels } from "@/utils/routeStatus";
 import type { RouteStatus } from "@db/generated/enums";
 import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 
 type RouteDetails = {
   student: { id: string; firstName: string; lastName: string };
-  driver?: { id: string } | null;
+  shift: { driver: { id: string } } | null;
   status: RouteStatus;
 };
 
@@ -30,14 +31,9 @@ export default function AdminChatPage() {
 
     const loadRoute = async () => {
       try {
-        const response = await fetch(
+        const data = await apiRequestJson<RouteDetails>(
           `/api/routes?id=${encodeURIComponent(params.routeId)}`,
         );
-        if (!response.ok) {
-          throw new Error("Unable to load this ride.");
-        }
-
-        const data = (await response.json()) as RouteDetails;
         if (!cancelled) {
           setRoute(data);
           setError(null);
@@ -86,7 +82,7 @@ export default function AdminChatPage() {
         rideLabel={`${route.student.firstName} ${route.student.lastName} · ${routeStatusLabels[route.status]}`}
         routeStatus={route.status}
         studentId={route.student.id}
-        driverId={route.driver?.id ?? null}
+        driverId={route.shift?.driver?.id ?? null}
         onClose={() => router.back()}
       />
     </main>

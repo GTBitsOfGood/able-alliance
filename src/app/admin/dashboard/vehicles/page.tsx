@@ -1,5 +1,6 @@
 import DashboardBreakdown from "@/components/admin/dashboard/DashboardBreakdown";
+import { DashboardSection } from "@/types/reportingEnums";
 
 export default function DashboardVehiclesPage() {
-  return <DashboardBreakdown section="vehicles" />;
+  return <DashboardBreakdown section={DashboardSection.Vehicles} />;
 }

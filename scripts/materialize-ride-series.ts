@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { db } from "@db";
-import { materializeDueSeries } from "@/server/actions/RideSeriesAction";
+import { materializeDueSeries } from "@/services/rideSeries";
 
 async function main() {
   try {

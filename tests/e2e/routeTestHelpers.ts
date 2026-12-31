@@ -3,7 +3,7 @@ import { addDays, differenceInCalendarWeeks, format } from "date-fns";
 import { fromZonedTime, toZonedTime } from "date-fns-tz";
 import { expect } from "./fixtures";
 import { PERSONAS, VEHICLE } from "./seed";
-import { TRIP_WINDOW_MAX_MINUTES } from "@/utils/consts";
+import { TRIP_WINDOW_MAX_MINUTES } from "@/constants/ridePolicy";
 
 const TZ = "America/New_York";
 const MINUTE = 60 * 1000;
@@ -85,7 +85,7 @@ export async function selectLocation(
  */
 export async function modalDropdown(
   dialog: Locator,
-  label: "Choose a driver",
+  label: "Choose a shift",
 ): Promise<Locator> {
   const trigger = dialog
     .locator("label", { hasText: label })
@@ -110,17 +110,20 @@ export async function scheduleRideInAdmin(page: Page, routeId: string) {
   await expect(
     dialog.getByRole("heading", { name: "Schedule ride", exact: true }),
   ).toBeVisible();
-  await (await modalDropdown(dialog, "Choose a driver")).click();
+  await (await modalDropdown(dialog, "Choose a shift")).click();
   await page
     .getByRole("menuitem", {
-      name: `${PERSONAS.driver.lastName}, ${PERSONAS.driver.firstName}`,
+      name: `${PERSONAS.driver.lastName}, ${PERSONAS.driver.firstName} · ${VEHICLE.name} (${VEHICLE.licensePlate})`,
       exact: true,
     })
     .click();
   await expect(
-    dialog.getByText(`Vehicle: ${VEHICLE.name} (${VEHICLE.licensePlate})`, {
-      exact: true,
-    }),
+    dialog.getByText(
+      `${PERSONAS.driver.lastName}, ${PERSONAS.driver.firstName} · ${VEHICLE.name} (${VEHICLE.licensePlate})`,
+      {
+        exact: true,
+      },
+    ),
   ).toBeVisible();
 
   const scheduled = page.waitForResponse(
@@ -214,8 +217,7 @@ export async function scheduleRide(
   const res = await admin.post("/api/routes/schedule", {
     data: {
       routeId,
-      driverId: PERSONAS.driver.id,
-      vehicleId: VEHICLE.id,
+      shiftId: await assignmentShiftId(admin, routeId),
     },
   });
   expect(res.status(), await res.text()).toBe(200);
@@ -232,4 +234,18 @@ export async function expectRouteStatus(
   const body = await res.text();
   expect(res.status(), `${label}: ${body}`).toBe(200);
   expect((JSON.parse(body) as { status: string }).status).toBe(expected);
+}
+
+export async function assignmentShiftId(
+  admin: APIRequestContext,
+  routeId: string,
+): Promise<string> {
+  const response = await admin.get(`/api/routes/${routeId}/available-shifts`);
+  expect(response.status(), await response.text()).toBe(200);
+  const { shifts } = (await response.json()) as {
+    shifts: { id: string; driver: { id: string } }[];
+  };
+  const shift = shifts.find((shift) => shift.driver.id === PERSONAS.driver.id);
+  expect(shift).toBeTruthy();
+  return shift!.id;
 }

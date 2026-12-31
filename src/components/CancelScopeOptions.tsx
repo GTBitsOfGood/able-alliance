@@ -1,10 +1,8 @@
 "use client";
 
-import React from "react";
 import RadioGroup from "@/components/ui/RadioGroup";
 import RadioItem from "@/components/ui/RadioItem";
-
-export type CancelScope = "single" | "series";
+import { CancelScope } from "@/types/rideSeries";
 
 type CancelScopeOptionsProps = {
   value: CancelScope;
@@ -26,9 +24,13 @@ export default function CancelScopeOptions({
       disabled={disabled}
       className="gap-[1.2rem]"
     >
-      <RadioItem value="single" label="Only this ride" disabled={disabled} />
       <RadioItem
-        value="series"
+        value={CancelScope.Single}
+        label="Only this ride"
+        disabled={disabled}
+      />
+      <RadioItem
+        value={CancelScope.Series}
         label="This ride and all future rides in the series (stops the recurring schedule)"
         disabled={disabled}
       />

@@ -1,7 +1,7 @@
 "use client";
 
 import Button from "@/components/ui/Button";
-import type { RecurrenceFrequency } from "@/schemas/rideSeries";
+import { RecurrenceFrequency } from "@/schemas/rideSeries";
 
 const DAYS = [
   { label: "M", name: "Monday", weekday: 1 },
@@ -51,12 +51,12 @@ export default function RecurrenceFields({
             onFrequencyChange(event.target.value as RecurrenceFrequency)
           }
         >
-          <option value="weekly">Weekly</option>
-          <option value="biweekly">Every two weeks</option>
-          <option value="monthly">Monthly</option>
+          <option value={RecurrenceFrequency.weekly}>Weekly</option>
+          <option value={RecurrenceFrequency.biweekly}>Every two weeks</option>
+          <option value={RecurrenceFrequency.monthly}>Monthly</option>
         </select>
       </label>
-      {frequency === "monthly" && minDate && (
+      {frequency === RecurrenceFrequency.monthly && minDate && (
         <p className="order-1 col-span-full m-0 text-[1.4rem] leading-8 text-grey-text-weak">
           Repeats on the{" "}
           {

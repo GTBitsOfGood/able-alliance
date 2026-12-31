@@ -2,7 +2,6 @@
 
 import { RouteStatus } from "@db/generated/enums";
 import { useRef } from "react";
-
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
 import ScheduleDateNavigation from "@/components/admin/schedule/ScheduleDateNavigation";
 import ScheduleSummary from "@/components/admin/schedule/ScheduleSummary";
@@ -11,7 +10,8 @@ import ScheduleTimeline from "@/components/admin/schedule/ScheduleTimeline";
 import ScheduleAssignmentsTable from "@/components/admin/schedule/ScheduleAssignmentsTable";
 import ScheduleApplyBar from "@/components/admin/schedule/ScheduleApplyBar";
 import { formatMinutes } from "@/utils/rideTiming";
-import { useAdminSchedule } from "@/hooks/useAdminSchedule";
+import { useAdminSchedule } from "@/hooks/admin/useAdminSchedule";
+import { RideReviewAction } from "@/types/api";
 
 export default function SchedulePage() {
   const schedule = useAdminSchedule();
@@ -94,15 +94,13 @@ export default function SchedulePage() {
             busy={schedule.busy}
             stale={schedule.stale}
             validating={schedule.validating}
-            onReassign={(rideId, driverId) =>
-              schedule.updateAssignment(rideId, "driverId", driverId)
-            }
+            shifts={schedule.shifts}
+            onReassign={schedule.updateAssignment}
             onRideClick={focusRide}
           />
           <ScheduleAssignmentsTable
             rideRows={schedule.rideRows}
-            drivers={schedule.plan.drivers}
-            vehicles={schedule.vehicles}
+            shifts={schedule.shifts}
             generated={schedule.generated}
             busy={schedule.busy}
             stale={schedule.stale}
@@ -138,35 +136,35 @@ export default function SchedulePage() {
               );
           }}
           variant={
-            schedule.reviewAction.action === "decline"
+            schedule.reviewAction.action === RideReviewAction.Decline
               ? "destructive"
               : "primary"
           }
           title={
-            schedule.reviewAction.action === "accept"
+            schedule.reviewAction.action === RideReviewAction.Accept
               ? "Accept requested changes?"
-              : schedule.reviewAction.action === "decline_keep"
+              : schedule.reviewAction.action === RideReviewAction.DeclineKeep
                 ? "Deny requested changes?"
                 : "Deny changes and cancel ride?"
           }
           description={
-            schedule.reviewAction.action === "accept"
+            schedule.reviewAction.action === RideReviewAction.Accept
               ? `Accepting will update ${schedule.reviewAction.ride.studentName}’s ride to the requested details.`
-              : schedule.reviewAction.action === "decline_keep"
+              : schedule.reviewAction.action === RideReviewAction.DeclineKeep
                 ? `Denying will keep ${schedule.reviewAction.ride.studentName}’s original ${formatMinutes(schedule.reviewAction.ride.start)} ride from ${schedule.reviewAction.ride.pickupName} to ${schedule.reviewAction.ride.dropoffName}.`
                 : `Denying these changes will cancel ${schedule.reviewAction.ride.studentName}’s ${formatMinutes(schedule.reviewAction.ride.start)} ride from ${schedule.reviewAction.ride.pickupName} to ${schedule.reviewAction.ride.dropoffName}.`
           }
           confirmLabel={
-            schedule.reviewAction.action === "accept"
+            schedule.reviewAction.action === RideReviewAction.Accept
               ? "Accept changes"
-              : schedule.reviewAction.action === "decline_keep"
+              : schedule.reviewAction.action === RideReviewAction.DeclineKeep
                 ? "Deny & keep original"
                 : "Deny & cancel ride"
           }
           confirmingLabel={
-            schedule.reviewAction.action === "accept"
+            schedule.reviewAction.action === RideReviewAction.Accept
               ? "Accepting…"
-              : schedule.reviewAction.action === "decline_keep"
+              : schedule.reviewAction.action === RideReviewAction.DeclineKeep
                 ? "Declining…"
                 : "Cancelling…"
           }

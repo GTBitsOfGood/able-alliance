@@ -1,7 +1,6 @@
 "use client";
 
-import { ICON_SIZES } from "@/utils/iconSizes";
-
+import { ICON_SIZES } from "@/styles/iconSizes";
 import {
   CaretDownIcon,
   CaretUpIcon,
@@ -9,15 +8,10 @@ import {
   DotsThreeVerticalIcon,
   MagnifyingGlassIcon,
 } from "@phosphor-icons/react";
-
 import { ContextMenu, DropdownMenu } from "radix-ui";
 import { useState, type ReactNode } from "react";
-
 import TextInput from "@/components/ui/TextInput";
 import Checkbox from "@/components/ui/Checkbox";
-import { useResponsive } from "@/hooks/useResponsive";
-import { getSizeFromBreakpoint } from "@/utils/breakpoints";
-
 import {
   Table,
   TableHeader,
@@ -26,9 +20,15 @@ import {
   TableHead,
   TableCell,
 } from "./Table";
-import { extractTableText, useTableData } from "@/hooks/useTableData";
-import { useTableColumns } from "@/hooks/useTableColumns";
-import type { TableColumn, TableDataRow, TableSize } from "@/types/table";
+import { tableCellText, useTableData } from "@/hooks/table/useTableData";
+import { useTableColumns } from "@/hooks/table/useTableColumns";
+import {
+  SortDirection,
+  TableDataType,
+  type TableColumn,
+  type TableDataRow,
+  type TableSize,
+} from "@/types/table";
 
 export type { TableColumn, TableDataRow, TableSize } from "@/types/table";
 
@@ -44,8 +44,8 @@ export interface EnhancedTableProps {
   className?: string;
   appearance?: "default" | "compact";
   selectable?: boolean;
-  selectedRows?: Set<number>;
-  onSelectedRowsChange?: (selected: Set<number>) => void;
+  selectedRows?: Set<string>;
+  onSelectedRowsChange?: (selected: Set<string>) => void;
   onRowClick?: (sourceIndex: number, rowElement: HTMLTableRowElement) => void;
 }
 
@@ -53,7 +53,9 @@ const compactTable = `text-[#1c2024] [&_th]:relative
   [&_th:not(:last-child)]:after:absolute [&_th:not(:last-child)]:after:inset-y-[30%]
   [&_th:not(:last-child)]:after:right-0 [&_th:not(:last-child)]:after:w-px [&_th:not(:last-child)]:after:bg-grey-fill-weak
   [&_tr>:not([data-select])]:min-w-40 data-[size=medium]:[&_tr>:not([data-select])]:min-w-48
-  data-[size=large]:[&_tr>:not([data-select])]:min-w-[15.53125rem]`;
+  data-[size=large]:[&_tr>:not([data-select])]:min-w-[15.53125rem]
+  tablet:data-[size=responsive]:[&_tr>:not([data-select])]:min-w-48
+  desktop:data-[size=responsive]:[&_tr>:not([data-select])]:min-w-[15.53125rem]`;
 
 const headerDivider = `[&:not(:first-child)::before]:pointer-events-none [&:not(:first-child)::before]:absolute
   [&:not(:first-child)::before]:top-1/2 [&:not(:first-child)::before]:left-0
@@ -78,9 +80,6 @@ function EnhancedTable({
   onRowClick,
 }: EnhancedTableProps) {
   const compact = appearance === "compact";
-  const breakpoint = useResponsive();
-  const tableSize =
-    size === "responsive" ? getSizeFromBreakpoint(breakpoint) : size;
   const {
     query,
     setQuery,
@@ -102,20 +101,18 @@ function EnhancedTable({
     autofit,
     setColumnWidths,
   } = useTableColumns(columnHeaders, columnControls);
-  const [internalSelected, setInternalSelected] = useState<Set<number>>(
+  const [internalSelected, setInternalSelected] = useState<Set<string>>(
     new Set(),
   );
   const selectedSet = selectedRows ?? internalSelected;
-  const setSelected = (next: Set<number>) => {
+  const setSelected = (next: Set<string>) => {
     if (selectedRows === undefined) setInternalSelected(next);
     onSelectedRowsChange?.(next);
   };
   const allSelected =
     filteredRows.length > 0 &&
-    filteredRows.every((row) => selectedSet.has(row.sourceIndex));
-  const someSelected = filteredRows.some((row) =>
-    selectedSet.has(row.sourceIndex),
-  );
+    filteredRows.every((row) => selectedSet.has(row.key));
+  const someSelected = filteredRows.some((row) => selectedSet.has(row.key));
 
   return (
     <div className={`flex flex-col ${compact ? "gap-4" : "gap-[2.4rem]"}`}>
@@ -134,10 +131,10 @@ function EnhancedTable({
               setQuery(event.currentTarget.value);
               if (selectedSet.size) setSelected(new Set());
             }}
-            className={`${compact ? "[&_input]:rounded-[0.4rem]!" : "[&_input]:h-[3.6rem]! [&_input]:rounded-[0.6rem]!"} [&_input]:border! [&_input]:border-[#d1d5db]!
-                [&_input]:bg-solid-bg-base! [&_input]:pr-[2.6rem]! [&_input]:font-paragraph!
-                [&_input]:text-(length:--text-mobile-paragraph-2)! [&_input:focus]:border-[#6b7280]!
-                [&_input:focus]:outline-none! [&_input:hover:not(:disabled)]:border-[#9ca3af]!`}
+            inputClassName={`${compact ? "rounded-[0.4rem]!" : "h-[3.6rem]! rounded-[0.6rem]!"} border! border-[#d1d5db]!
+                bg-solid-bg-base! pr-[2.6rem]! font-paragraph!
+                text-(length:--text-mobile-paragraph-2)! focus:border-[#6b7280]!
+                focus:outline-none! enabled:hover:border-[#9ca3af]!`}
           />
           <MagnifyingGlassIcon
             size={ICON_SIZES.inline}
@@ -244,7 +241,7 @@ function EnhancedTable({
       >
         <Table
           ref={tableRef}
-          size={tableSize}
+          size={size}
           style={
             columnControls && columnWidths
               ? {
@@ -279,15 +276,14 @@ function EnhancedTable({
                             ? "indeterminate"
                             : false
                       }
-                      onCheckedChange={() =>
-                        setSelected(
-                          allSelected
-                            ? new Set()
-                            : new Set(
-                                filteredRows.map((row) => row.sourceIndex),
-                              ),
-                        )
-                      }
+                      onCheckedChange={() => {
+                        const next = new Set(selectedSet);
+                        for (const row of filteredRows) {
+                          if (allSelected) next.delete(row.key);
+                          else next.add(row.key);
+                        }
+                        setSelected(next);
+                      }}
                     />
                   </div>
                 </TableHead>
@@ -306,9 +302,9 @@ function EnhancedTable({
                         ${compact ? "text-(length:--text-mobile-paragraph-2)" : "text-(length:--text-desktop-paragraph-2) text-grey-text-strong"} font-bold
                         ${compact ? "" : headerDivider} ${header.styleProps?.className ?? ""}`}
                     aria-sort={
-                      direction === "asc"
+                      direction === SortDirection.Asc
                         ? "ascending"
-                        : direction === "desc"
+                        : direction === SortDirection.Desc
                           ? "descending"
                           : "none"
                     }
@@ -326,8 +322,8 @@ function EnhancedTable({
                           bg-transparent p-0 text-left ${compact ? "" : "whitespace-nowrap"} focus-visible:rounded-[0.4rem]
                           focus-visible:[outline:0.2rem_solid_var(--color-brand-stroke-strong)] focus-visible:outline-offset-2 ${columnControls ? "min-w-0 overflow-hidden" : ""}`}
                       data-column-content
-                      aria-label={`Sort by ${header.content}${direction ? `, ${direction === "asc" ? "ascending" : "descending"}` : ""}`}
-                      disabled={header.datatype === "other"}
+                      aria-label={`Sort by ${header.content}${direction ? `, ${direction === SortDirection.Asc ? "ascending" : "descending"}` : ""}`}
+                      disabled={header.datatype === TableDataType.Other}
                       onClick={() => toggleSort(i)}
                     >
                       <span
@@ -335,7 +331,7 @@ function EnhancedTable({
                       >
                         {header.content}
                       </span>
-                      {header.datatype !== "other" && (
+                      {header.datatype !== TableDataType.Other && (
                         <span
                           className={`inline-flex shrink-0 flex-col ${compact ? "absolute top-1/2 right-[1.2rem] -translate-y-1/2 [&_svg+svg]:-mt-2" : "[&_svg+svg]:mt-[-0.4rem]"}`}
                           aria-hidden="true"
@@ -343,7 +339,7 @@ function EnhancedTable({
                           <CaretUpIcon
                             size={ICON_SIZES.inline}
                             className={
-                              direction === "asc"
+                              direction === SortDirection.Asc
                                 ? "text-grey-text-strong"
                                 : "text-grey-off-state"
                             }
@@ -352,7 +348,7 @@ function EnhancedTable({
                           <CaretDownIcon
                             size={ICON_SIZES.inline}
                             className={
-                              direction === "desc"
+                              direction === SortDirection.Desc
                                 ? "text-grey-text-strong"
                                 : "text-grey-off-state"
                             }
@@ -466,14 +462,13 @@ function EnhancedTable({
                         className="flex h-full items-center justify-center"
                       >
                         <Checkbox
-                          name={`select-row-${row.sourceIndex}`}
-                          aria-label={`Select ${extractTableText(row.cells[0]?.content) || `row ${row.sourceIndex + 1}`}`}
-                          checked={selectedSet.has(row.sourceIndex)}
+                          name={`select-row-${row.key}`}
+                          aria-label={`Select ${row.label ?? row.key}`}
+                          checked={selectedSet.has(row.key)}
                           onCheckedChange={() => {
                             const next = new Set(selectedSet);
-                            if (next.has(row.sourceIndex))
-                              next.delete(row.sourceIndex);
-                            else next.add(row.sourceIndex);
+                            if (next.has(row.key)) next.delete(row.key);
+                            else next.add(row.key);
                             setSelected(next);
                           }}
                         />
@@ -500,8 +495,7 @@ function EnhancedTable({
                           title={
                             cell.wrap
                               ? undefined
-                              : extractTableText(cell.content) ||
-                                String(cell.value ?? "")
+                              : tableCellText(cell) || String(cell.value ?? "")
                           }
                         >
                           {cell.content}

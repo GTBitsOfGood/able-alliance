@@ -1,9 +1,7 @@
 "use client";
 
-import { ICON_SIZES } from "@/utils/iconSizes";
-
+import { ICON_SIZES } from "@/styles/iconSizes";
 import { CheckIcon, UserSwitchIcon } from "@phosphor-icons/react";
-
 import { useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { DropdownMenu } from "radix-ui";

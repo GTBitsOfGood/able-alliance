@@ -1,4 +1,4 @@
-import { ICON_SIZES } from "@/utils/iconSizes";
+import { ICON_SIZES } from "@/styles/iconSizes";
 import { InfoIcon } from "@phosphor-icons/react";
 export function RideTimingNote({
   className,

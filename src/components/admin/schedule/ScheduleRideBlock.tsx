@@ -1,14 +1,14 @@
 "use client";
 
-import type { PointerEvent } from "react";
+import { shiftVehicleLabel } from "@/utils/shiftLabels";
 
+import { type PointerEvent } from "react";
 import { RouteStatus } from "@db/generated/enums";
-import { routeStatusLabels } from "@/utils/route-status";
+import { routeStatusLabels } from "@/utils/routeStatus";
 import { studentInitials } from "@/utils/adminSchedule";
 import { formatMinutes } from "@/utils/rideTiming";
-import type { ScheduleRide } from "@/types/autoSchedule";
-
-import { rideTiles } from "./scheduleTiles";
+import { type ScheduleRide, ScheduleRideKind } from "@/types/autoSchedule";
+import { rideTiles } from "@/styles/scheduleTiles";
 import ScheduleRidePreview from "./ScheduleRidePreview";
 
 interface ScheduleRideBlockProps {
@@ -45,7 +45,7 @@ export default function ScheduleRideBlock({
     ? ride.changeRequest.status === RouteStatus.ActionRequiredByStudent
       ? "studentChange"
       : "change"
-    : ride.kind === "unassigned"
+    : ride.kind === ScheduleRideKind.Unassigned
       ? "requested"
       : ride.kind;
   const { style: tileStyle, label } = rideTiles[tone];
@@ -62,7 +62,9 @@ export default function ScheduleRideBlock({
         aria-describedby={draggable ? "schedule-drag-help" : undefined}
         data-schedule-ride
         className={`@container absolute z-2 flex h-[6.4rem] min-w-[0.4rem] cursor-pointer flex-col justify-center rounded-[0.7rem] px-[0.2rem] py-[0.4rem] text-left text-desktop-small font-medium shadow-[0_0_0_1px_var(--color-solid-bg-base),0_1px_2px_rgb(24_55_119/10%)] hover:shadow-[0_0_0_0.2rem_var(--color-brand-stroke-strong)] data-[state=open]:shadow-[0_0_0_0.2rem_var(--color-brand-stroke-strong)] ${draggable ? "cursor-grab touch-none select-none active:cursor-grabbing" : ""} ${tileStyle ?? ""} ${preview ? "border-2! bg-transparent!" : ""} ${
-          !preview && ride.needsReview && ride.kind !== "unassigned"
+          !preview &&
+          ride.needsReview &&
+          ride.kind !== ScheduleRideKind.Unassigned
             ? "[outline:0.2rem_solid_var(--color-status-red-text)] -outline-offset-2"
             : ""
         } ${dragging ? "opacity-50" : ""}`}
@@ -75,7 +77,7 @@ export default function ScheduleRideBlock({
           width: `${width}%`,
           top: `${lane * 7.2 + 0.4}rem`,
         }}
-        aria-label={`${ride.studentName}, ${formatMinutes(start)}, ${preview ? "Requested time" : ride.changeRequest ? routeStatusLabels[ride.changeRequest.status] : ride.kind === "existing" ? "scheduled" : ride.kind}. Preview ride`}
+        aria-label={`${ride.studentName}, ${formatMinutes(start)}, ${preview ? "Requested time" : ride.changeRequest ? routeStatusLabels[ride.changeRequest.status] : ride.kind === ScheduleRideKind.Existing ? "scheduled" : ride.kind}. Preview ride`}
       >
         <span
           className="hidden text-center text-[1.3rem] leading-[1.8rem] font-bold @max-[10rem]:block
@@ -95,7 +97,9 @@ export default function ScheduleRideBlock({
             ? "Requested time"
             : ride.changeRequest
               ? label
-              : ride.vehicleLabel || label}
+              : ride.shift
+                ? shiftVehicleLabel(ride.shift.vehicle)
+                : label}
         </small>
       </button>
     </ScheduleRidePreview>

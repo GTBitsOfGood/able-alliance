@@ -1,7 +1,7 @@
 "use client";
 
-import type { AuditEntry, AuditResponse } from "@/types/audit";
-
+import { apiRequestJson } from "@/lib/apiClient";
+import { type AuditEntry, type AuditResponse } from "@/types/audit";
 import { useEffect, useRef, useState } from "react";
 import EnhancedTable, {
   type TableColumn,
@@ -14,7 +14,8 @@ import {
   entryTime,
   fieldLabel,
   summaryValue,
-} from "@/components/admin/auditLog";
+} from "@/utils/auditLog";
+import { AuditAction } from "@db/generated/enums";
 
 const COLUMNS: TableColumn[] = [
   { content: "Time", width: "18%" },
@@ -39,11 +40,7 @@ export default function AuditLogPage() {
     const params = new URLSearchParams({ page: String(page), pageSize: "50" });
     entityTypes.forEach((type) => params.append("entityType", type));
     actions.forEach((action) => params.append("action", action));
-    fetch(`/api/audit-entries?${params}`)
-      .then((response) => {
-        if (!response.ok) throw new Error("Unable to load the audit log.");
-        return response.json() as Promise<AuditResponse>;
-      })
+    apiRequestJson<AuditResponse>(`/api/audit-entries?${params}`)
       .then((response) => {
         if (!cancelled) setData(response);
       })
@@ -65,6 +62,7 @@ export default function AuditLogPage() {
 
   const rows: TableDataRow[] = (data?.entries ?? []).map((entry) => ({
     key: entry.id,
+    label: `${entry.entityType} ${entry.entityId}`,
     styleProps: {
       tabIndex: 0,
       className:
@@ -98,6 +96,7 @@ export default function AuditLogPage() {
           </div>
         ),
         value: actorName(entry),
+        searchText: `${actorName(entry)} ${entry.actor?.username ?? ""}`,
       },
       { content: entry.action },
       {
@@ -111,9 +110,16 @@ export default function AuditLogPage() {
           </div>
         ),
         value: entry.entityType,
+        searchText: `${entry.entityType} ${entry.entityId}`,
       },
       {
         value: Object.keys(entry.changes).length,
+        searchText: Object.entries(entry.changes)
+          .map(
+            ([field, change]) =>
+              `${fieldLabel(field)} ${summaryValue(field, change.before, entry.entityType)} ${summaryValue(field, change.after, entry.entityType)}`,
+          )
+          .join(" "),
         wrap: true,
         content: (
           <div className="py-[0.8rem] [font-size:inherit] leading-[inherit] [&_:where(p,ul,li,span)]:[font-size:inherit] [&_:where(p,ul,li,span)]:leading-[inherit]">
@@ -194,7 +200,11 @@ export default function AuditLogPage() {
             />
             <RideFilter
               label="Action"
-              options={["Create", "Update", "Delete"].map((action) => ({
+              options={[
+                AuditAction.Create,
+                AuditAction.Update,
+                AuditAction.Delete,
+              ].map((action) => ({
                 value: action,
                 label: action,
               }))}

@@ -1,7 +1,6 @@
 "use client";
 
-import { ICON_SIZES } from "@/utils/iconSizes";
-
+import { ICON_SIZES } from "@/styles/iconSizes";
 import Link from "next/link";
 import { useRouter, useSelectedLayoutSegment } from "next/navigation";
 import { format } from "date-fns";
@@ -12,28 +11,25 @@ import {
   SteeringWheelIcon,
   UsersIcon,
 } from "@phosphor-icons/react";
-
 import DatePicker from "@/components/ui/DatePicker";
-import {
-  dashboardSections,
-  reportingPeriods,
-  useReportingRange,
-  type DashboardSection,
-  type ReportingPeriod,
-} from "@/hooks/useStatistics";
+import { dashboardSections, reportingPeriods } from "@/constants/reporting";
+import { useReportingRange } from "@/hooks/admin/useStatistics";
 import { estDateKey, parseCalendarDate } from "@/utils/dateEst";
+import { DashboardSection, ReportingPeriod } from "@/types/reportingEnums";
 
 const sectionIcons = {
-  overview: SquaresFourIcon,
-  students: UsersIcon,
-  drivers: SteeringWheelIcon,
-  vehicles: CarIcon,
-  locations: MapPinIcon,
+  [DashboardSection.Overview]: SquaresFourIcon,
+  [DashboardSection.Students]: UsersIcon,
+  [DashboardSection.Drivers]: SteeringWheelIcon,
+  [DashboardSection.Vehicles]: CarIcon,
+  [DashboardSection.Locations]: MapPinIcon,
 };
 
 function reportHref(section: string, period: ReportingPeriod, date?: string) {
   const path =
-    section === "overview" ? "/admin/dashboard" : `/admin/dashboard/${section}`;
+    section === DashboardSection.Overview
+      ? "/admin/dashboard"
+      : `/admin/dashboard/${section}`;
   const query = new URLSearchParams({ view: period });
   if (date) query.set("date", date);
   return `${path}?${query}`;
@@ -41,11 +37,15 @@ function reportHref(section: string, period: ReportingPeriod, date?: string) {
 
 export default function DashboardNavigation() {
   const router = useRouter();
-  const section = useSelectedLayoutSegment() ?? "overview";
+  const section = useSelectedLayoutSegment() ?? DashboardSection.Overview;
   const { period, anchor, first } = useReportingRange();
   const today = parseCalendarDate(estDateKey(new Date()));
   const mode =
-    period === "weekly" ? "week" : period === "monthly" ? "month" : "year";
+    period === ReportingPeriod.Weekly
+      ? "week"
+      : period === ReportingPeriod.Monthly
+        ? "month"
+        : "year";
 
   function selectDate(date: string) {
     router.push(reportHref(section, period, date), { scroll: false });

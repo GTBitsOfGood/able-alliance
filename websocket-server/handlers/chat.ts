@@ -1,5 +1,5 @@
 import type { AppServer, AppSocket } from "../types.js";
-import { appendMessage } from "../actions.js";
+import { appendMessage } from "../services.js";
 import { debugLog } from "../utils/logger.js";
 import { notifyDriverMessage } from "../utils/email.js";
 import { UserType } from "@db/generated/enums";
@@ -57,7 +57,11 @@ export function registerChatHandler(
         `sendChatMessage failed for user ${socket.data.user} in room ${room}:`,
         error,
       );
-      socket.emit("chatError", "Failed to send message");
+      socket.emit(
+        "chatError",
+        "Failed to send message",
+        typeof text === "string" ? text : undefined,
+      );
     }
   });
 }

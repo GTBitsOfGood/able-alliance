@@ -1,13 +1,11 @@
 "use client";
 
-import { ICON_SIZES } from "@/utils/iconSizes";
-
+import { ICON_SIZES } from "@/styles/iconSizes";
 import {
   CalendarDotsIcon,
   CaretLeftIcon,
   CaretRightIcon,
 } from "@phosphor-icons/react";
-
 import { useState } from "react";
 import { Popover } from "radix-ui";
 import {
@@ -20,7 +18,6 @@ import {
   differenceInCalendarWeeks,
   format,
 } from "date-fns";
-
 import DatePickerModal, {
   type DatePickerMode,
 } from "@/components/ui/DatePickerModal";
@@ -44,7 +41,10 @@ export default function DatePicker({
   onDateChange,
   allowPastWeeks = false,
   appearance = "week",
+  now,
 }: {
+  /** Use the schedule's clock so the heading and rides roll over together. */
+  now?: number;
   appearance?: "week" | "date";
   mode?: DatePickerMode;
   compact?: boolean;
@@ -61,9 +61,12 @@ export default function DatePicker({
   allowPastWeeks?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const currentWeek = parseCalendarDate(estDateKey(estWeekRange(0)[0]));
+  const referenceDate = now === undefined ? new Date() : new Date(now);
+  const currentWeek = parseCalendarDate(
+    estDateKey(estWeekRange(0, referenceDate)[0]),
+  );
   const selectedWeek = parseCalendarDate(
-    estDateKey(estWeekRange(weekOffset)[0]),
+    estDateKey(estWeekRange(weekOffset, referenceDate)[0]),
   );
   const monday = addDays(selectedWeek, 1);
   const friday = addDays(selectedWeek, 5);
@@ -90,7 +93,7 @@ export default function DatePicker({
               : addDays(date, 1 - date.getDay());
   const periodName =
     mode === "month" ? "month" : mode === "year" ? "year" : "week";
-  const today = parseCalendarDate(estDateKey(new Date()));
+  const today = parseCalendarDate(estDateKey(referenceDate));
   const current = periodStart(today);
   const displayLabel =
     mode === "month"
@@ -125,11 +128,15 @@ export default function DatePicker({
       ? [
           {
             label: "Today",
-            date: parseCalendarDate(estDateKey(estDayRange(0)[0])),
+            date: parseCalendarDate(
+              estDateKey(estDayRange(0, referenceDate)[0]),
+            ),
           },
           {
             label: "Tomorrow",
-            date: parseCalendarDate(estDateKey(estDayRange(1)[0])),
+            date: parseCalendarDate(
+              estDateKey(estDayRange(1, referenceDate)[0]),
+            ),
           },
         ]
       : shortcutDirection === "previous"

@@ -1,13 +1,11 @@
 "use client";
 
-import { ICON_SIZES } from "@/utils/iconSizes";
-
+import { ICON_SIZES } from "@/styles/iconSizes";
 import {
   PaperPlaneRightIcon,
   UserCircleIcon,
   XIcon,
 } from "@phosphor-icons/react";
-
 import { useEffect, useRef, type ReactNode } from "react";
 import ChatSystemMessage from "@/components/ChatSystemMessage";
 import type { ChatMessageResponse } from "@/types/api";
@@ -20,6 +18,7 @@ type RideChatProps = {
   presentation?: "dialog" | "inline" | "panel";
   headerAccessory?: ReactNode;
   messages: ChatMessageResponse[];
+  failedMessages: { id: number; text: string; retry: () => void }[];
   currentUserId: string;
   currentUserType: UserType;
   studentId: string;
@@ -41,6 +40,7 @@ export default function RideChat({
   presentation = "inline",
   headerAccessory,
   messages,
+  failedMessages,
   currentUserId,
   currentUserType,
   studentId,
@@ -58,7 +58,7 @@ export default function RideChat({
   useEffect(() => {
     const transcript = transcriptRef.current;
     if (transcript) transcript.scrollTop = transcript.scrollHeight;
-  }, [messages]);
+  }, [messages, failedMessages.length]);
 
   useEffect(() => {
     if (presentation !== "dialog") return;
@@ -122,7 +122,7 @@ export default function RideChat({
         aria-live="polite"
       >
         {loading && <p className={styles.noMessages}>Loading transcript...</p>}
-        {!loading && messages.length === 0 && (
+        {!loading && messages.length === 0 && failedMessages.length === 0 && (
           <p className={styles.noMessages}>No messages yet.</p>
         )}
         {messages.map((message, index) => {
@@ -198,6 +198,24 @@ export default function RideChat({
             </div>
           );
         })}
+        {failedMessages.map(({ id, text, retry }) => (
+          <div key={id} className="max-w-[85%] self-end text-right">
+            <p className="m-0 text-desktop-paragraph-1 wrap-anywhere whitespace-pre-wrap text-grey-text-strong">
+              {text}
+            </p>
+            <span className="text-desktop-small text-status-red-text">
+              Message not sent.{" "}
+            </span>
+            <button
+              type="button"
+              onClick={retry}
+              disabled={!connected || readOnly}
+              className="cursor-pointer text-desktop-small text-brand-text underline disabled:opacity-50"
+            >
+              Retry
+            </button>
+          </div>
+        ))}
       </div>
       {readOnly ? (
         <p className="m-0 px-8 py-[1.4rem] text-center text-(length:--text-mobile-paragraph-2) text-grey-text-weak">

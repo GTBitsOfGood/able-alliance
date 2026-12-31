@@ -1,8 +1,6 @@
+import { buttonStyles } from "@/styles/ui";
 import React, { ButtonHTMLAttributes, ReactNode, CSSProperties } from "react";
 import type { IconProps } from "@/types/ui";
-
-import { useResponsive } from "@/hooks/useResponsive";
-import { getSizeFromBreakpoint } from "@/utils/breakpoints";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** The type of the button. Values are "primary", "secondary", or "tertiary" */
@@ -41,13 +39,9 @@ export default function Button({
   className = "",
   ...props
 }: ButtonProps) {
-  const breakpoint = useResponsive();
-  const responsiveSize =
-    size === "responsive" ? getSizeFromBreakpoint(breakpoint) : size;
-
   return (
     <button
-      className={`inline-block h-fit cursor-pointer rounded-sm font-paragraph ${styles[variant] ?? ""} ${styles[responsiveSize] ?? ""} ${className ?? ""}`}
+      className={`inline-block h-fit cursor-pointer rounded-sm font-paragraph ${buttonStyles[variant] ?? ""} ${buttonStyles[size] ?? ""} ${className ?? ""}`}
       name={name}
       value={value}
       {...props}
@@ -60,17 +54,3 @@ export default function Button({
     </button>
   );
 }
-
-const styles = {
-  small: "p-[0.4rem] text-mobile-small desktop:text-desktop-small",
-  medium: "p-[0.8rem] text-mobile-paragraph-2 desktop:text-desktop-paragraph-2",
-  large:
-    "py-[0.8rem] px-[1.2rem] text-mobile-paragraph-1 desktop:text-desktop-paragraph-1",
-  primary:
-    "bg-brand-text text-white enabled:hover:bg-brand-hover enabled:active:bg-brand-text disabled:cursor-not-allowed disabled:bg-grey-fill-weak disabled:text-grey-off-state",
-  secondary: `border border-brand-stroke-strong bg-white text-brand-text enabled:hover:border-brand-hover
-      enabled:hover:text-brand-hover enabled:active:border-brand-stroke-strong enabled:active:text-brand-hover
-      disabled:cursor-not-allowed disabled:border-grey-stroke-weak disabled:text-grey-off-state`,
-  tertiary:
-    "bg-transparent text-brand-text enabled:hover:text-brand-hover enabled:active:text-brand-text disabled:cursor-not-allowed disabled:text-grey-off-state",
-};

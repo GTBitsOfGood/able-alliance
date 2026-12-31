@@ -1,9 +1,7 @@
 "use client";
 
-import { ICON_SIZES } from "@/utils/iconSizes";
-
+import { ICON_SIZES } from "@/styles/iconSizes";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
-
 import { useEffect, useRef, useState } from "react";
 import {
   addDays,

@@ -1,56 +1,38 @@
+import { ArgumentError, ForbiddenError } from "@/utils/errors";
 import { NextRequest, NextResponse } from "next/server";
-import { getUserFromRequest } from "@/utils/authUser";
+import {
+  errorResponse,
+  authorizeRequest,
+  readJsonObjectBody,
+} from "@/lib/apiRoute";
 import { isValidId } from "@/utils/ids";
-import { HTTP_STATUS_CODE } from "@/utils/consts";
-import { getRouteById, markRouteMissing } from "@/server/actions/RouteAction";
-import { routeResponseForRole } from "@/server/queries";
-import { ArgumentError, errorResponse } from "@/utils/errors";
+import { HTTP_STATUS_CODE } from "@/constants/http";
+import { getRouteById, markRouteMissing } from "@/services/routes";
+import { routeResponseForRole } from "@/lib/queries";
+import { UserType } from "@db/generated/enums";
 
 export async function POST(request: NextRequest) {
-  let user;
-  try {
-    user = await getUserFromRequest();
-  } catch {
-    return NextResponse.json(
-      { error: "Unauthorized" },
-      { status: HTTP_STATUS_CODE.UNAUTHORIZED },
-    );
-  }
+  const { user, response } = await authorizeRequest();
+  if (response) return response;
 
-  if (user.activeType !== "Driver") {
-    return NextResponse.json(
-      { error: "Forbidden" },
-      { status: HTTP_STATUS_CODE.FORBIDDEN },
-    );
+  if (user.activeType !== UserType.Driver) {
+    return errorResponse(new ForbiddenError());
   }
 
   try {
-    const body = await request.json().catch(() => {
-      throw new ArgumentError("Malformed request body");
-    });
-    if (typeof body !== "object" || body === null || Array.isArray(body))
-      return NextResponse.json(
-        { error: "Invalid request body" },
-        { status: HTTP_STATUS_CODE.BAD_REQUEST },
-      );
+    const body = await readJsonObjectBody(request, "Malformed request body");
     const { routeId } = body as { routeId?: string };
 
     if (!routeId || !isValidId(routeId)) {
-      return NextResponse.json(
-        { error: "Invalid route ID" },
-        { status: HTTP_STATUS_CODE.BAD_REQUEST },
-      );
+      return errorResponse(new ArgumentError("Invalid route ID"));
     }
 
     const route = await getRouteById(routeId, user.activeType);
 
     // Validate caller is the assigned driver
-    const driverId = route.driver?.id;
+    const driverId = route.shift?.driver?.id;
     if (!driverId || driverId !== user.userId) {
-      return NextResponse.json(
-        { error: "Forbidden" },
-        { status: HTTP_STATUS_CODE.FORBIDDEN },
-      );
+      return errorResponse(new ForbiddenError());
     }
 
     const updated = await markRouteMissing(routeId, user.userId);

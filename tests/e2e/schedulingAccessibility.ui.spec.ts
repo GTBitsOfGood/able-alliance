@@ -51,25 +51,22 @@ test("scheduling accessibility: inaccessible shift is excluded (UI)", async ({
     await admin.goto("/admin/rides");
 
     const { dialog, row } = await openScheduleModal(admin, routeId);
-    await (await modalDropdown(dialog, "Choose a driver")).click();
+    await (await modalDropdown(dialog, "Choose a shift")).click();
     await expect(
       admin.getByRole("menuitem", {
-        name: `${accessible.lastName}, ${accessible.firstName}`,
-        exact: true,
+        name: new RegExp(`^${accessible.lastName}, ${accessible.firstName} · `),
       }),
     ).toBeVisible();
     await expect(
       admin.getByRole("menuitem", {
-        name: `${driver.lastName}, ${driver.firstName}`,
-        exact: true,
+        name: new RegExp(`^${driver.lastName}, ${driver.firstName} · `),
       }),
     ).toHaveCount(0);
     await admin.keyboard.press("Escape");
     await expect(row).toHaveCount(1);
     expect(await routeState(adminApi, routeId)).toMatchObject({
       status: RouteStatus.Requested,
-      driver: null,
-      vehicle: null,
+      shift: null,
     });
     expect(diag.apiFailures).toHaveLength(0);
   } finally {

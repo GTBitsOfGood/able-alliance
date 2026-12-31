@@ -1,13 +1,14 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
 import {
   STUDENT_MAX_DELAY_MINUTES,
   STUDENT_DELAY_MINUTE_INCREMENT,
   DRIVER_MAX_DELAY_MINUTES,
   DRIVER_DELAY_MINUTE_INCREMENT,
-} from "@/utils/consts";
+} from "@/constants/ridePolicy";
+import { UserType } from "@db/generated/enums";
 
 type DelayRideModalProps = {
   open: boolean;
@@ -21,7 +22,7 @@ type DelayRideModalProps = {
   /** Combined student and driver delay already applied to the ride. */
   currentDelayMinutes: number;
   onCancelRide?: () => void;
-  role?: "Student" | "Driver";
+  role?: typeof UserType.Student | typeof UserType.Driver;
 };
 
 /**
@@ -35,14 +36,16 @@ export default function DelayRideModal({
   delayActionError,
   currentDelayMinutes,
   onCancelRide,
-  role = "Student",
+  role = UserType.Student,
 }: DelayRideModalProps) {
   const increment =
-    role === "Driver"
+    role === UserType.Driver
       ? DRIVER_DELAY_MINUTE_INCREMENT
       : STUDENT_DELAY_MINUTE_INCREMENT;
   const maxMinutes =
-    role === "Driver" ? DRIVER_MAX_DELAY_MINUTES : STUDENT_MAX_DELAY_MINUTES;
+    role === UserType.Driver
+      ? DRIVER_MAX_DELAY_MINUTES
+      : STUDENT_MAX_DELAY_MINUTES;
   const [delayInput, setDelayInput] = useState(String(increment));
   const [prevOpen, setPrevOpen] = useState(open);
 
@@ -94,7 +97,7 @@ export default function DelayRideModal({
             : currentDelayMinutes > 0
               ? `You can add up to ${remainingMinutes} more ${remainingMinutes === 1 ? "minute" : "minutes"} to the combined delay.`
               : `Delay your ride by up to ${maxMinutes} minutes.`}{" "}
-          {role === "Student" && (
+          {role === UserType.Student && (
             <>
               If you need longer,{" "}
               <button

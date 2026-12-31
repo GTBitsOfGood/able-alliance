@@ -1,8 +1,9 @@
 import { db } from "@db";
-import type { AppSocket, AuthNext } from "./types.js";
+import { type AppSocket, type AuthNext } from "./types.js";
 import jwt from "jsonwebtoken";
 import { debugLog } from "./utils/logger.js";
-import { getRouteForAuth } from "./actions.js";
+import { getRouteForAuth } from "./services.js";
+import { Status, UserType } from "@db/generated/enums";
 
 // Socket.IO middleware: verifies the client's JWT, loads the route, and
 // authorizes the ride participants and admins for the lifetime of the chat.
@@ -41,7 +42,7 @@ export async function authenticateSocket(socket: AppSocket, next: AuthNext) {
     const account = await db.user.findUnique({ where: { id: decoded.userId } });
     if (
       !account ||
-      account.status !== "active" ||
+      account.status !== Status.active ||
       !account.types.some((role) => role === decoded.activeType)
     ) {
       return next(new Error("Role is no longer assigned"));
@@ -55,11 +56,11 @@ export async function authenticateSocket(socket: AppSocket, next: AuthNext) {
     }
 
     const isStudent =
-      decoded.activeType === "Student" && route.student?.id === userId;
+      decoded.activeType === UserType.Student && route.student?.id === userId;
     const isDriver =
-      decoded.activeType === "Driver" && route.driver?.id === userId;
-    const isAdmin = decoded.activeType === "Admin";
-    const isSuperAdmin = decoded.activeType === "SuperAdmin";
+      decoded.activeType === UserType.Driver && route.driver?.id === userId;
+    const isAdmin = decoded.activeType === UserType.Admin;
+    const isSuperAdmin = decoded.activeType === UserType.SuperAdmin;
 
     if (!isStudent && !isDriver && !isSuperAdmin && !isAdmin) {
       return next(new Error("User not authorized for this route"));
@@ -119,7 +120,7 @@ export async function authenticateNotificationSocket(
     const account = await db.user.findUnique({ where: { id: decoded.userId } });
     if (
       !account ||
-      account.status !== "active" ||
+      account.status !== Status.active ||
       !account.types.some((role) => role === decoded.activeType)
     ) {
       return next(new Error("Role is no longer assigned"));

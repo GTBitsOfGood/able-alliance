@@ -1,25 +1,14 @@
+import { ArgumentError } from "@/utils/errors";
 import { NextRequest, NextResponse } from "next/server";
 import { getAuditEntries, isAuditAction, isAuditEntityType } from "@db/audit";
-import { getUserFromRequest, isAdmin } from "@/utils/authUser";
-import { HTTP_STATUS_CODE } from "@/utils/consts";
-import { errorResponse } from "@/utils/errors";
+import { errorResponse, authorizeRequest } from "@/lib/apiRoute";
+import { isAdmin } from "@/utils/userTypes";
 
 export async function GET(request: NextRequest) {
-  let user;
-  try {
-    user = await getUserFromRequest();
-  } catch {
-    return NextResponse.json(
-      { error: "Unauthorized" },
-      { status: HTTP_STATUS_CODE.UNAUTHORIZED },
-    );
-  }
-  if (!isAdmin(user.activeType)) {
-    return NextResponse.json(
-      { error: "Forbidden" },
-      { status: HTTP_STATUS_CODE.FORBIDDEN },
-    );
-  }
+  const { response } = await authorizeRequest((user) =>
+    isAdmin(user.activeType),
+  );
+  if (response) return response;
 
   const params = request.nextUrl.searchParams;
   const page = Math.max(1, Number.parseInt(params.get("page") ?? "1", 10) || 1);
@@ -35,19 +24,13 @@ export async function GET(request: NextRequest) {
 
   if (entityType.length) {
     if (!entityType.every(isAuditEntityType)) {
-      return NextResponse.json(
-        { error: "Invalid entity type" },
-        { status: HTTP_STATUS_CODE.BAD_REQUEST },
-      );
+      return errorResponse(new ArgumentError("Invalid entity type"));
     }
     query.entityType = entityType;
   }
   if (action.length) {
     if (!action.every(isAuditAction)) {
-      return NextResponse.json(
-        { error: "Invalid audit action" },
-        { status: HTTP_STATUS_CODE.BAD_REQUEST },
-      );
+      return errorResponse(new ArgumentError("Invalid audit action"));
     }
     query.action = action;
   }

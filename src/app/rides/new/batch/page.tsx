@@ -1,18 +1,15 @@
 "use client";
 
-import { ICON_SIZES } from "@/utils/iconSizes";
-
+import { apiRequest } from "@/lib/apiClient";
+import { ICON_SIZES } from "@/styles/iconSizes";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
-
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { fromZonedTime } from "date-fns-tz";
-import { estDateKey, estNowWallClock } from "@/utils/dateEst";
+import { estDateKey, estNowWallClock, toEstUtc } from "@/utils/dateEst";
 import { useRouter } from "next/navigation";
-import type { Location } from "@db/generated/browser";
-import { SERVICE_END_TIME } from "@/utils/consts";
+import { useLocations } from "@/hooks/useLocations";
+import { SERVICE_END_TIME } from "@/constants/ridePolicy";
 import { TimeInput } from "@/components/ui/TimeInput";
-
 import RecurrenceFields from "@/components/RecurrenceFields";
 import Switch from "@/components/ui/Switch";
 import Button from "@/components/ui/Button";
@@ -23,7 +20,7 @@ import {
   getTripWindowBounds,
   getRideTimingError,
 } from "@/utils/rideTiming";
-import type { RecurrenceFrequency } from "@/schemas/rideSeries";
+import { RecurrenceFrequency } from "@/schemas/rideSeries";
 
 type RideDraft = {
   date: string;
@@ -71,19 +68,10 @@ const newRide = (): RideDraft => ({
   pickup: "",
   dropoff: "",
   recurring: false,
-  frequency: "weekly",
+  frequency: RecurrenceFrequency.weekly,
   repeatsOn: [],
   ends: "",
 });
-
-function toEstUtc(date: string, time: string): Date {
-  const [year, month, day] = date.split("-").map(Number);
-  const [hours, minutes] = time.split(":").map(Number);
-  return fromZonedTime(
-    new Date(year, month - 1, day, hours, minutes, 0),
-    "America/New_York",
-  );
-}
 
 function weekdayOf(date: string) {
   const [year, month, day] = date.split("-").map(Number);
@@ -97,41 +85,39 @@ function isWeekday(date: string) {
 
 export default function BatchRidePage() {
   const router = useRouter();
-  const [locations, setLocations] = useState<Location[]>([]);
+  const { locations, loading, error: locationsError } = useLocations();
   const [rides, setRides] = useState<RideDraft[]>([newRide()]);
-  const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const errorRef = useRef<HTMLDivElement>(null);
   const locationOptions = locations
     .map(({ name }) => ({ value: name, label: name }))
     .toSorted((a, b) => a.label.localeCompare(b.label));
   const [error, setError] = useState<string | null>(null);
+  const displayedError = error ?? locationsError;
 
   useEffect(() => {
-    fetch("/api/locations")
-      .then(async (response) => {
-        if (!response.ok) throw new Error("Unable to load locations.");
-        return (await response.json()) as Location[];
-      })
-      .then((data) => {
-        setLocations(data);
-      })
-      .catch((reason: unknown) => {
-        setError(
-          reason instanceof Error
-            ? reason.message
-            : "Unable to load locations.",
-        );
-      })
-      .finally(() => setLoading(false));
-  }, []);
+    if (loading || locationsError) return;
+    const names = new Set(locations.map((location) => location.name));
+
+    // Preserve every draft field except stops that are no longer available.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setRides((current) =>
+      current.map((ride) => {
+        const pickup = names.has(ride.pickup) ? ride.pickup : "";
+        const dropoff = names.has(ride.dropoff) ? ride.dropoff : "";
+        return pickup === ride.pickup && dropoff === ride.dropoff
+          ? ride
+          : { ...ride, pickup, dropoff };
+      }),
+    );
+  }, [locations, loading, locationsError]);
 
   useEffect(() => {
-    if (error) {
+    if (displayedError) {
       errorRef.current?.focus();
       errorRef.current?.scrollIntoView({ block: "center" });
     }
-  }, [error]);
+  }, [displayedError]);
 
   function updateRide(index: number, patch: Partial<RideDraft>) {
     setRides((current) =>
@@ -220,7 +206,7 @@ export default function BatchRidePage() {
 
     setSubmitting(true);
     try {
-      const response = await fetch("/api/routes", {
+      await apiRequest("/api/routes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -252,10 +238,6 @@ export default function BatchRidePage() {
           }),
         }),
       });
-      if (!response.ok) {
-        const body = await response.json();
-        throw new Error(body.error || "Failed to request rides.");
-      }
       router.push("/rides");
     } catch (reason) {
       setError(
@@ -274,14 +256,14 @@ export default function BatchRidePage() {
 
   return (
     <div className="min-h-[calc(100vh-8rem)] bg-solid-bg-base">
-      {error && (
+      {displayedError && (
         <div
           ref={errorRef}
           tabIndex={-1}
           className="sticky top-0 z-300 max-h-[50dvh] scroll-my-[1.6rem] overflow-y-auto bg-[#fde8e8] px-8 py-[1.2rem] text-status-red-text [font:400_1.6rem/2.4rem_var(--font-paragraph)]"
           role="alert"
         >
-          {error}
+          {displayedError}
         </div>
       )}
       <main className={styles.main}>

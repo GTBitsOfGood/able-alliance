@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
-import { getUserFromRequest, isAdmin } from "@/utils/authUser";
+import { getUserFromRequest } from "@/lib/apiRoute";
+import { isAdmin } from "@/utils/userTypes";
 
 export default async function AdminLayout({
   children,

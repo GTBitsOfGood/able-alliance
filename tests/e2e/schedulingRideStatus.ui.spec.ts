@@ -88,8 +88,7 @@ test("scheduling ride status: stale assignment modals follow the ride status (UI
     const firstAssignment = await schedule(
       adminApi,
       scheduledRoute,
-      driver.id,
-      vehicle.id,
+      driver.shiftId,
     );
     expect(firstAssignment.status(), await firstAssignment.text()).toBe(200);
 
@@ -108,8 +107,7 @@ test("scheduling ride status: stale assignment modals follow the ride status (UI
     );
     expect(await routeState(adminApi, scheduledRoute)).toMatchObject({
       status: "Scheduled",
-      driver: { id: driver.id },
-      vehicle: { id: vehicle.id },
+      shift: { driver: { id: driver.id }, vehicle: { id: vehicle.id } },
     });
     expect(diag.apiFailures).toHaveLength(1);
     expect(diag.apiFailures[0].status).toBe(409);

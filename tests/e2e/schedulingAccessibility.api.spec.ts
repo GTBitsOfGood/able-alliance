@@ -29,14 +29,13 @@ test("scheduling accessibility: rejects an inaccessible vehicle", async ({
 
   try {
     const routeId = await createRide(client, pickup);
-    const response = await schedule(admin, routeId, driver.id, vehicle.id);
+    const response = await schedule(admin, routeId, driver.shiftId);
     const body = (await response.json()) as { details?: string[] };
     expect(response.status()).toBe(409);
     expect(body.details?.join(" ")).toMatch(/does not have a ramp/i);
     expect(await routeState(admin, routeId)).toMatchObject({
       status: "Requested",
-      driver: null,
-      vehicle: null,
+      shift: null,
     });
   } finally {
     await client.dispose();

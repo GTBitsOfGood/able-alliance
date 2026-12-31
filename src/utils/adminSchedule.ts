@@ -1,9 +1,9 @@
-import type {
-  AutoSchedulePlan,
-  ScheduleAssignment,
-  ScheduleRide,
+import {
+  ScheduleRideKind,
+  type AutoSchedulePlan,
+  type ScheduleAssignment,
+  type ScheduleRide,
 } from "@/types/autoSchedule";
-import type { VehicleEntry } from "@/types/admin";
 
 export function studentInitials(name: string) {
   const parts = name.trim().split(/\s+/);
@@ -17,7 +17,6 @@ export function studentInitials(name: string) {
 export function buildScheduleRides(
   plan: AutoSchedulePlan | null,
   draft: ScheduleAssignment[],
-  vehicles: VehicleEntry[],
   generated: boolean,
 ): ScheduleRide[] {
   const conflictNotes = new Map<string, string[]>();
@@ -41,32 +40,30 @@ export function buildScheduleRides(
     ...(plan?.drivers.flatMap((driver) =>
       driver.rides.map((ride) => {
         const assignment = draft.find((a) => a.rideId === ride.id);
-        const assignedDriver = plan.drivers.find(
-          (d) => d._id === assignment?.driverId,
-        );
-        const vehicle = vehicles.find((v) => v.id === assignment?.vehicleId);
+        const shift = assignment
+          ? (plan.shifts.find((shift) => shift.id === assignment.shiftId) ??
+            null)
+          : ride.shift;
 
         return {
           ...ride,
-          driverId: assignment?.driverId ?? driver._id,
-          driverName: assignedDriver?.name ?? driver.name,
-          vehicleId: assignment?.vehicleId ?? ride.vehicleId,
-          vehicleLabel: vehicle
-            ? `${vehicle.name} (${vehicle.licensePlate})`
-            : ride.vehicleLabel,
+          shift,
+          driverName: shift
+            ? `${shift.driver.firstName} ${shift.driver.lastName}`
+            : driver.name,
           reason: conflictNotes.get(ride.id)?.join(" · ") ?? "",
         };
       }),
     ) ?? []),
     ...(plan?.unassignedChanges.map((ride) => ({
       ...ride,
-      kind: "unassigned" as const,
+      kind: ScheduleRideKind.Unassigned as const,
       driverName: "—",
       reason: "",
     })) ?? []),
     ...(plan?.unassigned.map((ride) => ({
       ...ride,
-      kind: "unassigned" as const,
+      kind: ScheduleRideKind.Unassigned as const,
       driverName: "—",
       reason: generated ? ride.reason : "Awaiting assignment",
     })) ?? []),
@@ -78,6 +75,8 @@ export function buildScheduleRides(
     ...ride,
     needsReview:
       conflictNotes.has(ride.id) ||
-      (generated && ride.kind === "unassigned" && !ride.changeRequest),
+      (generated &&
+        ride.kind === ScheduleRideKind.Unassigned &&
+        !ride.changeRequest),
   }));
 }

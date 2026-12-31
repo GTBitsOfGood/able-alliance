@@ -1,7 +1,6 @@
 "use client";
 
-import { ICON_SIZES } from "@/utils/iconSizes";
-
+import { ICON_SIZES } from "@/styles/iconSizes";
 import { useState, type CSSProperties } from "react";
 import {
   CarIcon,
@@ -10,36 +9,46 @@ import {
   SteeringWheelIcon,
   UsersIcon,
 } from "@phosphor-icons/react";
-
+import { useDashboardBreakdown } from "@/hooks/admin/useStatistics";
+import { dashboardRideStatuses } from "@/styles/reporting";
 import {
-  useDashboardBreakdown,
-  dashboardRideStatuses,
   type DashboardBreakdown as Breakdown,
   type DashboardDetailSection,
-} from "@/hooks/useStatistics";
-
+} from "@/types/reporting";
 import Checkbox from "@/components/ui/Checkbox";
-
 import DashboardChart from "./DashboardChart";
 import DashboardMetrics from "./DashboardMetrics";
 import DashboardReportState from "./DashboardReportState";
 import LocationsMap from "@/components/admin/LocationsMap";
+import { DashboardSection } from "@/types/reportingEnums";
 
 const activityLabels = {
-  students: { name: "Student", plural: "students", Icon: UsersIcon },
-  drivers: { name: "Driver", plural: "drivers", Icon: SteeringWheelIcon },
-  vehicles: { name: "Vehicle", plural: "vehicles", Icon: CarIcon },
+  [DashboardSection.Students]: {
+    name: "Student",
+    plural: "students",
+    Icon: UsersIcon,
+  },
+  [DashboardSection.Drivers]: {
+    name: "Driver",
+    plural: "drivers",
+    Icon: SteeringWheelIcon,
+  },
+  [DashboardSection.Vehicles]: {
+    name: "Vehicle",
+    plural: "vehicles",
+    Icon: CarIcon,
+  },
 };
 
 function breakdownContent(breakdown: Breakdown) {
-  if (breakdown.section === "locations") {
+  if (breakdown.section === DashboardSection.Locations) {
     const { rows } = breakdown;
     const active = rows.filter(({ total }) => total > 0).length;
     const stops = rows.reduce((sum, { total }) => sum + total, 0);
 
     return {
       Icon: MapPinIcon,
-      plural: "locations",
+      plural: DashboardSection.Locations,
       title: "Stops by Location",
       metrics: [
         {
@@ -87,18 +96,18 @@ function breakdownContent(breakdown: Breakdown) {
       },
     ],
     series:
-      breakdown.section === "vehicles"
+      breakdown.section === DashboardSection.Vehicles
         ? ["Rides"]
         : dashboardRideStatuses.map(({ label }) => label),
     seriesColors:
-      breakdown.section === "vehicles"
+      breakdown.section === DashboardSection.Vehicles
         ? ["--color-brand-text"]
         : dashboardRideStatuses.map(({ color }) => color),
     chart: rows.map(({ id, name, total, statuses }) => ({
       id,
       label: name,
       counts:
-        breakdown.section === "vehicles"
+        breakdown.section === DashboardSection.Vehicles
           ? [total]
           : dashboardRideStatuses.map(({ statuses: group }) =>
               group.reduce((total, status) => total + statuses[status], 0),
@@ -115,7 +124,7 @@ export default function DashboardBreakdown({
   const { breakdown, ...status } = useDashboardBreakdown(section);
   const [hideEmptyLocations, setHideEmptyLocations] = useState(false);
   const locationRows =
-    breakdown.section === "locations"
+    breakdown.section === DashboardSection.Locations
       ? breakdown.rows.filter(({ total }) => !hideEmptyLocations || total > 0)
       : [];
   const { Icon, plural, title, metrics, series, seriesColors, chart } =
@@ -124,7 +133,7 @@ export default function DashboardBreakdown({
   return (
     <DashboardReportState {...status}>
       {metrics && <DashboardMetrics metrics={metrics} compact />}
-      {section === "locations" && (
+      {section === DashboardSection.Locations && (
         <div
           className="flex flex-wrap items-center gap-[0.8rem_2.4rem] rounded-[0.6rem] border border-grey-stroke-weak bg-solid-bg-base p-[1.6rem] text-(length:--text-mobile-paragraph-2)"
           role="group"
@@ -190,7 +199,8 @@ export default function DashboardBreakdown({
               aria-label={title}
               tabIndex={0}
             >
-              {section === "locations" && locationRows.length === 0 ? (
+              {section === DashboardSection.Locations &&
+              locationRows.length === 0 ? (
                 <p className="m-0 text-(length:--text-mobile-paragraph-2) text-grey-text-weak">
                   No locations with rides in this period.
                 </p>
@@ -198,7 +208,7 @@ export default function DashboardBreakdown({
                 <DashboardChart
                   variant="ranking"
                   points={
-                    section === "locations" && hideEmptyLocations
+                    section === DashboardSection.Locations && hideEmptyLocations
                       ? chart.filter(({ counts }) =>
                           counts.some((count) => count > 0),
                         )
@@ -213,7 +223,7 @@ export default function DashboardBreakdown({
             </div>
           </section>
 
-          {breakdown.section === "locations" && (
+          {breakdown.section === DashboardSection.Locations && (
             <section
               className="flex min-w-0 scroll-mt-(--layout-content-pad-y) flex-col gap-[1.6rem] rounded-[0.6rem] border border-grey-stroke-weak bg-solid-bg-base p-[2.4rem] max-tablet:p-[1.6rem]"
               aria-labelledby="location-activity-map"
@@ -249,7 +259,7 @@ export default function DashboardBreakdown({
             </section>
           )}
 
-          {breakdown.section === "locations" && (
+          {breakdown.section === DashboardSection.Locations && (
             <section
               className="flex min-w-0 scroll-mt-(--layout-content-pad-y) flex-col gap-[1.6rem] rounded-[0.6rem] border border-grey-stroke-weak bg-solid-bg-base p-[2.4rem] max-tablet:p-[1.6rem]"
               aria-labelledby="location-pairs"

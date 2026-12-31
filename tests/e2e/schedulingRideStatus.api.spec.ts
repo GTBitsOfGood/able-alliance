@@ -44,8 +44,7 @@ test("scheduling ride status: rejects cancelled rides, reassigns scheduled rides
     const cancelledAssignment = await schedule(
       admin,
       cancelledRoute,
-      driver.id,
-      vehicle.id,
+      driver.shiftId,
     );
     expect(cancelledAssignment.status()).toBe(409);
     expect(await cancelledAssignment.text()).toMatch(
@@ -59,16 +58,14 @@ test("scheduling ride status: rejects cancelled rides, reassigns scheduled rides
     const firstAssignment = await schedule(
       admin,
       scheduledRoute,
-      driver.id,
-      vehicle.id,
+      driver.shiftId,
     );
     expect(firstAssignment.status(), await firstAssignment.text()).toBe(200);
     // Admins may hand a scheduled ride to another driver without unscheduling it.
     const reassignment = await schedule(
       admin,
       scheduledRoute,
-      otherDriver.id,
-      otherVehicle.id,
+      otherDriver.shiftId,
     );
     expect(reassignment.status(), await reassignment.text()).toBe(200);
 
@@ -77,8 +74,10 @@ test("scheduling ride status: rejects cancelled rides, reassigns scheduled rides
     );
     expect(await routeState(admin, scheduledRoute)).toMatchObject({
       status: "Scheduled",
-      driver: { id: otherDriver.id },
-      vehicle: { id: otherVehicle.id },
+      shift: {
+        driver: { id: otherDriver.id },
+        vehicle: { id: otherVehicle.id },
+      },
     });
   } finally {
     await Promise.all(clients.map((client) => client.dispose()));

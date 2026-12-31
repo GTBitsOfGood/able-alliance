@@ -1,43 +1,38 @@
+import { ArgumentError, ForbiddenError } from "@/utils/errors";
 import { NextRequest, NextResponse } from "next/server";
-import { getUserFromRequest, isAdmin } from "@/utils/authUser";
+import { errorResponse, authorizeRequest } from "@/lib/apiRoute";
+import { isAdmin } from "@/utils/userTypes";
 import { isValidId } from "@/utils/ids";
-import { HTTP_STATUS_CODE } from "@/utils/consts";
-import { errorResponse } from "@/utils/errors";
-import { getRouteById } from "@/server/actions/RouteAction";
-import { getMessagesForRoute } from "@/server/actions/MessageAction";
+import { HTTP_STATUS_CODE } from "@/constants/http";
+import { getRouteById } from "@/services/routes";
+import { getMessagesForRoute } from "@/services/messages";
+import { UserType } from "@db/generated/enums";
 
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  let user;
-  try {
-    user = await getUserFromRequest();
-  } catch {
-    return NextResponse.json(
-      { error: "Unauthorized" },
-      { status: HTTP_STATUS_CODE.UNAUTHORIZED },
-    );
-  }
+  const { user, response } = await authorizeRequest();
+  if (response) return response;
   const { id } = await params;
   if (!isValidId(id)) {
-    return NextResponse.json(
-      { error: "Invalid route ID" },
-      { status: HTTP_STATUS_CODE.BAD_REQUEST },
-    );
+    return errorResponse(new ArgumentError("Invalid route ID"));
   }
   const routeId = id.toLowerCase();
   try {
     const route = await getRouteById(routeId, user.activeType);
     if (
       !isAdmin(user.activeType) &&
-      !(user.activeType === "Student" && route.student?.id === user.userId) &&
-      !(user.activeType === "Driver" && route.driver?.id === user.userId)
+      !(
+        user.activeType === UserType.Student &&
+        route.student?.id === user.userId
+      ) &&
+      !(
+        user.activeType === UserType.Driver &&
+        route.shift?.driver?.id === user.userId
+      )
     ) {
-      return NextResponse.json(
-        { error: "Forbidden" },
-        { status: HTTP_STATUS_CODE.FORBIDDEN },
-      );
+      return errorResponse(new ForbiddenError());
     }
     const messages = await getMessagesForRoute(routeId);
     return NextResponse.json(messages, { status: HTTP_STATUS_CODE.OK });

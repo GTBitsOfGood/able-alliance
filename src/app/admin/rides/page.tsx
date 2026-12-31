@@ -1,38 +1,32 @@
 "use client";
 
+import { apiRequest } from "@/lib/apiClient";
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
-
-import { RouteStatus } from "@db/generated/enums";
-
+import { RouteStatus, UserType } from "@db/generated/enums";
 import { useRouter } from "next/navigation";
-import { EDITABLE_RIDE_STATUSES } from "@/utils/route-status";
-
-import React, { useMemo, useState } from "react";
-
+import { EDITABLE_RIDE_STATUSES, routeStatusLabels } from "@/utils/routeStatus";
+import { useMemo, useState } from "react";
 import EnhancedTable, {
   type TableColumn,
   type TableDataRow,
 } from "@/components/ui/EnhancedTable";
 import RideFilter from "@/components/admin/rides/RideFilter";
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
-import CancelScopeOptions, {
-  type CancelScope,
-} from "@/components/CancelScopeOptions";
-import { routeStatusLabels } from "@/utils/route-status";
+import CancelScopeOptions from "@/components/CancelScopeOptions";
+import { CancelScope } from "@/types/rideSeries";
 import { formatEstDate, formatEstTime, withDelay } from "@/utils/dateEst";
-
 import AdminChatView from "@/components/admin/AdminChatView";
 import AssignRideModal from "@/components/admin/rides/AssignRideModal";
 import RideStatusChip from "@/components/admin/rides/RideStatusChip";
-import { useAdminRides } from "@/hooks/useAdminRides";
-import type { RouteEntry } from "@/types/admin";
+import { useAdminRides } from "@/hooks/admin/useAdminRides";
+import { type RouteEntry } from "@/types/admin";
 
 // Final Sprint 3 column order; space is shared by content length.
 const COLUMNS: TableColumn[] = [
   { content: "Status", width: "13%" },
-  { content: "Student", width: "14%" },
+  { content: UserType.Student, width: "14%" },
   { content: "Student Email", width: "18%" },
-  { content: "Driver", width: "11%" },
+  { content: UserType.Driver, width: "11%" },
   { content: "Date", width: "9%" },
   { content: "Pickup", width: "13%" },
   { content: "Dropoff", width: "13%" },
@@ -51,7 +45,9 @@ const CANCELLABLE_STATUSES = new Set<RouteStatus>([
   RouteStatus.Pickedup,
 ]);
 
-function fullName(user: { firstName: string; lastName: string } | null) {
+function fullName(
+  user: { firstName: string; lastName: string } | null | undefined,
+) {
   return user ? `${user.firstName} ${user.lastName}` : "—";
 }
 
@@ -75,6 +71,22 @@ function timeAt(
       {place ? ` @ ${place}` : ""}
     </span>
   );
+}
+
+function timeAtText(
+  iso: string | null | undefined,
+  place: string | undefined,
+  delayMinutes: number,
+) {
+  if (!iso) return place ?? "—";
+  const original = new Date(iso);
+  return [
+    formatEstTime(withDelay(original, delayMinutes)),
+    delayMinutes ? `Originally ${formatEstTime(original)}` : "",
+    place ? `@ ${place}` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 /** Attention items first, then rides in progress, then scheduled rides. */
@@ -107,8 +119,6 @@ export default function AdminRidesPage() {
   const {
     routes,
     actionRequiredCount: actionCount,
-    drivers,
-    vehicles,
     loading,
     error,
     refreshError,
@@ -126,7 +136,9 @@ export default function AdminRidesPage() {
   const [pendingCancel, setPendingCancel] = useState<RouteEntry | null>(null);
   const [canceling, setCanceling] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
-  const [cancelScope, setCancelScope] = useState<CancelScope>("single");
+  const [cancelScope, setCancelScope] = useState<CancelScope>(
+    CancelScope.Single,
+  );
 
   const statusOptions = Object.entries(routeStatusLabels).map(
     ([value, label]) => ({
@@ -166,16 +178,12 @@ export default function AdminRidesPage() {
     setCanceling(true);
     setCancelError(null);
     try {
-      const res = await fetch("/api/routes/cancel", {
+      await apiRequest("/api/routes/cancel", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ routeId, scope: cancelScope }),
       });
-      if (!res.ok) {
-        const body = await res.json();
-        throw new Error(body.error ?? res.statusText);
-      }
-      if (cancelScope === "series") refreshRoutes();
+      if (cancelScope === CancelScope.Series) refreshRoutes();
       else refreshRoute(routeId);
       setPendingCancel(null);
     } catch (e) {
@@ -206,7 +214,7 @@ export default function AdminRidesPage() {
           ? [{ label: "Schedule ride", onSelect: () => setAssignRoute(route) }]
           : []),
         {
-          label: "Edit driver and vehicle",
+          label: "Edit shift",
           disabled:
             route.status === RouteStatus.Requested ||
             !EDITABLE_RIDE_STATUSES.has(route.status),
@@ -234,7 +242,7 @@ export default function AdminRidesPage() {
           disabled: !canCancel,
           onSelect: () => {
             setCancelError(null);
-            setCancelScope("single");
+            setCancelScope(CancelScope.Single);
             setPendingCancel(route);
           },
         },
@@ -246,12 +254,17 @@ export default function AdminRidesPage() {
         },
         { content: fullName(route.student) },
         { content: route.student.email },
-        { content: fullName(route.driver) },
+        { content: fullName(route.shift?.driver) },
         {
           content: formatEstDate(pickupAt),
           value: pickupAt.getTime(),
         },
         {
+          searchText: timeAtText(
+            route.scheduledPickupTime,
+            route.pickup?.name,
+            delayMinutes,
+          ),
           content: timeAt(
             route.scheduledPickupTime,
             route.pickup?.name,
@@ -260,6 +273,11 @@ export default function AdminRidesPage() {
           value: pickupAt.getTime(),
         },
         {
+          searchText: timeAtText(
+            route.estimatedDropoffTime,
+            route.dropoff?.name,
+            delayMinutes,
+          ),
           content: timeAt(
             route.estimatedDropoffTime,
             route.dropoff?.name,
@@ -267,7 +285,7 @@ export default function AdminRidesPage() {
           ),
           value: dropoffAt?.getTime() ?? Number.MAX_SAFE_INTEGER,
         },
-        { content: route.vehicle?.name ?? "—" },
+        { content: route.shift?.vehicle?.name ?? "—" },
       ],
     };
   });
@@ -349,8 +367,6 @@ export default function AdminRidesPage() {
           {assignRoute && (
             <AssignRideModal
               route={assignRoute}
-              drivers={drivers}
-              vehicles={vehicles}
               onClose={() => setAssignRoute(null)}
               onAssigned={(routeId) => {
                 refreshRoute(routeId);
@@ -366,15 +382,15 @@ export default function AdminRidesPage() {
               routeId={chatRoute.id}
               rideLabel={[
                 `Student: ${fullName(chatRoute.student)}`,
-                chatRoute.driver
-                  ? `Driver: ${fullName(chatRoute.driver)}`
+                chatRoute.shift?.driver
+                  ? `Driver: ${fullName(chatRoute.shift?.driver)}`
                   : null,
               ]
                 .filter(Boolean)
                 .join(" · ")}
               routeStatus={chatRoute.status}
               studentId={chatRoute.student.id}
-              driverId={chatRoute.driver?.id ?? null}
+              driverId={chatRoute.shift?.driver?.id ?? null}
               onClose={() => setChatRouteId(null)}
             />
           )}
@@ -404,7 +420,9 @@ export default function AdminRidesPage() {
               </>
             }
             confirmLabel={
-              cancelScope === "series" ? "Cancel rides" : "Cancel ride"
+              cancelScope === CancelScope.Series
+                ? "Cancel rides"
+                : "Cancel ride"
             }
             confirmingLabel="Canceling…"
             cancelLabel="Keep ride"

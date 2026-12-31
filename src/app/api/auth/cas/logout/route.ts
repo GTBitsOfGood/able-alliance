@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authConfig } from "@/auth";
-import { casLogoutUrl, readCASConfig } from "@/server/cas";
+import { casLogoutUrl, readCASConfig } from "@/lib/cas";
 
 /**
  * GET /api/auth/cas/logout

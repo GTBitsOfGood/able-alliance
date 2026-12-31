@@ -1,6 +1,20 @@
-import type { RouteStatus } from "@db/generated/enums";
+import type { ShiftSummary } from "@/types/shifts";
+import { RouteStatus } from "@db/generated/enums";
+
+export enum ScheduleResource {
+  Driver = "driver",
+  Vehicle = "vehicle",
+}
+
+export enum ScheduleRideKind {
+  Existing = "existing",
+  Proposed = "proposed",
+  Unassigned = "unassigned",
+}
 
 export type Point = { latitude: number; longitude: number };
+
+export type ScheduleShift = ShiftSummary & { start: number; end: number };
 
 export type Ride = {
   id: string;
@@ -19,9 +33,7 @@ export type Ride = {
   dropoff: Point | null;
   pickupName: string;
   dropoffName: string;
-  driverId?: string;
-  vehicleId?: string;
-  vehicleLabel?: string;
+  shift: ShiftSummary | null;
   changeRequest?: {
     status:
       | typeof RouteStatus.ActionRequiredByAdmin
@@ -42,7 +54,7 @@ export type Ride = {
 };
 
 export type TimelineRide = Ride & {
-  kind: "existing" | "proposed";
+  kind: ScheduleRideKind.Existing | ScheduleRideKind.Proposed;
 };
 
 export type AutoSchedulePlan = {
@@ -51,22 +63,23 @@ export type AutoSchedulePlan = {
   drivers: {
     _id: string;
     name: string;
-    shifts: { id: string; vehicleId: string; start: number; end: number }[];
+    shifts: ScheduleShift[];
     rides: TimelineRide[];
   }[];
-  assignments: { rideId: string; driverId: string; vehicleId: string }[];
+  shifts: ScheduleShift[];
+  assignments: { rideId: string; shiftId: string }[];
   unassignedChanges: Ride[];
   unassigned: (Ride & { reason: string })[];
   // Pre-existing bookings that already overlap; the solver never creates these.
   doubleBookings: {
-    resource: "driver" | "vehicle";
+    resource: ScheduleResource;
     name: string;
     rides: [Ride, Ride];
   }[];
   // Pre-existing bookings not fully inside any of their driver's shifts.
   offShiftBookings: {
     driverName: string;
-    shifts: { id: string; vehicleId: string; start: number; end: number }[];
+    shifts: ScheduleShift[];
     ride: Ride;
   }[];
 };
@@ -74,8 +87,30 @@ export type AutoSchedulePlan = {
 export type ScheduleAssignment = AutoSchedulePlan["assignments"][number];
 
 export type ScheduleRide = Ride & {
-  kind: "existing" | "proposed" | "unassigned";
+  kind: ScheduleRideKind;
   driverName: string;
   reason: string;
   needsReview: boolean;
+};
+
+export type ScheduleApplyResponse = {
+  results: {
+    success: boolean;
+    studentName: string;
+    error?: string;
+  }[];
+};
+
+export type ScheduleValidationResponse = {
+  valid: boolean;
+  error?: string;
+  details?: string[];
+};
+
+export type TimeRequest = {
+  ride: ScheduleRide;
+  start: number;
+  end: number;
+  dropoff: number;
+  valid: boolean;
 };

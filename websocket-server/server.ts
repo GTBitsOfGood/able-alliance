@@ -10,7 +10,7 @@ import { createServer, type RequestListener } from "node:http";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 import { Server } from "socket.io";
-import { connectDatabase } from "./actions.js";
+import { connectDatabase } from "./services.js";
 import { registerHttpRoutes } from "./httpRoutes.js";
 import { authenticateSocket, authenticateNotificationSocket } from "./auth.js";
 import { handleConnection } from "./handlers/connection.js";

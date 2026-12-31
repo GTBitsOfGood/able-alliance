@@ -1,7 +1,6 @@
 "use client";
 
-import { ICON_SIZES } from "@/utils/iconSizes";
-
+import { ICON_SIZES } from "@/styles/iconSizes";
 import {
   CalendarDotsIcon,
   CaretDoubleLeftIcon,
@@ -18,17 +17,17 @@ import {
   XIcon,
   type Icon,
 } from "@phosphor-icons/react";
-
 import { useEffect, useState, type ReactElement } from "react";
 import { UserType } from "@db/generated/enums";
 import { DropdownMenu, Tooltip } from "radix-ui";
-
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
-
-import { useAdminRides } from "@/hooks/useAdminRides";
-import useShiftPlanning from "@/hooks/useShiftPlanning";
+import { useAdminRides } from "@/hooks/admin/useAdminRides";
+import { apiRequestJson } from "@/lib/apiClient";
+import type { ShiftCoverageSummary } from "@/types/shifts";
+import { shiftNotices as getShiftNotices } from "@/utils/shiftCalendar";
+import { AdminTableType } from "@/types/admin";
 
 const preferenceKey = "admin-sidebar-collapsed";
 
@@ -194,9 +193,61 @@ export default function AdminSidebar() {
   }
 
   const userType = session?.user?.activeType;
-  const shiftNotices = useShiftPlanning(
-    userType === UserType.Admin || userType === UserType.SuperAdmin,
+  const canViewShiftNotices =
+    userType === UserType.Admin || userType === UserType.SuperAdmin;
+  const [notices, setNotices] = useState<ReturnType<typeof getShiftNotices>>(
+    [],
   );
+
+  const [coverageStale, setCoverageStale] = useState(false);
+
+  useEffect(() => {
+    if (!canViewShiftNotices) return;
+
+    let controller: AbortController | null = null;
+    const refresh = async () => {
+      controller?.abort();
+      const requestController = new AbortController();
+      controller = requestController;
+
+      try {
+        const data = await apiRequestJson<ShiftCoverageSummary>(
+          "/api/shifts/coverage",
+          {
+            signal: requestController.signal,
+            cache: "no-store",
+          },
+        );
+
+        if (requestController.signal.aborted) return;
+        setNotices(getShiftNotices(data));
+        setCoverageStale(false);
+      } catch {
+        if (!requestController.signal.aborted) setCoverageStale(true);
+      }
+    };
+
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+
+    void refresh();
+    window.addEventListener("shifts-changed", refreshWhenVisible);
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+
+    const interval = window.setInterval(refreshWhenVisible, 60_000);
+
+    return () => {
+      controller?.abort();
+      window.clearInterval(interval);
+      window.removeEventListener("shifts-changed", refreshWhenVisible);
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [canViewShiftNotices]);
+
+  const shiftNotices = canViewShiftNotices ? notices : [];
   const isSuperAdmin = userType === UserType.SuperAdmin;
   const userId = session?.user?.userId;
   const fullName =
@@ -212,9 +263,13 @@ export default function AdminSidebar() {
     !loading && actionRequiredCount
       ? `Rides · ${actionRequiredCount} require action`
       : "Rides";
-  const shiftsLabel = shiftNotices.length
+  const shiftsCoverageStale = canViewShiftNotices && coverageStale;
+  const shiftsSummary = shiftNotices.length
     ? `Shifts, next 2 weeks: ${shiftNotices.map((n) => n.label).join(", ")}`
     : "Shifts";
+  const shiftsLabel = shiftsCoverageStale
+    ? `${shiftsSummary} · Coverage update failed; coverage may be out of date`
+    : shiftsSummary;
   const navItem = `relative flex h-[4.2rem] items-center rounded-[0.4rem] font-heading text-label text-grey-text-weak no-underline transition-colors hover:bg-grey-fill-weak aria-[current=page]:bg-admin-bg aria-[current=page]:text-grey-text-strong ${
     collapsed
       ? "justify-center"
@@ -395,6 +450,19 @@ export default function AdminSidebar() {
                   aria-hidden="true"
                 />
                 {!collapsed && <span>Shifts</span>}
+                {shiftsCoverageStale && (
+                  <span
+                    className={
+                      collapsed
+                        ? "absolute right-2 bottom-2 size-[0.8rem] rounded-full bg-status-amber-icon"
+                        : "text-status-amber-text"
+                    }
+                    title="Coverage update failed; coverage may be out of date"
+                    aria-hidden="true"
+                  >
+                    {!collapsed && "Stale"}
+                  </span>
+                )}
                 {shiftNotices.length > 0 && (
                   <span
                     className={
@@ -437,10 +505,10 @@ export default function AdminSidebar() {
               href="/admin/directory"
               icon={NotebookIcon}
               items={[
-                "Students",
-                "Drivers",
-                "Vehicles",
-                ...(isSuperAdmin ? ["Admins"] : []),
+                AdminTableType.Students,
+                AdminTableType.Drivers,
+                AdminTableType.Vehicles,
+                ...(isSuperAdmin ? [AdminTableType.Admins] : []),
               ]}
               collapsed={collapsed}
               pathname={pathname}
@@ -449,7 +517,7 @@ export default function AdminSidebar() {
               label="Configurations"
               href="/admin/configurations"
               icon={GearIcon}
-              items={["Locations", "Accommodations"]}
+              items={[AdminTableType.Locations, "Accommodations"]}
               collapsed={collapsed}
               pathname={pathname}
             />

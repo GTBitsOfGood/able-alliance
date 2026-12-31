@@ -1,7 +1,10 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { AdminRidesContext, useAdminRidesData } from "@/hooks/useAdminRides";
+import {
+  AdminRidesContext,
+  useAdminRidesData,
+} from "@/hooks/admin/useAdminRides";
 
 /** One live data source keeps the ride list and navigation badge in sync. */
 export default function AdminRidesProvider({

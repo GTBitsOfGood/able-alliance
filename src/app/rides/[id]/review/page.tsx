@@ -1,5 +1,6 @@
-import { getUserFromRequest, isAdmin } from "@/utils/authUser";
-import RideReview from "./RideReview";
+import { getUserFromRequest } from "@/lib/apiRoute";
+import { isAdmin } from "@/utils/userTypes";
+import RideReview from "@/components/rides/RideReview";
 
 export default async function ReviewRidePage({
   params,

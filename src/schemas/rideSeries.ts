@@ -1,18 +1,14 @@
 import { z } from "zod";
-
 import { idSchema } from "@/schemas/id";
+import { RecurrenceFrequency } from "@db/generated/enums";
 
-export const recurrenceFrequencyEnum = z.enum([
-  "weekly",
-  "biweekly",
-  "monthly",
-]);
-export type RecurrenceFrequency = z.infer<typeof recurrenceFrequencyEnum>;
+export const recurrenceFrequencyEnum = z.enum(RecurrenceFrequency);
+export { RecurrenceFrequency } from "@db/generated/enums";
 
 /** Opt-in block the ride form sends alongside a normal create-ride payload. */
 export const recurrenceRequestSchema = z
   .object({
-    frequency: recurrenceFrequencyEnum.default("weekly"),
+    frequency: recurrenceFrequencyEnum.default(RecurrenceFrequency.weekly),
     /**
      * Eastern weekdays to repeat on, 1 = Monday … 5 = Friday. Must include the
      * first ride's weekday; defaults to only that day when omitted.

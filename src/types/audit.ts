@@ -1,10 +1,12 @@
+import { AuditAction } from "@db/generated/enums";
+
 type Change = { before: unknown; after: unknown };
 export type AuditEntry = {
   id: string;
   createdAt: string;
   entityType: string;
   entityId: string;
-  action: "Create" | "Update" | "Delete";
+  action: AuditAction;
   changes: Record<string, Change>;
   actor: {
     id: string;

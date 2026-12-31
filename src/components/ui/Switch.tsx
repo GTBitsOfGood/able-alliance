@@ -1,7 +1,5 @@
+import { switchSizes } from "@/styles/ui";
 import * as RadixSwitch from "@radix-ui/react-switch";
-
-import { useResponsive } from "@/hooks/useResponsive";
-import { getSizeFromBreakpoint } from "@/utils/breakpoints";
 import React from "react";
 
 interface SwitchProps extends React.ComponentPropsWithoutRef<
@@ -19,21 +17,6 @@ interface SwitchProps extends React.ComponentPropsWithoutRef<
   disabled?: boolean;
 }
 
-const sizes = {
-  small: {
-    track: "w-[3.3rem] h-[1.8rem] px-[0.3rem]",
-    thumb: "size-[1.35rem]",
-  },
-  medium: {
-    track: "w-[4.4rem] h-[2.4rem] px-[0.35rem]",
-    thumb: "size-[1.8rem]",
-  },
-  large: {
-    track: "w-20 h-[2.7rem] px-[0.45rem]",
-    thumb: "size-[2.05rem]",
-  },
-};
-
 const Switch: React.FC<SwitchProps> = ({
   label,
   size = "responsive",
@@ -42,11 +25,7 @@ const Switch: React.FC<SwitchProps> = ({
   id,
   ...props
 }) => {
-  const breakpoint = useResponsive();
-  const responsiveSize =
-    size === "responsive" ? getSizeFromBreakpoint(breakpoint) : size;
-
-  const classes = sizes[responsiveSize];
+  const classes = switchSizes[size];
 
   const generatedId = React.useId();
   const controlId = id ?? generatedId;

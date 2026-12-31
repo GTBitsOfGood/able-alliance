@@ -1,7 +1,7 @@
 import { db } from "@db";
-import { AuditAction, type Prisma } from "./generated/client";
+import { AuditAction, Prisma } from "./generated/client";
 
-export type AuditActionName = "Create" | "Update" | "Delete";
+export type AuditActionName = AuditAction;
 export type AuditSnapshot = Record<string, unknown>;
 
 type AuditClient = Pick<Prisma.TransactionClient, "auditEntry">;

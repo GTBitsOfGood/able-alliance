@@ -1,6 +1,6 @@
 import "@/styles/globals.css";
-import Providers from "./providers";
-import AppLayout from "./AppLayout";
+import Providers from "@/components/Providers";
+import AppLayout from "@/components/AppLayout";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {

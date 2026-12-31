@@ -1,33 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getUserFromRequest, isAdmin } from "@/utils/authUser";
+import {
+  errorResponse,
+  authorizeRequest,
+  readJsonObjectBody,
+} from "@/lib/apiRoute";
+import { isAdmin } from "@/utils/userTypes";
 import { isValidId } from "@/utils/ids";
-import { auth } from "@/auth";
-import {
-  createRoute,
-  getRouteById,
-  getRoutes,
-} from "@/server/actions/RouteAction";
-import {
-  createRideBatch,
-  createRideSeries,
-} from "@/server/actions/RideSeriesAction";
+import { createRoute, getRouteById, getRoutes } from "@/services/routes";
+import { createRideBatch, createRideSeries } from "@/services/rideSeries";
 import { batchRideRequestSchema, createRouteSchema } from "@/schemas/ride";
 import { recurrenceRequestSchema } from "@/schemas/rideSeries";
 import { RouteStatus } from "@db/generated/client";
-import { HTTP_STATUS_CODE } from "@/utils/consts";
-import { ArgumentError, errorResponse } from "@/utils/errors";
+import { HTTP_STATUS_CODE } from "@/constants/http";
+import { ArgumentError, ForbiddenError } from "@/utils/errors";
 import { getRideTimingError } from "@/utils/rideTiming";
+import { UserType } from "@db/generated/enums";
 
 export async function GET(req: NextRequest) {
-  let user;
-  try {
-    user = await getUserFromRequest();
-  } catch {
-    return NextResponse.json(
-      { error: "Unauthorized" },
-      { status: HTTP_STATUS_CODE.UNAUTHORIZED },
-    );
-  }
+  const { user, response } = await authorizeRequest();
+  if (response) return response;
   try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
@@ -35,36 +26,21 @@ export async function GET(req: NextRequest) {
     // Get specific route by ID
     if (id) {
       if (!isValidId(id)) {
-        return NextResponse.json(
-          { error: "Invalid route ID" },
-          { status: HTTP_STATUS_CODE.BAD_REQUEST },
-        );
+        return errorResponse(new ArgumentError("Invalid route ID"));
       }
       const route = await getRouteById(id, user.activeType);
       // Only allow: Admin/SuperAdmin, or owner (student.id or driver.id matches userId)
       if (
         isAdmin(user.activeType) ||
         (route.student && route.student.id === user.userId) ||
-        (route.driver && route.driver.id === user.userId)
+        (route.shift?.driver && route.shift?.driver.id === user.userId)
       ) {
         return NextResponse.json(route, { status: HTTP_STATUS_CODE.OK });
       }
-      return NextResponse.json(
-        { error: "Forbidden" },
-        { status: HTTP_STATUS_CODE.FORBIDDEN },
-      );
+      return errorResponse(new ForbiddenError());
     }
 
-    const session = await auth();
-    if (!session?.user?.userId) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: HTTP_STATUS_CODE.UNAUTHORIZED },
-      );
-    }
-
-    const userType = session.user.activeType;
-    const loggedInUserId = session.user.userId;
+    const { activeType: userType, userId: loggedInUserId } = user;
 
     // optional filters: ?student=ID | ?driver=ID | ?vehicle=ID | ?status=<RouteStatus> | ?start_time=<time> | ?end_time=<time>
     const studentParam = searchParams.get("student");
@@ -76,22 +52,16 @@ export async function GET(req: NextRequest) {
 
     let studentFilter: string | undefined;
 
-    if (userType === "Student") {
+    if (userType === UserType.Student) {
       // actual Student check that makes it so they only see THEIR rides
       if (!isValidId(loggedInUserId)) {
-        return NextResponse.json(
-          { error: "Invalid student ID" },
-          { status: HTTP_STATUS_CODE.BAD_REQUEST },
-        );
+        return errorResponse(new ArgumentError("Invalid student ID"));
       }
       studentFilter = loggedInUserId;
     } else if (studentParam) {
       // Admins / Drivers may filter by an explicit student id
       if (!isValidId(studentParam)) {
-        return NextResponse.json(
-          { error: "Invalid student ID" },
-          { status: HTTP_STATUS_CODE.BAD_REQUEST },
-        );
+        return errorResponse(new ArgumentError("Invalid student ID"));
       }
       studentFilter = studentParam;
     } else {
@@ -99,26 +69,17 @@ export async function GET(req: NextRequest) {
       studentFilter = undefined;
     }
     if (driver && !isValidId(driver)) {
-      return NextResponse.json(
-        { error: "Invalid driver ID" },
-        { status: HTTP_STATUS_CODE.BAD_REQUEST },
-      );
+      return errorResponse(new ArgumentError("Invalid driver ID"));
     }
     if (vehicleParam && !isValidId(vehicleParam)) {
-      return NextResponse.json(
-        { error: "Invalid vehicle ID" },
-        { status: HTTP_STATUS_CODE.BAD_REQUEST },
-      );
+      return errorResponse(new ArgumentError("Invalid vehicle ID"));
     }
 
     if (
       statusParam &&
       !(Object.values(RouteStatus) as string[]).includes(statusParam)
     ) {
-      return NextResponse.json(
-        { error: "Invalid status" },
-        { status: HTTP_STATUS_CODE.BAD_REQUEST },
-      );
+      return errorResponse(new ArgumentError("Invalid status"));
     }
 
     let startDate: Date | undefined;
@@ -126,19 +87,13 @@ export async function GET(req: NextRequest) {
     if (startTime) {
       startDate = new Date(startTime);
       if (Number.isNaN(startDate.getTime())) {
-        return NextResponse.json(
-          { error: "Invalid start_time" },
-          { status: HTTP_STATUS_CODE.BAD_REQUEST },
-        );
+        return errorResponse(new ArgumentError("Invalid start_time"));
       }
     }
     if (endTime) {
       endDate = new Date(endTime);
       if (Number.isNaN(endDate.getTime())) {
-        return NextResponse.json(
-          { error: "Invalid end_time" },
-          { status: HTTP_STATUS_CODE.BAD_REQUEST },
-        );
+        return errorResponse(new ArgumentError("Invalid end_time"));
       }
     }
 
@@ -160,51 +115,18 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  let user;
+  const { user, response } = await authorizeRequest();
+  if (response) return response;
   try {
-    user = await getUserFromRequest();
-  } catch {
-    return NextResponse.json(
-      { error: "Unauthorized" },
-      { status: HTTP_STATUS_CODE.UNAUTHORIZED },
-    );
-  }
-  try {
-    // Get the authenticated user's session
-    const session = await auth();
-    if (!session?.user?.userId) {
-      return NextResponse.json(
-        { error: "Unauthorized: No valid session" },
-        { status: HTTP_STATUS_CODE.UNAUTHORIZED },
-      );
-    }
-
-    const body = await request.json().catch(() => {
-      throw new ArgumentError("Malformed request body");
-    });
-    if (typeof body !== "object" || body === null || Array.isArray(body))
-      return NextResponse.json(
-        { error: "Invalid request body" },
-        { status: HTTP_STATUS_CODE.BAD_REQUEST },
-      );
+    const body = await readJsonObjectBody(request, "Malformed request body");
 
     if ("rides" in body) {
       const batch = batchRideRequestSchema.safeParse(body);
       if (!batch.success) {
-        return NextResponse.json(batch.error.format(), {
-          status: HTTP_STATUS_CODE.BAD_REQUEST,
-        });
+        return errorResponse(batch.error);
       }
-      if (
-        user.activeType !== "Student" ||
-        user.userId !== session.user.userId
-      ) {
-        return NextResponse.json(
-          { error: "Forbidden" },
-          {
-            status: HTTP_STATUS_CODE.FORBIDDEN,
-          },
-        );
+      if (user.activeType !== UserType.Student) {
+        return errorResponse(new ForbiddenError());
       }
 
       // Reject timing errors before creating any of the batch's rides.
@@ -222,7 +144,7 @@ export async function POST(request: NextRequest) {
       }
       const created = await createRideBatch(
         batch.data.rides,
-        session.user.userId,
+        user.userId,
         user.userId,
       );
       return NextResponse.json(created, { status: HTTP_STATUS_CODE.CREATED });
@@ -232,42 +154,35 @@ export async function POST(request: NextRequest) {
     // createRouteSchema is strict, so split it off before parsing.
     const { recurring, ...routeFields } = body ?? {};
 
-    // Add the student ID from the session
+    // Use the authenticated student ID
     const routeData = {
       ...routeFields,
-      student: session.user.userId,
+      student: user.userId,
     };
 
     const parsed = createRouteSchema.safeParse(routeData);
     if (!parsed.success) {
-      return NextResponse.json(parsed.error.format(), {
-        status: HTTP_STATUS_CODE.BAD_REQUEST,
-      });
+      return errorResponse(parsed.error);
     }
 
     if (!(
-      user.activeType === "Student" && user.userId === parsed.data.student
+      user.activeType === UserType.Student &&
+      user.userId === parsed.data.student
     )) {
-      return NextResponse.json(
-        { error: "Forbidden" },
-        { status: HTTP_STATUS_CODE.FORBIDDEN },
-      );
+      return errorResponse(new ForbiddenError());
     }
     // seriesId is assigned by the recurring-ride job, never by a client.
     if (body.seriesId != null) {
-      return NextResponse.json(
-        { error: "seriesId cannot be set when creating a route" },
-        { status: HTTP_STATUS_CODE.BAD_REQUEST },
+      return errorResponse(
+        new ArgumentError("seriesId cannot be set when creating a route"),
       );
     }
     // Driver and vehicle must not be set on create; use POST /api/routes/schedule instead.
     if (body.driver != null || body.vehicle != null) {
-      return NextResponse.json(
-        {
-          error:
-            "driver and vehicle cannot be set when creating a route; use POST /api/routes/schedule to assign them after creation",
-        },
-        { status: HTTP_STATUS_CODE.BAD_REQUEST },
+      return errorResponse(
+        new ArgumentError(
+          "driver and vehicle cannot be set when creating a route; use POST /api/routes/schedule to assign them after creation",
+        ),
       );
     }
 
@@ -275,9 +190,7 @@ export async function POST(request: NextRequest) {
     if (recurring != null) {
       const recurrence = recurrenceRequestSchema.safeParse(recurring);
       if (!recurrence.success) {
-        return NextResponse.json(recurrence.error.format(), {
-          status: HTTP_STATUS_CODE.BAD_REQUEST,
-        });
+        return errorResponse(recurrence.error);
       }
       created = (
         await createRideSeries(parsed.data, recurrence.data, user.userId)

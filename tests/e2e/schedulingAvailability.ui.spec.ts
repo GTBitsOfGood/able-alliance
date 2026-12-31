@@ -25,17 +25,15 @@ async function expectDriverUnavailable(
   unavailable: TestUser,
   available: TestUser,
 ) {
-  await (await modalDropdown(dialog, "Choose a driver")).click();
+  await (await modalDropdown(dialog, "Choose a shift")).click();
   await expect(
     page.getByRole("menuitem", {
-      name: `${unavailable.lastName}, ${unavailable.firstName}`,
-      exact: true,
+      name: new RegExp(`^${unavailable.lastName}, ${unavailable.firstName} · `),
     }),
   ).toHaveCount(0);
   await expect(
     page.getByRole("menuitem", {
-      name: `${available.lastName}, ${available.firstName}`,
-      exact: true,
+      name: new RegExp(`^${available.lastName}, ${available.firstName} · `),
     }),
   ).toBeVisible();
   await page.keyboard.press("Escape");
@@ -80,8 +78,7 @@ test("scheduling availability: unavailable drivers are excluded (UI)", async ({
     const firstAssignment = await schedule(
       adminApi,
       firstRoute,
-      driver.id,
-      firstVehicle.id,
+      driver.shiftId,
     );
     expect(firstAssignment.status(), await firstAssignment.text()).toBe(200);
 

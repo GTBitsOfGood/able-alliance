@@ -14,7 +14,6 @@ import {
   Tooltip,
 } from "chart.js";
 import { useEffect, useRef, type MouseEvent } from "react";
-
 import {
   formatMinutes,
   SERVICE_END_MINUTES,

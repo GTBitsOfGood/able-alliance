@@ -4,27 +4,29 @@ Auto-scheduling solves a binary integer linear program (ILP) for one weekday's r
 
 ## Variables
 
-The binary variable $x_{rdv}=1$ assigns ride $r$ to driver $d$ and vehicle $v$.
+The binary variable $x_{rs}=1$ assigns ride $r$ to a dated shift $s$. Each shift supplies its driver and vehicle.
 
-A variable exists only if pickup is between 7:30 a.m. and 7:45 p.m. inclusive, a dated shift pairs $d$ with $v$ for the full ride, both are active, the vehicle meets the ride's wheelchair requirement, and both resources are compatible with their existing bookings.
+A variable exists only if pickup is between 7:30 a.m. and 7:45 p.m. inclusive, the shift covers the full ride, both are active, the vehicle meets the ride's wheelchair requirement, and both resources are compatible with their existing bookings.
 
 ## Objective
 
 ```math
-\max \quad \sum_{r,d,v}x_{rdv}
+\max \quad \sum_{r,s}x_{rs}
 ```
 
 Maximize the number of fulfilled rides.
 
 ## Subject To
 
-Ineligible triples contribute zero to the sums. The constraints apply to each ride and each incompatible pair of rides for every driver and vehicle.
+Ineligible ride/shift pairs contribute zero to the sums. Driver and vehicle constraints span shifts, including the travel and turnaround time between them.
 
-| Constraint                     | Rule                                       |
-| ------------------------------ | ------------------------------------------ |
-| $\sum_{d,v}x_{rdv}\le 1$       | Each ride gets at most one assignment.     |
-| $\sum_v(x_{rdv}+x_{sdv})\le 1$ | Incompatible rides cannot share a driver.  |
-| $\sum_d(x_{rdv}+x_{sdv})\le 1$ | Incompatible rides cannot share a vehicle. |
+Let $C$ be the set of incompatible ride pairs, $S_d$ the shifts assigned to driver $d$, and $S_v$ the shifts assigned to vehicle $v$.
+
+| Constraint                                                               | Rule                                                        |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------- |
+| $\sum_s x_{rs}\le 1\quad\forall r$                                       | Each ride gets at most one shift.                           |
+| $\sum_{s\in S_d}(x_{rs}+x_{ts})\le 1\quad\forall (r,t)\in C,\ \forall d$ | Incompatible rides cannot use shifts with the same driver.  |
+| $\sum_{s\in S_v}(x_{rs}+x_{ts})\le 1\quad\forall (r,t)\in C,\ \forall v$ | Incompatible rides cannot use shifts with the same vehicle. |
 
 ## Compatible Rides
 

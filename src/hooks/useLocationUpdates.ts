@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useRealtimeSocket } from "@/components/NotificationProvider";
+import { useRealtime } from "@/components/RealtimeProvider";
 
 const DEBOUNCE_MS = 300;
 
@@ -17,7 +17,7 @@ export function useLocationUpdates(
   onUpdate: () => void,
   options?: { enabled?: boolean },
 ) {
-  const socket = useRealtimeSocket();
+  const { socket } = useRealtime();
   const enabled = options?.enabled ?? true;
   const onUpdateRef = useRef(onUpdate);
 

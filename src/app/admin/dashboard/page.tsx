@@ -1,15 +1,13 @@
 "use client";
 
-import { ICON_SIZES } from "@/utils/iconSizes";
-
+import { ICON_SIZES } from "@/styles/iconSizes";
 import { CalendarBlankIcon, WarningCircleIcon } from "@phosphor-icons/react";
-
 import PickupDemandHeatmap from "@/components/admin/dashboard/PickupDemandHeatmap";
-
 import DashboardChart from "@/components/admin/dashboard/DashboardChart";
 import DashboardMetrics from "@/components/admin/dashboard/DashboardMetrics";
 import DashboardReportState from "@/components/admin/dashboard/DashboardReportState";
-import { useStatistics } from "@/hooks/useStatistics";
+import { useStatistics } from "@/hooks/admin/useStatistics";
+import { ReportingPeriod } from "@/types/reportingEnums";
 
 const outcomeColors = {
   Completed: "--color-status-green-text",
@@ -67,7 +65,9 @@ export default function DashboardPage() {
                 id="ride-volume"
                 className="font-heading text-mobile-heading-3 desktop:text-desktop-heading-3"
               >
-                {period === "yearly" ? "Rides by Month" : "Rides by Day"}
+                {period === ReportingPeriod.Yearly
+                  ? "Rides by Month"
+                  : "Rides by Day"}
               </h2>
             </div>
             <DashboardChart points={stats.volume} variant="volume" />

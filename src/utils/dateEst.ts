@@ -18,6 +18,23 @@ export const EST_TIME_ZONE = "America/New_York";
 export const MINUTES_PER_DAY = 24 * 60;
 export const MILLISECONDS_PER_DAY = MINUTES_PER_DAY * 60 * 1000;
 
+/** Convert a booking calendar date and wall-clock time in New York to UTC.
+ * Date inputs represent local calendar fields, as supplied by the date picker.
+ * DST gaps and overlaps follow date-fns-tz's New York resolution.
+ */
+export function toEstUtc(date: Date | string, time: string): Date {
+  const dateKey =
+    typeof date === "string"
+      ? date
+      : `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  const [hours, minutes] = time.split(":");
+
+  return fromZonedTime(
+    `${dateKey}T${hours.padStart(2, "0")}:${minutes.padStart(2, "0")}:00`,
+    EST_TIME_ZONE,
+  );
+}
+
 /** "YYYY-MM-DD" key for a UTC Date in America/New_York. */
 export function estDateKey(date: Date): string {
   return formatInTimeZone(date, EST_TIME_ZONE, "yyyy-MM-dd");
@@ -50,8 +67,11 @@ export function endOfEstDay(date: Date): Date {
 }
 
 /** [start, end] UTC dates for today + offsetDays calendar days in America/New_York. */
-export function estDayRange(offsetDays: 0 | 1): [Date, Date] {
-  const todayZoned = toZonedTime(new Date(), EST_TIME_ZONE);
+export function estDayRange(
+  offsetDays: 0 | 1,
+  referenceDate = new Date(),
+): [Date, Date] {
+  const todayZoned = toZonedTime(referenceDate, EST_TIME_ZONE);
   const targetZoned = addDays(todayZoned, offsetDays);
   return [
     fromZonedTime(startOfDay(targetZoned), EST_TIME_ZONE),
@@ -60,8 +80,11 @@ export function estDayRange(offsetDays: 0 | 1): [Date, Date] {
 }
 
 /** [start, end] UTC dates for the given week offset, Sunday-anchored, in America/New_York. */
-export function estWeekRange(offsetWeeks: number): [Date, Date] {
-  const todayZoned = toZonedTime(new Date(), EST_TIME_ZONE);
+export function estWeekRange(
+  offsetWeeks: number,
+  referenceDate = new Date(),
+): [Date, Date] {
+  const todayZoned = toZonedTime(referenceDate, EST_TIME_ZONE);
   const sundayZoned = startOfWeek(todayZoned, { weekStartsOn: 0 });
   const weekStartZoned = addWeeks(sundayZoned, offsetWeeks);
   const weekEndZoned = addDays(weekStartZoned, 6);

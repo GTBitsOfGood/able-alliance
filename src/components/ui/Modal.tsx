@@ -1,11 +1,13 @@
-import { ICON_SIZES } from "@/utils/iconSizes";
+import {
+  modalHeaderSizes,
+  modalDescriptionSizes,
+  modalSizes,
+} from "@/styles/ui";
+import { ICON_SIZES } from "@/styles/iconSizes";
 import { XIcon } from "@phosphor-icons/react";
 import React, { ReactElement, Dispatch, SetStateAction, useState } from "react";
-
 import { Dialog } from "radix-ui";
 import Button from "@/components/ui/Button";
-import { useResponsive } from "@/hooks/useResponsive";
-import { getSizeFromBreakpoint } from "@/utils/breakpoints";
 
 interface ModalContentProps extends React.ComponentProps<
   typeof Dialog.Content
@@ -73,26 +75,13 @@ export default function Modal({
   children,
   ...props
 }: ModalProps) {
-  const breakpoint = useResponsive();
-  const responsiveSize =
-    size === "responsive" ? getSizeFromBreakpoint(breakpoint) : size;
-
-  const headerSizeClass = `${
-    responsiveSize === "small"
-      ? "text-mobile-heading-4 font-heading desktop:text-desktop-heading-4"
-      : responsiveSize === "medium"
-        ? "text-mobile-heading-3 font-heading desktop:text-desktop-heading-3"
-        : "text-mobile-heading-2 font-heading desktop:text-desktop-heading-2"
-  }`;
-
-  const descriptionClass = `text-grey-text-weak ${
-    responsiveSize === "small"
-      ? "text-mobile-paragraph-2 font-paragraph desktop:text-desktop-paragraph-2"
-      : "text-mobile-paragraph-1 font-paragraph desktop:text-desktop-paragraph-1"
-  }`;
-
-  const buttonSize: "small" | "medium" | "large" | "responsive" =
-    responsiveSize === "large" ? "large" : "medium";
+  const headerSizeClass = modalHeaderSizes[size];
+  const descriptionClass = `font-paragraph text-grey-text-weak ${modalDescriptionSizes[size]}`;
+  const buttonSize = size === "large" ? "large" : "medium";
+  const buttonClass =
+    size === "responsive"
+      ? "desktop:px-[1.2rem] desktop:text-desktop-paragraph-1"
+      : "";
 
   const [internalOpen, internalSetOpen] = useState(defaultOpen);
   const open = openState ? openState.open : internalOpen;
@@ -118,7 +107,7 @@ export default function Modal({
           className={`fixed inset-[50%] z-1000 flex h-max max-w-[90vw] transform-[translate(-50%,-50%)] flex-col gap-[1.6rem]
               rounded-[1.6rem] bg-white px-[2.4rem] py-16 text-grey-text-strong
               shadow-[0_16px_25.1px_-2px_var(--color-grey-stroke-weak)] data-[state='closed']:animate-fade-out
-              data-[state='open']:animate-fade-in ${styles[responsiveSize] ?? ""} ${contentProps?.className ?? ""}`}
+              data-[state='open']:animate-fade-in ${modalSizes[size] ?? ""} ${contentProps?.className ?? ""}`}
           onPointerDownOutside={(e) => {
             if (!modal) e.preventDefault();
           }}
@@ -150,6 +139,7 @@ export default function Modal({
                 <Button
                   variant="secondary"
                   size={buttonSize}
+                  className={buttonClass}
                   onClick={() => handleOpenChange(false)}
                 >
                   Secondary
@@ -157,6 +147,7 @@ export default function Modal({
                 <Button
                   variant="primary"
                   size={buttonSize}
+                  className={buttonClass}
                   onClick={() => handleOpenChange(false)}
                 >
                   Primary
@@ -169,9 +160,3 @@ export default function Modal({
     </Dialog.Root>
   );
 }
-
-const styles = {
-  small: "w-[32.2rem]",
-  medium: "w-158",
-  large: "w-200",
-};

@@ -1,5 +1,6 @@
 "use client";
 
+import { apiRequestJson } from "@/lib/apiClient";
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,11 +10,11 @@ import Button from "@/components/ui/Button";
 import Dropdown from "@/components/ui/Dropdown";
 import InvitationTypes from "@/components/InvitationTypes";
 import { baseUserSchema, studentSchema } from "@/schemas/user";
-import type { UserType } from "@db/generated/enums";
+import { UserType } from "@db/generated/enums";
 
 export default function InviteUserPage() {
   const { data: session } = useSession();
-  const canInviteAdmins = session?.user?.activeType === "SuperAdmin";
+  const canInviteAdmins = session?.user?.activeType === UserType.SuperAdmin;
   const router = useRouter();
   const [types, setTypes] = useState<UserType[]>([]);
   const [accessibilityNeeds, setAccessibilityNeeds] = useState<string[]>([]);
@@ -21,16 +22,16 @@ export default function InviteUserPage() {
   const [accommodationError, setAccommodationError] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const isStudent = types.includes("Student");
+  const isStudent = types.includes(UserType.Student);
 
   useEffect(() => {
     if (!isStudent) return;
     const controller = new AbortController();
-    fetch("/api/accommodations", { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok)
-          throw new Error("Unable to load accessibility options.");
-        const options: { label: string }[] = await response.json();
+    apiRequestJson<{ label: string }[]>("/api/accommodations", {
+      signal: controller.signal,
+    })
+      .then((options) => {
+        if (controller.signal.aborted) return;
         setAccommodations(options.map(({ label }) => label));
         setAccommodationError("");
       })
@@ -66,18 +67,12 @@ export default function InviteUserPage() {
     }
     setSubmitting(true);
     try {
-      const response = await fetch("/api/users", {
+      const result = await apiRequestJson<{ id: string }>("/api/users", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(parsed.data),
       });
-      const result = await response.json();
-      if (!response.ok)
-        throw new Error(
-          typeof result.error === "string"
-            ? result.error
-            : "Unable to invite this user. Check their details and try again.",
-        );
+
       router.push(`/profile/${result.id}`);
       router.refresh();
     } catch (cause) {

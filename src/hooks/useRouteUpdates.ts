@@ -1,9 +1,8 @@
 "use client";
 
 import type { RouteUpdate, RouteChanges } from "@/types/notifications";
-
 import { useEffect, useRef } from "react";
-import { useRealtimeSocket } from "@/components/NotificationProvider";
+import { useRealtime } from "@/components/RealtimeProvider";
 
 const DEBOUNCE_MS = 300;
 
@@ -19,7 +18,7 @@ export function useRouteUpdates(
   onUpdate: (changes: RouteChanges) => void,
   options?: { routeId?: string | null },
 ) {
-  const socket = useRealtimeSocket();
+  const { socket } = useRealtime();
   const routeId = options?.routeId;
   // Passing `routeId: null` (not yet known) waits instead of matching all.
   const scoped = routeId !== undefined;

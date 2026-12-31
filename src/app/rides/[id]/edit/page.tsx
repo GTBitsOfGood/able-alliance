@@ -1,5 +1,6 @@
-import { RideForm } from "@/app/rides/new/RideForm";
-import { getUserFromRequest, isAdmin } from "@/utils/authUser";
+import { RideForm } from "@/components/rides/RideForm";
+import { getUserFromRequest } from "@/lib/apiRoute";
+import { isAdmin } from "@/utils/userTypes";
 
 export default async function EditRidePage({
   params,

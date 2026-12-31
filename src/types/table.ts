@@ -1,11 +1,24 @@
-import type { ComponentProps, ReactNode } from "react";
+import { type ComponentProps, type ReactNode } from "react";
+
+export enum TableDataType {
+  String = "string",
+  StringArray = "string[]",
+  Number = "number",
+  NumberArray = "number[]",
+  Other = "other",
+}
+
+export enum SortDirection {
+  Asc = "asc",
+  Desc = "desc",
+}
 
 export type TableSize = "small" | "medium" | "large";
 
 export interface TableColumn {
   content: string;
   width?: string;
-  datatype?: "string" | "string[]" | "number" | "number[]" | "other";
+  datatype?: TableDataType;
   styleProps?: ComponentProps<"th">;
 }
 
@@ -18,19 +31,20 @@ export interface TableRowAction {
 export interface TableDataCell {
   content: ReactNode;
   value?: string | number;
+  searchText?: string;
   wrap?: boolean;
   styleProps?: ComponentProps<"td">;
 }
 
 export interface TableDataRow {
-  key?: string;
+  key: string;
   cells: TableDataCell[];
-  label?: string;
+  label: string;
   actions?: TableRowAction[];
   styleProps?: ComponentProps<"tr">;
 }
 
 export interface TableSort {
   index: number;
-  direction: "asc" | "desc";
+  direction: SortDirection;
 }

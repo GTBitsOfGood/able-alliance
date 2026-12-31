@@ -1,21 +1,17 @@
 "use client";
 
-import { ICON_SIZES } from "@/utils/iconSizes";
-
+import { apiRequest, apiRequestJson } from "@/lib/apiClient";
+import { ICON_SIZES } from "@/styles/iconSizes";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
-
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Button from "@/components/ui/Button";
 import TextInput from "@/components/ui/TextInput";
 import Dropdown from "@/components/ui/Dropdown";
-import { ProfileRidesTab } from "@/app/profile/ProfileRidesTab";
+import { ProfileRidesTab } from "@/components/profile/ProfileRidesTab";
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
-
-import { VehicleAccessibility } from "@db/generated/browser";
+import { type Vehicle, VehicleAccessibility } from "@db/generated/browser";
 
 const VEHICLE_ACCESSIBILITY_OPTIONS = Object.values(VehicleAccessibility);
-
-import type { Vehicle } from "@db/generated/browser";
 
 interface VehicleDetailsPanelProps {
   vehicleId: string;
@@ -39,8 +35,9 @@ export default function VehicleDetailsPanel({
   const [licensePlate, setLicensePlate] = useState("");
   const [description, setDescription] = useState("");
   const [seatCount, setSeatCount] = useState("");
-  const [accessibility, setAccessibility] =
-    useState<Vehicle["accessibility"]>("None");
+  const [accessibility, setAccessibility] = useState<Vehicle["accessibility"]>(
+    VehicleAccessibility.None,
+  );
   const [isEditing, setIsEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -48,8 +45,7 @@ export default function VehicleDetailsPanel({
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   useEffect(() => {
-    fetch(`/api/vehicles/${vehicleId}`)
-      .then((r) => r.json())
+    apiRequestJson<Vehicle>(`/api/vehicles/${vehicleId}`)
       .then((v: Vehicle) => {
         setVehicle(v);
         setName(v.name);
@@ -89,22 +85,20 @@ export default function VehicleDetailsPanel({
     setSaving(true);
     setSaveError(null);
     try {
-      const res = await fetch(`/api/vehicles/${vehicleId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: name.trim(),
-          licensePlate: licensePlate.trim(),
-          description: description.trim() || undefined,
-          accessibility,
-          seatCount: count,
-        }),
-      });
-      if (!res.ok) {
-        const body = await res.json();
-        throw new Error(body.error ?? res.statusText);
-      }
-      const updated: Vehicle = await res.json();
+      const updated = await apiRequestJson<Vehicle>(
+        `/api/vehicles/${vehicleId}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: name.trim(),
+            licensePlate: licensePlate.trim(),
+            description: description.trim() || undefined,
+            accessibility,
+            seatCount: count,
+          }),
+        },
+      );
       setVehicle(updated);
       setIsEditing(false);
       onSaved?.();
@@ -118,13 +112,9 @@ export default function VehicleDetailsPanel({
   const handleDelete = async () => {
     setDeleting(true);
     try {
-      const res = await fetch(`/api/vehicles/${vehicleId}`, {
+      await apiRequest(`/api/vehicles/${vehicleId}`, {
         method: "DELETE",
       });
-      if (!res.ok) {
-        const body = await res.json();
-        throw new Error(body.error ?? res.statusText);
-      }
       onDeleted();
     } catch {
       setDeleting(false);
@@ -257,7 +247,8 @@ export default function VehicleDetailsPanel({
                   setAccessibility(
                     typeof v === "string"
                       ? (v as Vehicle["accessibility"])
-                      : ((v[0] ?? "None") as Vehicle["accessibility"]),
+                      : ((v[0] ??
+                          VehicleAccessibility.None) as Vehicle["accessibility"]),
                   )
                 }
                 className="max-w-140 flex-1 basis-xs"

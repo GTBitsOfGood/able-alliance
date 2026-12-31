@@ -1,12 +1,17 @@
 "use client";
 
+import { apiRequestJson } from "@/lib/apiClient";
 import type { AuditEntry, AuditResponse } from "@/types/audit";
-
 import { useEffect, useState } from "react";
 import { Dialog } from "radix-ui";
 import Modal from "@/components/ui/Modal";
 import Button from "@/components/ui/Button";
-import { actorName, entryTime, fieldLabel, summaryValue } from "./auditLog";
+import {
+  actorName,
+  entryTime,
+  fieldLabel,
+  summaryValue,
+} from "@/utils/auditLog";
 
 type AuditHistoryModalProps = {
   entry: AuditEntry;
@@ -34,11 +39,9 @@ export default function AuditHistoryModal({
       page: String(page),
       pageSize: "50",
     });
-    fetch(`/api/audit-entries?${params}`, { signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) throw new Error("Unable to load history");
-        return response.json() as Promise<AuditResponse>;
-      })
+    apiRequestJson<AuditResponse>(`/api/audit-entries?${params}`, {
+      signal: controller.signal,
+    })
       .then((response) => {
         if (controller.signal.aborted) return;
         setEntries((previous) =>

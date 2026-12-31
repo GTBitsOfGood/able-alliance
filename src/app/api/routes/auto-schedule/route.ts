@@ -1,42 +1,22 @@
+import { withShiftSchedulingLock } from "@/services/shifts";
+import { isAdmin } from "@/utils/userTypes";
 import { NextRequest, NextResponse } from "next/server";
 import { formatMinutes, isServiceDate } from "@/utils/rideTiming";
 import { isValidId } from "@/utils/ids";
-import { getUserFromRequest } from "@/utils/authUser";
-import { HTTP_STATUS_CODE } from "@/utils/consts";
-import { HttpError, errorResponse } from "@/utils/errors";
-import {
-  scheduleRouteWhileLocked,
-  withSchedulingLock,
-} from "@/server/actions/RouteAction";
-import { type Assignment, applyAssignments } from "@/server/applyAssignments";
-import { planDay, AutoScheduleConflictError } from "@/server/autoSchedule";
+import { authorizeRequest, errorResponse } from "@/lib/apiRoute";
+import { HTTP_STATUS_CODE } from "@/constants/http";
+import { HttpError, ArgumentError, ConflictError } from "@/utils/errors";
+import { scheduleRouteWhileLocked } from "@/services/routes";
+import { type Assignment, applyAssignments } from "@/lib/applyAssignments";
+import { planDay, AutoScheduleConflictError } from "@/lib/autoSchedule";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-async function requireAdmin() {
-  try {
-    const user = await getUserFromRequest();
-    if (user.activeType === "Admin" || user.activeType === "SuperAdmin")
-      return { user };
-    return {
-      response: NextResponse.json(
-        { error: "Only admins can use auto-scheduling." },
-        { status: HTTP_STATUS_CODE.FORBIDDEN },
-      ),
-    };
-  } catch {
-    return {
-      response: NextResponse.json(
-        { error: "You must be signed in to use auto-scheduling." },
-        { status: HTTP_STATUS_CODE.UNAUTHORIZED },
-      ),
-    };
-  }
-}
-
 export async function GET(req: NextRequest) {
-  const auth = await requireAdmin();
-  if ("response" in auth) return auth.response;
+  const { response } = await authorizeRequest((user) =>
+    isAdmin(user.activeType),
+  );
+  if (response) return response;
 
   const date = req.nextUrl.searchParams.get("date") ?? "";
   if (!DATE_RE.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`))) {
@@ -61,10 +41,7 @@ export async function GET(req: NextRequest) {
 }
 
 function badRequest(error: string, details: string[] = []) {
-  return NextResponse.json(
-    { error, details },
-    { status: HTTP_STATUS_CODE.BAD_REQUEST },
-  );
+  return errorResponse(new ArgumentError(error, details));
 }
 
 /** Returns field-level problems with a POST body, or [] when it is usable. */
@@ -89,7 +66,7 @@ function validateBody(body: unknown): string[] {
   const seen = new Set<string>();
   assignments.forEach((a: unknown, i) => {
     const entry = (a ?? {}) as Record<string, unknown>;
-    for (const field of ["rideId", "driverId", "vehicleId"] as const) {
+    for (const field of ["rideId", "shiftId"] as const) {
       const id = entry[field];
       if (typeof id !== "string" || !isValidId(id))
         problems.push(`assignments[${i}].${field} must be a valid UUID.`);
@@ -106,8 +83,10 @@ function validateBody(body: unknown): string[] {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requireAdmin();
-  if ("response" in auth) return auth.response;
+  const { user, response } = await authorizeRequest((user) =>
+    isAdmin(user.activeType),
+  );
+  if (response) return response;
 
   let body: unknown;
   try {
@@ -129,8 +108,7 @@ export async function POST(req: NextRequest) {
 
   const assignments = rawAssignments.map((a) => ({
     rideId: a.rideId.toLowerCase(),
-    driverId: a.driverId.toLowerCase(),
-    vehicleId: a.vehicleId.toLowerCase(),
+    shiftId: a.shiftId.toLowerCase(),
   }));
   try {
     if (validateOnly) {
@@ -142,23 +120,22 @@ export async function POST(req: NextRequest) {
     // Batches with different resources can still target the same rides.
     // Acquire route locks in a consistent order during apply.
     assignments.sort((a, b) => a.rideId.localeCompare(b.rideId));
-    const results = await withSchedulingLock(assignments, (tx, afterCommit) =>
-      applyAssignments(date, assignments, tx, afterCommit, auth.user.userId, {
-        scheduleAssignment: scheduleRouteWhileLocked,
-        planAssignments: planDay,
-        formatPickup: formatMinutes,
-      }),
+    const results = await withShiftSchedulingLock(
+      assignments.map((assignment) => assignment.shiftId),
+      (tx, afterCommit) =>
+        applyAssignments(date, assignments, tx, afterCommit, user.userId, {
+          scheduleAssignment: scheduleRouteWhileLocked,
+          planAssignments: planDay,
+          formatPickup: formatMinutes,
+        }),
     );
     return NextResponse.json({ results }, { status: HTTP_STATUS_CODE.OK });
   } catch (e) {
-    if (e instanceof AutoScheduleConflictError || e instanceof HttpError) {
-      return NextResponse.json(
-        {
-          error: e.message,
-          details: e instanceof AutoScheduleConflictError ? e.details : [],
-        },
-        { status: HTTP_STATUS_CODE.CONFLICT },
-      );
+    if (
+      e instanceof AutoScheduleConflictError ||
+      (e instanceof HttpError && e.statusCode < 500)
+    ) {
+      return errorResponse(new ConflictError(e.message, e.details));
     }
     console.error("[POST /api/routes/auto-schedule]", e);
     return errorResponse(e);

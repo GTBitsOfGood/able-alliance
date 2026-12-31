@@ -1,35 +1,28 @@
 import { db } from "@db";
-import { hasAdminType } from "@/utils/userTypes";
+import { hasAdminType, isAdmin } from "@/utils/userTypes";
 import { UserType } from "@db/generated/enums";
 import { z } from "zod";
 import { NextRequest, NextResponse } from "next/server";
-import { getUserFromRequest, isAdmin } from "@/utils/authUser";
-import { createUser, getUsers } from "@/server/actions/UserAction";
+import {
+  errorResponse,
+  authorizeRequest,
+  readJsonObjectBody,
+} from "@/lib/apiRoute";
+import { createUser, getUsers } from "@/services/users";
 import {
   baseUserSchema,
   studentSchema,
   type StudentInput,
 } from "@/schemas/user";
-import { HTTP_STATUS_CODE } from "@/utils/consts";
-import { findInvalidAccommodations } from "@/server/actions/AccommodationAction";
-import { ArgumentError, errorResponse } from "@/utils/errors";
+import { HTTP_STATUS_CODE } from "@/constants/http";
+import { findInvalidAccommodations } from "@/services/accommodations";
+import { ArgumentError, ForbiddenError } from "@/utils/errors";
 
 export async function GET(request: NextRequest) {
-  let user;
-  try {
-    user = await getUserFromRequest();
-  } catch {
-    return NextResponse.json(
-      { error: "Unauthorized" },
-      { status: HTTP_STATUS_CODE.UNAUTHORIZED },
-    );
-  }
-  if (!isAdmin(user.activeType)) {
-    return NextResponse.json(
-      { error: "Forbidden" },
-      { status: HTTP_STATUS_CODE.FORBIDDEN },
-    );
-  }
+  const { response } = await authorizeRequest((user) =>
+    isAdmin(user.activeType),
+  );
+  if (response) return response;
   try {
     const searchParams = request.nextUrl.searchParams;
     //so you can filter by the type of user
@@ -71,31 +64,12 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  let user;
+  const { user, response } = await authorizeRequest((user) =>
+    isAdmin(user.activeType),
+  );
+  if (response) return response;
   try {
-    user = await getUserFromRequest();
-  } catch {
-    return NextResponse.json(
-      { error: "Unauthorized" },
-      { status: HTTP_STATUS_CODE.UNAUTHORIZED },
-    );
-  }
-  if (!isAdmin(user.activeType)) {
-    return NextResponse.json(
-      { error: "Forbidden" },
-      { status: HTTP_STATUS_CODE.FORBIDDEN },
-    );
-  }
-  try {
-    const body = await request.json().catch(() => {
-      throw new ArgumentError("Invalid JSON body");
-    });
-    if (typeof body !== "object" || body === null || Array.isArray(body)) {
-      return NextResponse.json(
-        { error: "Invalid request body" },
-        { status: HTTP_STATUS_CODE.BAD_REQUEST },
-      );
-    }
+    const body = await readJsonObjectBody(request);
     const username =
       typeof body.username === "string"
         ? body.username.trim().toLowerCase()
@@ -106,27 +80,22 @@ export async function POST(request: NextRequest) {
     };
     let parsed;
 
-    if (Array.isArray(body.types) && body.types.includes("Student")) {
+    if (Array.isArray(body.types) && body.types.includes(UserType.Student)) {
       parsed = studentSchema.safeParse(userData);
     } else {
       parsed = baseUserSchema.safeParse(userData);
     }
 
     if (!parsed.success) {
-      return NextResponse.json(parsed.error.format(), {
-        status: HTTP_STATUS_CODE.BAD_REQUEST,
-      });
+      return errorResponse(parsed.error);
     }
 
-    if (user.activeType !== "SuperAdmin" && hasAdminType(parsed.data)) {
-      return NextResponse.json(
-        { error: "Forbidden" },
-        { status: HTTP_STATUS_CODE.FORBIDDEN },
-      );
+    if (user.activeType !== UserType.SuperAdmin && hasAdminType(parsed.data)) {
+      return errorResponse(new ForbiddenError());
     }
 
     const data = parsed.data;
-    const studentInfo = data.types.includes("Student")
+    const studentInfo = data.types.includes(UserType.Student)
       ? (data as StudentInput).studentInfo
       : undefined;
     if (studentInfo?.accessibilityNeeds?.length) {
@@ -134,9 +103,8 @@ export async function POST(request: NextRequest) {
         studentInfo.accessibilityNeeds,
       );
       if (invalid.length) {
-        return NextResponse.json(
-          { error: `Invalid accommodations: ${invalid.join(", ")}` },
-          { status: HTTP_STATUS_CODE.BAD_REQUEST },
+        return errorResponse(
+          new ArgumentError(`Invalid accommodations: ${invalid.join(", ")}`),
         );
       }
     }
