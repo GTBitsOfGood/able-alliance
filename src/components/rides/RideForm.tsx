@@ -33,7 +33,7 @@ import Link from "next/link";
 import { TimeInput } from "@/components/ui/TimeInput";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import { RideTimingNote } from "@/components/RideTimingNote";
-import { useLocationUpdates } from "@/hooks/useLocationUpdates";
+import { useLocations } from "@/hooks/useLocations";
 import { getEarliestPickupTime, getTripWindowBounds } from "@/utils/rideTiming";
 import mapboxgl from "mapbox-gl";
 import {
@@ -41,7 +41,6 @@ import {
   getDirectionsGeometry,
   getRouteLinePaint,
 } from "@/utils/mapbox";
-import { type Location } from "@db/generated/browser";
 
 function isServiceDay(date: Date): boolean {
   const day = date.getDay();
@@ -98,12 +97,25 @@ export function RideForm({
     if (!isMobileLayout) return;
     e.target.scrollIntoView({ behavior: "smooth", block: "start" });
   }
-  const [locations, setLocations] = useState<Location[]>([]);
-  const [loading, setLoading] = useState(true);
+  const {
+    locations,
+    loading: locationsLoading,
+    error: locationsError,
+  } = useLocations();
+  const [editLoading, setEditLoading] = useState(!!editId);
+  const loading = locationsLoading || editLoading;
+  const defaultsInitialized = useRef(false);
   const [editAllowed, setEditAllowed] = useState(!editId);
   const [originalRide, setOriginalRide] = useState<RouteResponse | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const displayedError =
+    error ??
+    locationsError ??
+    (!locationsLoading && locations.length === 0
+      ? "No locations available. Please contact an administrator."
+      : null);
 
   // Form fields
   const [pickupLocationName, setPickupLocationName] = useState("");
@@ -155,94 +167,97 @@ export function RideForm({
   const dotMarkerRefs = useRef<mapboxgl.Marker[]>([]);
 
   useEffect(() => {
-    if (error) {
+    if (displayedError) {
       errorRef.current?.focus();
       errorRef.current?.scrollIntoView({ block: "center" });
     }
-  }, [error]);
+  }, [displayedError]);
 
   useEffect(() => {
-    async function fetchLocations() {
+    if (!editId) return;
+    let cancelled = false;
+
+    async function initializeEdit() {
       try {
-        const data = await apiRequestJson<Location[]>("/api/locations");
-        setLocations(data);
+        const ride = await apiRequestJson<RouteResponse>(
+          `/api/routes/${editId}`,
+        );
+        if (cancelled) return;
+        setOriginalRide(ride);
+        const allowed = admin
+          ? EDITABLE_RIDE_STATUSES.has(ride.status)
+          : canStudentEditRide(ride);
+        setEditAllowed(allowed);
+        if (!allowed)
+          setError(
+            `This ride cannot be edited. Students must edit more than ${STUDENT_EDIT_MIN_NOTICE_HOURS} hours before pickup.`,
+          );
+        const day = new Date(
+          new Date(ride.scheduledPickupTime).toLocaleString("en-US", {
+            timeZone: "America/New_York",
+          }),
+        );
+        setSelectedDate(day);
+        setCurrentMonth(day);
+        const proposal = ride.proposedRideChange;
 
-        if (editId) {
-          const ride = await apiRequestJson<RouteResponse>(
-            `/api/routes/${editId}`,
-          );
-          setOriginalRide(ride);
-          const allowed = admin
-            ? EDITABLE_RIDE_STATUSES.has(ride.status)
-            : canStudentEditRide(ride);
-          setEditAllowed(allowed);
-          if (!allowed)
-            setError(
-              `This ride cannot be edited. Students must edit more than ${STUDENT_EDIT_MIN_NOTICE_HOURS} hours before pickup.`,
-            );
-          const day = new Date(
-            new Date(ride.scheduledPickupTime).toLocaleString("en-US", {
-              timeZone: "America/New_York",
-            }),
-          );
-          setSelectedDate(day);
-          setCurrentMonth(day);
-          const proposal = ride.proposedRideChange;
-
-          setPickupTime(
-            estTimeStr(
-              new Date(
-                proposal?.scheduledPickupTime ?? ride.scheduledPickupTime,
-              ),
-            ),
-          );
-          setTripWindowFromTime(
-            estTimeStr(
-              new Date(proposal?.tripWindowStart ?? ride.tripWindowStart),
-            ),
-          );
-          setTripWindowToTime(
-            estTimeStr(new Date(proposal?.tripWindowEnd ?? ride.tripWindowEnd)),
-          );
-          setPickupLocationName(proposal?.pickup.name ?? ride.pickup.name);
-          setDropoffLocationName(proposal?.dropoff.name ?? ride.dropoff.name);
-        } else if (!isMobileLayoutRef.current) {
-          if (data.length > 0) {
-            setPickupLocationName(data[0].name);
-          }
-          if (data.length > 1) {
-            setDropoffLocationName(data[1].name);
-          }
-        }
-
-        if (data.length === 0) {
-          setError("No locations available. Please contact an administrator.");
-        }
-      } catch (e) {
+        setPickupTime(
+          estTimeStr(
+            new Date(proposal?.scheduledPickupTime ?? ride.scheduledPickupTime),
+          ),
+        );
+        setTripWindowFromTime(
+          estTimeStr(
+            new Date(proposal?.tripWindowStart ?? ride.tripWindowStart),
+          ),
+        );
+        setTripWindowToTime(
+          estTimeStr(new Date(proposal?.tripWindowEnd ?? ride.tripWindowEnd)),
+        );
+        setPickupLocationName(proposal?.pickup.name ?? ride.pickup.name);
+        setDropoffLocationName(proposal?.dropoff.name ?? ride.dropoff.name);
+      } catch (reason) {
+        if (cancelled) return;
         setError(
-          "Unable to load locations. " +
-            (e instanceof Error ? e.message : "Unknown error"),
+          "Unable to load ride. " +
+            (reason instanceof Error ? reason.message : "Unknown error"),
         );
       } finally {
-        setLoading(false);
+        if (!cancelled) setEditLoading(false);
       }
     }
 
-    fetchLocations();
+    void initializeEdit();
+    return () => {
+      cancelled = true;
+    };
   }, [editId, admin]);
 
-  // Pick up locations added or removed by an admin while this page is open.
-  useLocationUpdates(async () => {
-    try {
-      const data = await apiRequestJson<Location[]>("/api/locations");
-      const names = new Set(data.map((l) => l.name));
-      setLocations(data);
-      setPickupLocationName((name) => (names.has(name) ? name : ""));
-      setDropoffLocationName((name) => (names.has(name) ? name : ""));
-    } catch {
-      // Keep showing the last known locations.
-    }
-  });
+  useEffect(() => {
+    if (
+      editId ||
+      locationsLoading ||
+      locationsError ||
+      defaultsInitialized.current
+    )
+      return;
+    defaultsInitialized.current = true;
+    if (isMobileLayoutRef.current) return;
+
+    // Apply desktop defaults only on the first successful location load.
+    setPickupLocationName(locations[0]?.name ?? "");
+    setDropoffLocationName(locations[1]?.name ?? "");
+  }, [editId, locations, locationsLoading, locationsError]);
+
+  useEffect(() => {
+    if (loading || locationsError) return;
+    const names = new Set(locations.map((location) => location.name));
+
+    // Reconcile locations without reinitializing the rest of the form.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPickupLocationName((name) => (names.has(name) ? name : ""));
+    setDropoffLocationName((name) => (names.has(name) ? name : ""));
+  }, [locations, loading, locationsError]);
 
   useEffect(() => {
     try {
@@ -836,7 +851,7 @@ export function RideForm({
 
   return (
     <div className={styles.container}>
-      {error && (
+      {displayedError && (
         <div
           ref={errorRef}
           tabIndex={-1}
@@ -853,7 +868,7 @@ export function RideForm({
             className="shrink-0"
             aria-hidden="true"
           />
-          Error: {error}
+          Error: {displayedError}
         </div>
       )}
       <main className={styles.main}>

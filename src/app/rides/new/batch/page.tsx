@@ -1,13 +1,13 @@
 "use client";
 
-import { apiRequest, apiRequestJson } from "@/lib/apiClient";
+import { apiRequest } from "@/lib/apiClient";
 import { ICON_SIZES } from "@/styles/iconSizes";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { estDateKey, estNowWallClock, toEstUtc } from "@/utils/dateEst";
 import { useRouter } from "next/navigation";
-import { type Location } from "@db/generated/browser";
+import { useLocations } from "@/hooks/useLocations";
 import { SERVICE_END_TIME } from "@/constants/ridePolicy";
 import { TimeInput } from "@/components/ui/TimeInput";
 import RecurrenceFields from "@/components/RecurrenceFields";
@@ -85,37 +85,39 @@ function isWeekday(date: string) {
 
 export default function BatchRidePage() {
   const router = useRouter();
-  const [locations, setLocations] = useState<Location[]>([]);
+  const { locations, loading, error: locationsError } = useLocations();
   const [rides, setRides] = useState<RideDraft[]>([newRide()]);
-  const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const errorRef = useRef<HTMLDivElement>(null);
   const locationOptions = locations
     .map(({ name }) => ({ value: name, label: name }))
     .toSorted((a, b) => a.label.localeCompare(b.label));
   const [error, setError] = useState<string | null>(null);
+  const displayedError = error ?? locationsError;
 
   useEffect(() => {
-    apiRequestJson<Location[]>("/api/locations")
-      .then((data) => {
-        setLocations(data);
-      })
-      .catch((reason: unknown) => {
-        setError(
-          reason instanceof Error
-            ? reason.message
-            : "Unable to load locations.",
-        );
-      })
-      .finally(() => setLoading(false));
-  }, []);
+    if (loading || locationsError) return;
+    const names = new Set(locations.map((location) => location.name));
+
+    // Preserve every draft field except stops that are no longer available.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setRides((current) =>
+      current.map((ride) => {
+        const pickup = names.has(ride.pickup) ? ride.pickup : "";
+        const dropoff = names.has(ride.dropoff) ? ride.dropoff : "";
+        return pickup === ride.pickup && dropoff === ride.dropoff
+          ? ride
+          : { ...ride, pickup, dropoff };
+      }),
+    );
+  }, [locations, loading, locationsError]);
 
   useEffect(() => {
-    if (error) {
+    if (displayedError) {
       errorRef.current?.focus();
       errorRef.current?.scrollIntoView({ block: "center" });
     }
-  }, [error]);
+  }, [displayedError]);
 
   function updateRide(index: number, patch: Partial<RideDraft>) {
     setRides((current) =>
@@ -254,14 +256,14 @@ export default function BatchRidePage() {
 
   return (
     <div className="min-h-[calc(100vh-8rem)] bg-solid-bg-base">
-      {error && (
+      {displayedError && (
         <div
           ref={errorRef}
           tabIndex={-1}
           className="sticky top-0 z-300 max-h-[50dvh] scroll-my-[1.6rem] overflow-y-auto bg-[#fde8e8] px-8 py-[1.2rem] text-status-red-text [font:400_1.6rem/2.4rem_var(--font-paragraph)]"
           role="alert"
         >
-          {error}
+          {displayedError}
         </div>
       )}
       <main className={styles.main}>
