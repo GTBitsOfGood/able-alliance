@@ -20,12 +20,15 @@ export type CalendarShift = ShiftInput & {
   _count: { routes: number };
 };
 
-export type ShiftPlanner = {
+export type ShiftCoverageSummary = {
+  missingDays: string[];
+  emptyDays: string[];
+  through: string;
+};
+
+export type ShiftPlanner = ShiftCoverageSummary & {
   shifts: CalendarShift[];
   previous: CalendarShift[];
   drivers: CalendarShift["driver"][];
   vehicles: CalendarShift["vehicle"][];
-  missingDays: string[];
-  emptyDays: string[];
-  through: string;
 };

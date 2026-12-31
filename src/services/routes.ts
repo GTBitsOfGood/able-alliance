@@ -1,8 +1,10 @@
-import { getTotalDelayMinutes } from "@/utils/rideDelay";
 import {
-  lockSchedulingResources,
-  type SchedulingResources,
-} from "@/lib/schedulingLocks";
+  getShiftById,
+  withShiftSchedulingLock,
+  ShiftUnavailableError,
+} from "@/services/shifts";
+import { getTotalDelayMinutes } from "@/utils/rideDelay";
+import { withSchedulingLock } from "@/lib/schedulingLocks";
 import {
   DRIVER_DELAY_MINUTE_INCREMENT,
   DRIVER_MAX_DELAY_MINUTES,
@@ -443,24 +445,6 @@ export const markRouteMissing = (routeId: string, actorId: string) =>
     },
   );
 
-export async function withSchedulingLock<T>(
-  resources: SchedulingResources[],
-  fn: (tx: Prisma.TransactionClient, afterCommit: (() => void)[]) => Promise<T>,
-): Promise<T> {
-  const afterCommit: (() => void)[] = [];
-  const result = await db.$transaction(
-    async (tx) => {
-      await lockSchedulingResources(tx, resources);
-      return fn(tx, afterCommit);
-    },
-    { timeout: 120_000 },
-  );
-  for (const notify of afterCommit) notify();
-  return result;
-}
-
-class AssignmentUnavailableError extends ConflictError {}
-
 class InvalidAssignmentError extends ArgumentError {}
 
 export class BookingConflictError extends ConflictError {
@@ -487,46 +471,6 @@ export async function scheduleRoute(
   return withShiftSchedulingLock([shiftId], (tx, afterCommit) =>
     scheduleRouteWhileLocked(routeId, shiftId, tx, afterCommit, actorId, from),
   );
-}
-
-/** Resolve and lock the resources, then reject shifts changed while acquiring locks. */
-export async function withShiftSchedulingLock<T>(
-  shiftIds: string[],
-  fn: (tx: Prisma.TransactionClient, afterCommit: (() => void)[]) => Promise<T>,
-) {
-  const ids = [...new Set(shiftIds.map((id) => id.toLowerCase()))];
-  const select = { id: true, driverId: true, vehicleId: true } as const;
-  const shifts = await db.shift.findMany({
-    where: { id: { in: ids } },
-    select,
-  });
-  if (shifts.length !== ids.length)
-    throw new AssignmentUnavailableError(
-      "A selected shift no longer exists. Refresh and try again.",
-    );
-
-  return withSchedulingLock(shifts, async (tx, afterCommit) => {
-    const current = await tx.shift.findMany({
-      where: { id: { in: ids } },
-      select,
-    });
-    if (
-      current.length !== shifts.length ||
-      shifts.some((shift) => {
-        const latest = current.find((candidate) => candidate.id === shift.id);
-        return (
-          !latest ||
-          latest.driverId !== shift.driverId ||
-          latest.vehicleId !== shift.vehicleId
-        );
-      })
-    )
-      throw new AssignmentUnavailableError(
-        "A selected shift changed. Refresh and try again.",
-      );
-
-    return fn(tx, afterCommit);
-  });
 }
 
 /** Caller must hold the driver and vehicle locks in this transaction. */
@@ -576,14 +520,7 @@ async function assignRoute(
     if (!route) throw new NotFoundError("Route not found");
     if (!from.includes(route.status)) throw new ConflictError(expected);
 
-    const shift = await tx.shift.findUnique({
-      where: { id: shiftId },
-      include: { driver: { include: userInclude }, vehicle: true },
-    });
-    if (!shift)
-      throw new AssignmentUnavailableError(
-        "The selected shift no longer exists.",
-      );
+    const shift = await getShiftById(shiftId, tx);
     const { driver, vehicle, driverId } = shift;
     if (
       !hasUserType(driver, UserType.Driver) ||
@@ -946,7 +883,7 @@ async function retainRideAssignment(
     // A stale existing assignment must not block an otherwise valid approval.
     if (!(
       error instanceof BookingConflictError ||
-      error instanceof AssignmentUnavailableError ||
+      error instanceof ShiftUnavailableError ||
       error instanceof InvalidAssignmentError
     ))
       throw error;

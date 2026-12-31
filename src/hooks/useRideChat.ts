@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { toast } from "react-toast";
 import type { Socket } from "socket.io-client";
@@ -18,14 +18,12 @@ export function useRideChat({
   routeId,
   routeStatus,
   enabled = true,
-  refreshKey,
   onActivity,
   onLocation,
 }: {
   routeId: string;
   routeStatus?: RouteStatus;
   enabled?: boolean;
-  refreshKey?: unknown;
   onActivity?: () => void;
   onLocation?: (location: Coordinates) => void;
 }) {
@@ -51,6 +49,9 @@ export function useRideChat({
     error: null as string | null,
   });
   const [revision, setRevision] = useState(0);
+  const refreshHistory = useCallback(() => {
+    setRevision((current) => current + 1);
+  }, []);
   const callbacks = useRef({ onActivity, onLocation, session });
   useEffect(() => {
     callbacks.current = { onActivity, onLocation, session };
@@ -164,7 +165,7 @@ export function useRideChat({
           });
       });
     return () => controller.abort();
-  }, [routeId, routeStatus, status, key, revision, refreshKey, closed]);
+  }, [routeId, routeStatus, status, key, revision, closed]);
 
   const input = draft.key === key ? draft.text : "";
   const readOnly = !!routeStatus && (isChatClosed(routeStatus) || closed);
@@ -175,6 +176,7 @@ export function useRideChat({
 
   return {
     socketRef,
+    refreshHistory,
     connected,
     closed,
     messages: timeline.key === key ? timeline.messages : [],

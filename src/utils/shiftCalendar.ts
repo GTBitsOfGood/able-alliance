@@ -17,7 +17,7 @@ import {
 import {
   type CalendarShift,
   type ShiftInput,
-  type ShiftPlanner,
+  type ShiftCoverageSummary,
 } from "@/types/shifts";
 
 export enum ShiftCoverage {
@@ -108,7 +108,7 @@ export function coverageGaps(
 export function shiftNotices({
   emptyDays,
   missingDays,
-}: Pick<ShiftPlanner, "emptyDays" | "missingDays">) {
+}: Pick<ShiftCoverageSummary, "emptyDays" | "missingDays">) {
   const partialDays = missingDays.filter((day) => !emptyDays.includes(day));
   const groups = [
     {

@@ -132,10 +132,13 @@ export default function RideDetailPage({
     enabled:
       session?.user?.activeType === UserType.Driver ||
       session?.user?.activeType === UserType.Student,
-    refreshKey: showChatModal,
     onLocation: setOtherPartyLocation,
   });
-  const { socketRef } = chat;
+  const { socketRef, refreshHistory } = chat;
+  const openChat = useCallback(() => {
+    refreshHistory();
+    setShowChatModal(true);
+  }, [refreshHistory]);
 
   // Open live and archived chat links once the ride is loaded.
   useEffect(() => {
@@ -150,9 +153,9 @@ export default function RideDetailPage({
         !studentDriverChatDisabledReason(route))
     ) {
       openedChatDeepLink.current = route.id;
-      setShowChatModal(true);
+      openChat();
     }
-  }, [searchParams, route, session?.user?.activeType]);
+  }, [searchParams, route, session?.user?.activeType, openChat]);
 
   // Driver actions
   const [markingMissing, setMarkingMissing] = useState(false);
@@ -983,7 +986,7 @@ export default function RideDetailPage({
                 <button
                   type="button"
                   className="box-border flex h-20 w-full cursor-pointer items-center justify-center gap-[0.8rem] rounded-[0.4rem] border-none bg-brand-text p-[1.2rem] font-paragraph text-[1.8rem] font-semibold text-white [transition:background_0.15s] focus:outline-none enabled:hover:bg-brand-accent disabled:cursor-not-allowed disabled:opacity-45 tablet-down:text-[1.6rem] tablet-down:leading-8"
-                  onClick={() => setShowChatModal(true)}
+                  onClick={openChat}
                 >
                   <ChatsCircleIcon
                     size={ICON_SIZES.control}
@@ -1256,7 +1259,7 @@ export default function RideDetailPage({
               className="box-border flex h-20 w-full cursor-pointer items-center justify-center gap-[0.8rem] rounded-[0.4rem] border-none bg-brand-text p-[1.2rem] font-paragraph text-[1.8rem] font-semibold text-white [transition:background_0.15s] focus:outline-none enabled:hover:bg-brand-accent disabled:cursor-not-allowed disabled:opacity-45 tablet-down:text-[1.6rem] tablet-down:leading-8"
               disabled={!!studentChatDisabledReason}
               title={studentChatDisabledReason}
-              onClick={() => setShowChatModal(true)}
+              onClick={openChat}
             >
               <ChatsCircleIcon size={ICON_SIZES.control} aria-hidden="true" />
               <span>View chat</span>

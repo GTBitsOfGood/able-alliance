@@ -25,12 +25,8 @@ import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useAdminRides } from "@/hooks/admin/useAdminRides";
 import { apiRequestJson } from "@/lib/apiClient";
-import type { ShiftPlanner } from "@/types/shifts";
-import { estDateKey } from "@/utils/dateEst";
-import {
-  shiftWeek,
-  shiftNotices as getShiftNotices,
-} from "@/utils/shiftCalendar";
+import type { ShiftCoverageSummary } from "@/types/shifts";
+import { shiftNotices as getShiftNotices } from "@/utils/shiftCalendar";
 import { AdminTableType } from "@/types/admin";
 
 const preferenceKey = "admin-sidebar-collapsed";
@@ -203,28 +199,31 @@ export default function AdminSidebar() {
     [],
   );
 
+  const [coverageStale, setCoverageStale] = useState(false);
+
   useEffect(() => {
     if (!canViewShiftNotices) return;
 
     let controller: AbortController | null = null;
     const refresh = async () => {
       controller?.abort();
-      controller = new AbortController();
+      const requestController = new AbortController();
+      controller = requestController;
 
       try {
-        const week = shiftWeek(estDateKey(new Date()));
-        const data = await apiRequestJson<ShiftPlanner>(
-          `/api/shifts/planner?week=${week}`,
+        const data = await apiRequestJson<ShiftCoverageSummary>(
+          "/api/shifts/coverage",
           {
-            signal: controller.signal,
+            signal: requestController.signal,
             cache: "no-store",
           },
         );
 
+        if (requestController.signal.aborted) return;
         setNotices(getShiftNotices(data));
-      } catch (error) {
-        if (!(error instanceof DOMException && error.name === "AbortError"))
-          setNotices([]);
+        setCoverageStale(false);
+      } catch {
+        if (!requestController.signal.aborted) setCoverageStale(true);
       }
     };
 
@@ -264,9 +263,13 @@ export default function AdminSidebar() {
     !loading && actionRequiredCount
       ? `Rides · ${actionRequiredCount} require action`
       : "Rides";
-  const shiftsLabel = shiftNotices.length
+  const shiftsCoverageStale = canViewShiftNotices && coverageStale;
+  const shiftsSummary = shiftNotices.length
     ? `Shifts, next 2 weeks: ${shiftNotices.map((n) => n.label).join(", ")}`
     : "Shifts";
+  const shiftsLabel = shiftsCoverageStale
+    ? `${shiftsSummary} · Coverage update failed; coverage may be out of date`
+    : shiftsSummary;
   const navItem = `relative flex h-[4.2rem] items-center rounded-[0.4rem] font-heading text-label text-grey-text-weak no-underline transition-colors hover:bg-grey-fill-weak aria-[current=page]:bg-admin-bg aria-[current=page]:text-grey-text-strong ${
     collapsed
       ? "justify-center"
@@ -447,6 +450,19 @@ export default function AdminSidebar() {
                   aria-hidden="true"
                 />
                 {!collapsed && <span>Shifts</span>}
+                {shiftsCoverageStale && (
+                  <span
+                    className={
+                      collapsed
+                        ? "absolute right-2 bottom-2 size-[0.8rem] rounded-full bg-status-amber-icon"
+                        : "text-status-amber-text"
+                    }
+                    title="Coverage update failed; coverage may be out of date"
+                    aria-hidden="true"
+                  >
+                    {!collapsed && "Stale"}
+                  </span>
+                )}
                 {shiftNotices.length > 0 && (
                   <span
                     className={
