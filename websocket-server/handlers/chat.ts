@@ -57,7 +57,11 @@ export function registerChatHandler(
         `sendChatMessage failed for user ${socket.data.user} in room ${room}:`,
         error,
       );
-      socket.emit("chatError", "Failed to send message");
+      socket.emit(
+        "chatError",
+        "Failed to send message",
+        typeof text === "string" ? text : undefined,
+      );
     }
   });
 }

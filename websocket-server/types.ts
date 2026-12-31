@@ -27,7 +27,7 @@ export interface ServerEvents {
   receiveChatMessage: (message: ChatMessage) => void;
   broadcastLocation: (location: Coordinates) => void;
   routeClosed: () => void;
-  chatError: (message: string) => void;
+  chatError: (message: string, failedText?: string) => void;
   locationError: (message: string) => void;
   connectionError: (message: string) => void;
   closeRouteRoomError: (message: string) => void;

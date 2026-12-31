@@ -763,6 +763,7 @@ export default function RideDetailPage({
               : "Ride chat"
         }
         messages={chat.messages}
+        failedMessages={chat.failedMessages}
         subtitle={`${pickupLocationName} → ${dropoffLocationName} · ${formatTime(scheduledPickup)}`}
         currentUserId={session?.user?.userId ?? ""}
         currentUserType={session?.user?.activeType ?? UserType.Student}

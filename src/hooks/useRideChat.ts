@@ -43,6 +43,10 @@ export function useRideChat({
     messages: ChatMessageResponse[];
   }>({ key: "", messages: [] });
   const [draft, setDraft] = useState({ key: "", text: "" });
+  const [failures, setFailures] = useState<
+    { key: string; text: string; id: number }[]
+  >([]);
+  const nextFailureId = useRef(0);
   const [history, setHistory] = useState({
     key: "",
     loading: true,
@@ -104,7 +108,12 @@ export function useRideChat({
     socket.on("broadcastLocation", (location: Coordinates) =>
       callbacks.current.onLocation?.(location),
     );
-    socket.on("chatError", (message: string) => toast.error(message));
+    socket.on("chatError", (message: string, text?: string) => {
+      if (!text) return toast.error(message);
+
+      const failure = { key, text, id: nextFailureId.current++ };
+      setFailures((current) => [...current, failure]);
+    });
 
     // Attach listeners before connecting so the initial history is not missed.
     socket.connect();
@@ -161,12 +170,14 @@ export function useRideChat({
 
   const input = draft.key === key ? draft.text : "";
   const readOnly = !!routeStatus && (isChatClosed(routeStatus) || closed);
-  const sendMessage = () => {
+  const sendMessage = (text = input, retryId?: number) => {
     const socket = socketRef.current;
-    if (!input.trim() || !connected || !socket?.connected || readOnly) return;
+    if (!text.trim() || !connected || !socket?.connected || readOnly) return;
 
-    setDraft({ key, text: "" });
-    socket.emit("sendChatMessage", input.trim());
+    socket.emit("sendChatMessage", text.trim());
+    if (retryId === undefined) setDraft({ key, text: "" });
+    else
+      setFailures((current) => current.filter((entry) => entry.id !== retryId));
   };
 
   return {
@@ -177,7 +188,14 @@ export function useRideChat({
     messages: timeline.key === key ? timeline.messages : [],
     input,
     setInput: (text: string) => setDraft({ key, text }),
-    sendMessage,
+    sendMessage: () => sendMessage(),
+    failedMessages: failures
+      .filter((entry) => entry.key === key)
+      .map(({ id, text }) => ({
+        id,
+        text,
+        retry: () => sendMessage(text, id),
+      })),
     readOnly,
     loading: history.key !== key || history.loading,
     error: (history.key === key ? history.error : null) ?? connectionError,

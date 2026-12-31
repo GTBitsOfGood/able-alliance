@@ -39,6 +39,7 @@ export default function AdminChatView({
         ) : undefined
       }
       messages={chat.messages}
+      failedMessages={chat.failedMessages}
       currentUserId={session?.user?.userId ?? ""}
       currentUserType={session?.user?.activeType ?? UserType.Admin}
       studentId={studentId}
