@@ -20,6 +20,8 @@ interface TextInputProps {
   disabled?: boolean;
   /** Additional class names to apply styles to the text input. Use Tailwind utility classes. */
   className?: string;
+  /** Additional classes for the input or textarea, rather than its wrapper. */
+  inputClassName?: string;
   /** Additional CSS styles to apply to the text input. */
   style?: React.CSSProperties;
   /** Optional icon configuration to render inside the input. */
@@ -46,6 +48,7 @@ export default function TextInput({
   disabled = false,
   style,
   className,
+  inputClassName,
   iconProps,
   value,
   defaultValue,
@@ -62,7 +65,7 @@ export default function TextInput({
     value,
     defaultValue: value === undefined ? defaultValue : undefined,
     onChange,
-    className: `w-full rounded-[0.4rem] border border-grey-stroke-weak bg-solid-bg-sunken px-2 py-3 disabled:cursor-not-allowed disabled:border-grey-off-state disabled:text-grey-off-state disabled:opacity-85 focus:placeholder:text-transparent focus-visible:outline-brand-text ${iconProps ? (iconProps.position === "right" ? "pr-10" : "pl-10") : ""}`,
+    className: `w-full rounded-[0.4rem] border border-grey-stroke-weak bg-solid-bg-sunken px-2 py-3 disabled:cursor-not-allowed disabled:border-grey-off-state disabled:text-grey-off-state disabled:opacity-85 focus:placeholder:text-transparent focus-visible:outline-brand-text ${iconProps ? (iconProps.position === "right" ? "pr-10" : "pl-10") : ""} ${inputClassName ?? ""}`,
   };
 
   return (

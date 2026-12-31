@@ -1,4 +1,4 @@
-import { breakpoints } from "@/utils/breakpoints";
+import { breakpoints } from "@/styles/breakpoints";
 import { useWindowSize } from "react-use";
 
 function getBreakpoint(width: number) {

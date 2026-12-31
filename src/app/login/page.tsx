@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { UserType } from "@db/generated/enums";
-import { ICON_SIZES } from "@/utils/iconSizes";
+import { ICON_SIZES } from "@/styles/iconSizes";
 import { WarningCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { ICON_SIZES } from "@/utils/iconSizes";
+import { ICON_SIZES } from "@/styles/iconSizes";
 import Link from "next/link";
 import {
   createContext,

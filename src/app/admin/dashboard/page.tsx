@@ -1,6 +1,6 @@
 "use client";
 
-import { ICON_SIZES } from "@/utils/iconSizes";
+import { ICON_SIZES } from "@/styles/iconSizes";
 import { CalendarBlankIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import PickupDemandHeatmap from "@/components/admin/dashboard/PickupDemandHeatmap";
 import DashboardChart from "@/components/admin/dashboard/DashboardChart";

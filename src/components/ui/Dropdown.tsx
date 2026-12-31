@@ -1,4 +1,4 @@
-import { ICON_SIZES } from "@/utils/iconSizes";
+import { ICON_SIZES } from "@/styles/iconSizes";
 import {
   CaretDownIcon,
   CaretUpIcon,

@@ -1,9 +1,12 @@
 "use client";
 
-import { ICON_SIZES } from "@/utils/iconSizes";
+import { ICON_SIZES } from "@/styles/iconSizes";
 import { CaretRightIcon, ChatsCircleIcon } from "@phosphor-icons/react";
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
-import { getStudentStatusChipClass } from "@/utils/rideStatusStyles";
+import {
+  getStudentStatusChipClass,
+  getDriverStatusChipClasses,
+} from "@/styles/rideStatus";
 import DriverDelayButton from "@/components/DriverDelayButton";
 import DriverRideActions from "./DriverRideActions";
 import { RouteStatus } from "@db/generated/enums";
@@ -18,7 +21,6 @@ import {
 } from "@/utils/routeStatus";
 import React from "react";
 import { withDelay } from "@/utils/dateEst";
-import { useWindowSize } from "react-use";
 import Link from "next/link";
 import type {
   DriverRouteResponse,
@@ -87,33 +89,6 @@ function CardTime({
   );
 }
 
-function getDriverStatusChipClasses(
-  status: RideCardRoute["status"],
-  delayed = false,
-) {
-  if (delayed) {
-    return "bg-status-yellow text-grey-text-strong";
-  }
-  switch (status) {
-    case RouteStatus.Completed:
-      return "bg-[#70cd87] text-grey-text-strong";
-    case RouteStatus.CancelledByStudent:
-    case RouteStatus.CancelledByAdmin:
-    case RouteStatus.Missing:
-      return "bg-status-pink text-grey-text-strong";
-    case RouteStatus.EnRoute:
-    case RouteStatus.Arrived:
-    case RouteStatus.Pickedup:
-      return "bg-[#70cd87] text-grey-text-strong";
-    case RouteStatus.Requested:
-      return "bg-status-yellow text-grey-text-strong";
-    case RouteStatus.Scheduled:
-      return "bg-[#e4e4e4] text-grey-text-strong";
-    default:
-      return "bg-[#e4e4e4] text-grey-text-strong";
-  }
-}
-
 export function RideCard({
   route,
   isDriverCard = false,
@@ -127,9 +102,6 @@ export function RideCard({
   driverActionBusy = false,
   noShowBusy = false,
 }: RideCardProps) {
-  const { width: windowWidth } = useWindowSize();
-  const isMobileLayout = windowWidth <= 768;
-
   const delayMinutes = getTotalDelayMinutes(route);
   const pickupName = route.pickup.name;
   const dropoffName = route.dropoff.name;
@@ -275,74 +247,71 @@ export function RideCard({
     >
       {/* Left section */}
       <div className="flex min-w-0 flex-1 flex-col justify-between gap-[3.2rem] p-[3.2rem] tablet-down:p-[2.4rem_1.6rem_1.6rem]">
-        {isMobileLayout ? (
-          <div className="flex w-full flex-col gap-[0.8rem]">
-            <div className="flex w-full items-center justify-between">
-              <span className="font-paragraph text-[1.8rem] leading-[2.4rem] font-normal whitespace-nowrap text-grey-stroke-strong tablet-down:text-[1.6rem] tablet-down:leading-8">
-                Pickup
-              </span>
-              <span className="font-paragraph text-[1.8rem] leading-[2.4rem] font-normal whitespace-nowrap text-grey-stroke-strong tablet-down:text-[1.6rem] tablet-down:leading-8">
-                Dropoff
-              </span>
-            </div>
-            <div className="flex w-full items-center gap-[0.8rem]">
-              <CardTime
-                iso={route.scheduledPickupTime}
-                delayMinutes={delayMinutes}
-              />
-              <div
-                className="h-[2px] flex-1 self-center bg-grey-off-state"
-                aria-hidden
-              />
-              <CardTime
-                iso={route.estimatedDropoffTime}
-                delayMinutes={delayMinutes}
-              />
-            </div>
-            <div
-              className="flex w-full items-center justify-between tablet-down:items-start
-                tablet-down:gap-[1.6rem] tablet-down:*:last:text-right"
-            >
-              <span className="min-w-0 font-paragraph text-[1.8rem] leading-[2.4rem] font-normal wrap-anywhere text-grey-text-strong tablet-down:text-[1.6rem] tablet-down:leading-8">
-                {pickupName}
-              </span>
-              <span className="min-w-0 font-paragraph text-[1.8rem] leading-[2.4rem] font-normal wrap-anywhere text-grey-text-strong tablet-down:text-[1.6rem] tablet-down:leading-8">
-                {dropoffName}
-              </span>
-            </div>
+        <div className="flex w-full flex-col gap-[0.8rem] above-tablet:hidden">
+          <div className="flex w-full items-center justify-between">
+            <span className="font-paragraph text-[1.8rem] leading-[2.4rem] font-normal whitespace-nowrap text-grey-stroke-strong tablet-down:text-[1.6rem] tablet-down:leading-8">
+              Pickup
+            </span>
+            <span className="font-paragraph text-[1.8rem] leading-[2.4rem] font-normal whitespace-nowrap text-grey-stroke-strong tablet-down:text-[1.6rem] tablet-down:leading-8">
+              Dropoff
+            </span>
           </div>
-        ) : (
-          <div className="flex w-full flex-row items-start gap-0">
-            <div className="flex max-w-[calc((100%-3.2rem)/2)] min-w-0 flex-col gap-[0.8rem]">
-              <span className="font-paragraph text-[1.8rem] leading-[2.4rem] font-normal whitespace-nowrap text-grey-stroke-strong tablet-down:text-[1.6rem] tablet-down:leading-8">
-                Pickup
-              </span>
-              <CardTime
-                iso={route.scheduledPickupTime}
-                delayMinutes={delayMinutes}
-              />
-              <span className="max-w-sm font-paragraph text-[1.8rem] leading-[2.4rem] font-normal wrap-anywhere text-grey-text-strong tablet-down:text-[1.6rem] tablet-down:leading-8">
-                {pickupName}
-              </span>
-            </div>
+          <div className="flex w-full items-center gap-[0.8rem]">
+            <CardTime
+              iso={route.scheduledPickupTime}
+              delayMinutes={delayMinutes}
+            />
             <div
-              className="mx-[1.6rem] mt-[5.4rem] h-[2px] flex-1 bg-grey-off-state"
+              className="h-[2px] flex-1 self-center bg-grey-off-state"
               aria-hidden
             />
-            <div className="flex max-w-[calc((100%-3.2rem)/2)] min-w-0 flex-col items-end gap-[0.8rem] text-right">
-              <span className="font-paragraph text-[1.8rem] leading-[2.4rem] font-normal whitespace-nowrap text-grey-stroke-strong tablet-down:text-[1.6rem] tablet-down:leading-8">
-                Dropoff
-              </span>
-              <CardTime
-                iso={route.estimatedDropoffTime}
-                delayMinutes={delayMinutes}
-              />
-              <span className="max-w-sm font-paragraph text-[1.8rem] leading-[2.4rem] font-normal wrap-anywhere text-grey-text-strong tablet-down:text-[1.6rem] tablet-down:leading-8">
-                {dropoffName}
-              </span>
-            </div>
+            <CardTime
+              iso={route.estimatedDropoffTime}
+              delayMinutes={delayMinutes}
+            />
           </div>
-        )}
+          <div
+            className="flex w-full items-center justify-between tablet-down:items-start
+                tablet-down:gap-[1.6rem] tablet-down:*:last:text-right"
+          >
+            <span className="min-w-0 font-paragraph text-[1.8rem] leading-[2.4rem] font-normal wrap-anywhere text-grey-text-strong tablet-down:text-[1.6rem] tablet-down:leading-8">
+              {pickupName}
+            </span>
+            <span className="min-w-0 font-paragraph text-[1.8rem] leading-[2.4rem] font-normal wrap-anywhere text-grey-text-strong tablet-down:text-[1.6rem] tablet-down:leading-8">
+              {dropoffName}
+            </span>
+          </div>
+        </div>
+        <div className="flex w-full flex-row items-start gap-0 tablet-down:hidden">
+          <div className="flex max-w-[calc((100%-3.2rem)/2)] min-w-0 flex-col gap-[0.8rem]">
+            <span className="font-paragraph text-[1.8rem] leading-[2.4rem] font-normal whitespace-nowrap text-grey-stroke-strong tablet-down:text-[1.6rem] tablet-down:leading-8">
+              Pickup
+            </span>
+            <CardTime
+              iso={route.scheduledPickupTime}
+              delayMinutes={delayMinutes}
+            />
+            <span className="max-w-sm font-paragraph text-[1.8rem] leading-[2.4rem] font-normal wrap-anywhere text-grey-text-strong tablet-down:text-[1.6rem] tablet-down:leading-8">
+              {pickupName}
+            </span>
+          </div>
+          <div
+            className="mx-[1.6rem] mt-[5.4rem] h-[2px] flex-1 bg-grey-off-state"
+            aria-hidden
+          />
+          <div className="flex max-w-[calc((100%-3.2rem)/2)] min-w-0 flex-col items-end gap-[0.8rem] text-right">
+            <span className="font-paragraph text-[1.8rem] leading-[2.4rem] font-normal whitespace-nowrap text-grey-stroke-strong tablet-down:text-[1.6rem] tablet-down:leading-8">
+              Dropoff
+            </span>
+            <CardTime
+              iso={route.estimatedDropoffTime}
+              delayMinutes={delayMinutes}
+            />
+            <span className="max-w-sm font-paragraph text-[1.8rem] leading-[2.4rem] font-normal wrap-anywhere text-grey-text-strong tablet-down:text-[1.6rem] tablet-down:leading-8">
+              {dropoffName}
+            </span>
+          </div>
+        </div>
 
         <div className="flex w-full items-center justify-between tablet-down:flex-wrap tablet-down:gap-[0.8rem]">
           <span

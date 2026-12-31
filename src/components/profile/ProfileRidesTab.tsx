@@ -1,8 +1,10 @@
 "use client";
 
+import { getProfileStatusChipClass } from "@/styles/rideStatus";
+
 import { apiRequestJson } from "@/lib/apiClient";
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
-import { RouteStatus, UserType } from "@db/generated/enums";
+import { UserType } from "@db/generated/enums";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { isRouteDelayed, routeDisplayLabel } from "@/utils/routeStatus";
 import {
@@ -48,31 +50,6 @@ function fmtDate(iso: string): string {
     day: "numeric",
     year: "numeric",
   });
-}
-
-function statusChipClass(status: Route["status"], delayed = false): string {
-  if (delayed) {
-    return "bg-status-yellow text-grey-text-strong";
-  }
-  switch (status) {
-    case RouteStatus.Scheduled:
-      return "bg-status-yellow text-grey-text-strong";
-    case RouteStatus.EnRoute:
-    case RouteStatus.Arrived:
-    case RouteStatus.Pickedup:
-      return "bg-status-yellow text-grey-text-strong";
-    case RouteStatus.Completed:
-      return "bg-status-green text-status-green-text";
-    case RouteStatus.Requested:
-      return "bg-admin-bg text-grey-text-strong";
-    case RouteStatus.CancelledByStudent:
-    case RouteStatus.CancelledByAdmin:
-      return "bg-status-yellow text-grey-text-strong";
-    case RouteStatus.Missing:
-      return "bg-status-pink text-grey-text-strong";
-    default:
-      return "bg-status-grey text-grey-text-strong";
-  }
 }
 
 export function ProfileRidesTab({
@@ -278,7 +255,7 @@ export function ProfileRidesTab({
                       <td className={styles.td}>{dropoff}</td>
                       <td className={styles.td}>
                         <span
-                          className={`inline-block rounded-[2.4rem] px-[1.2rem] py-[0.4rem] text-[1.2rem] font-normal whitespace-nowrap ${statusChipClass(route.status, isRouteDelayed(route))}`}
+                          className={`inline-block rounded-[2.4rem] px-[1.2rem] py-[0.4rem] text-[1.2rem] font-normal whitespace-nowrap ${getProfileStatusChipClass(route.status, isRouteDelayed(route))}`}
                         >
                           {routeDisplayLabel(route)}
                         </span>

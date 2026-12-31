@@ -1,12 +1,11 @@
 "use client";
 
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
-import { ICON_SIZES } from "@/utils/iconSizes";
+import { ICON_SIZES } from "@/styles/iconSizes";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { fromZonedTime } from "date-fns-tz";
-import { estDateKey, estNowWallClock } from "@/utils/dateEst";
+import { estDateKey, estNowWallClock, toEstUtc } from "@/utils/dateEst";
 import { useRouter } from "next/navigation";
 import { type Location } from "@db/generated/browser";
 import { SERVICE_END_TIME } from "@/constants/ridePolicy";
@@ -73,15 +72,6 @@ const newRide = (): RideDraft => ({
   repeatsOn: [],
   ends: "",
 });
-
-function toEstUtc(date: string, time: string): Date {
-  const [year, month, day] = date.split("-").map(Number);
-  const [hours, minutes] = time.split(":").map(Number);
-  return fromZonedTime(
-    new Date(year, month - 1, day, hours, minutes, 0),
-    "America/New_York",
-  );
-}
 
 function weekdayOf(date: string) {
   const [year, month, day] = date.split("-").map(Number);

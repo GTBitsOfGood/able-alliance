@@ -1,4 +1,4 @@
-import { ICON_SIZES } from "@/utils/iconSizes";
+import { ICON_SIZES } from "@/styles/iconSizes";
 import { useRef, useState, useEffect, useMemo, type PointerEvent } from "react";
 import { WarningIcon } from "@phosphor-icons/react";
 import { format } from "date-fns";

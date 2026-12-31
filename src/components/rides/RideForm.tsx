@@ -2,7 +2,7 @@
 
 import "mapbox-gl/dist/mapbox-gl.css";
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
-import { ICON_SIZES } from "@/utils/iconSizes";
+import { ICON_SIZES } from "@/styles/iconSizes";
 import {
   ArrowLeftIcon,
   CaretLeftIcon,
@@ -27,8 +27,7 @@ import {
 } from "@/constants/ridePolicy";
 import React, { useState, useEffect, useRef } from "react";
 import { useWindowSize } from "react-use";
-import { fromZonedTime } from "date-fns-tz";
-import { estTimeStr, estNowWallClock } from "@/utils/dateEst";
+import { estTimeStr, estNowWallClock, toEstUtc } from "@/utils/dateEst";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { TimeInput } from "@/components/ui/TimeInput";
@@ -669,16 +668,6 @@ export function RideForm({
 
       return;
     }
-
-    // Build UTC timestamps treating the user-selected date/time as America/New_York
-    const toEstUtc = (date: Date, timeStr: string): Date => {
-      const [h, m] = timeStr.split(":").map(Number);
-
-      return fromZonedTime(
-        new Date(date.getFullYear(), date.getMonth(), date.getDate(), h, m, 0),
-        "America/New_York",
-      );
-    };
 
     const [hours, minutes] = pickupTime.split(":").map(Number);
 

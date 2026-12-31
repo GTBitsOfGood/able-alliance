@@ -19,7 +19,7 @@ import {
   type TimeRequest,
   type ScheduleRide,
 } from "@/types/autoSchedule";
-import { legendGroups, rideTiles } from "@/constants/scheduleTiles";
+import { legendGroups, rideTiles } from "@/styles/scheduleTiles";
 import ScheduleRideBlock from "./ScheduleRideBlock";
 import { UserType } from "@db/generated/enums";
 

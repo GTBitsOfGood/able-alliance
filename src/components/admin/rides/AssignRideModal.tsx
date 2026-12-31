@@ -1,7 +1,7 @@
 "use client";
 
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
-import { ICON_SIZES } from "@/utils/iconSizes";
+import { ICON_SIZES } from "@/styles/iconSizes";
 import { XIcon } from "@phosphor-icons/react";
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
 import { RouteStatus } from "@db/generated/enums";

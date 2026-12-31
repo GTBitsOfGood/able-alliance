@@ -1,6 +1,6 @@
 "use client";
 
-import { ICON_SIZES } from "@/utils/iconSizes";
+import { ICON_SIZES } from "@/styles/iconSizes";
 import {
   CaretDownIcon,
   CaretUpIcon,
@@ -12,8 +12,6 @@ import { ContextMenu, DropdownMenu } from "radix-ui";
 import { useState, type ReactNode } from "react";
 import TextInput from "@/components/ui/TextInput";
 import Checkbox from "@/components/ui/Checkbox";
-import { useResponsive } from "@/hooks/useResponsive";
-import { getSizeFromBreakpoint } from "@/utils/breakpoints";
 import {
   Table,
   TableHeader,
@@ -55,7 +53,9 @@ const compactTable = `text-[#1c2024] [&_th]:relative
   [&_th:not(:last-child)]:after:absolute [&_th:not(:last-child)]:after:inset-y-[30%]
   [&_th:not(:last-child)]:after:right-0 [&_th:not(:last-child)]:after:w-px [&_th:not(:last-child)]:after:bg-grey-fill-weak
   [&_tr>:not([data-select])]:min-w-40 data-[size=medium]:[&_tr>:not([data-select])]:min-w-48
-  data-[size=large]:[&_tr>:not([data-select])]:min-w-[15.53125rem]`;
+  data-[size=large]:[&_tr>:not([data-select])]:min-w-[15.53125rem]
+  tablet:data-[size=responsive]:[&_tr>:not([data-select])]:min-w-48
+  desktop:data-[size=responsive]:[&_tr>:not([data-select])]:min-w-[15.53125rem]`;
 
 const headerDivider = `[&:not(:first-child)::before]:pointer-events-none [&:not(:first-child)::before]:absolute
   [&:not(:first-child)::before]:top-1/2 [&:not(:first-child)::before]:left-0
@@ -80,9 +80,6 @@ function EnhancedTable({
   onRowClick,
 }: EnhancedTableProps) {
   const compact = appearance === "compact";
-  const breakpoint = useResponsive();
-  const tableSize =
-    size === "responsive" ? getSizeFromBreakpoint(breakpoint) : size;
   const {
     query,
     setQuery,
@@ -133,10 +130,10 @@ function EnhancedTable({
             onChange={(event) => {
               setQuery(event.currentTarget.value);
             }}
-            className={`${compact ? "[&_input]:rounded-[0.4rem]!" : "[&_input]:h-[3.6rem]! [&_input]:rounded-[0.6rem]!"} [&_input]:border! [&_input]:border-[#d1d5db]!
-                [&_input]:bg-solid-bg-base! [&_input]:pr-[2.6rem]! [&_input]:font-paragraph!
-                [&_input]:text-(length:--text-mobile-paragraph-2)! [&_input:focus]:border-[#6b7280]!
-                [&_input:focus]:outline-none! [&_input:hover:not(:disabled)]:border-[#9ca3af]!`}
+            inputClassName={`${compact ? "rounded-[0.4rem]!" : "h-[3.6rem]! rounded-[0.6rem]!"} border! border-[#d1d5db]!
+                bg-solid-bg-base! pr-[2.6rem]! font-paragraph!
+                text-(length:--text-mobile-paragraph-2)! focus:border-[#6b7280]!
+                focus:outline-none! enabled:hover:border-[#9ca3af]!`}
           />
           <MagnifyingGlassIcon
             size={ICON_SIZES.inline}
@@ -243,7 +240,7 @@ function EnhancedTable({
       >
         <Table
           ref={tableRef}
-          size={tableSize}
+          size={size}
           style={
             columnControls && columnWidths
               ? {

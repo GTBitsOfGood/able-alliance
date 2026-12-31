@@ -6,7 +6,7 @@ import { routeStatusLabels } from "@/utils/routeStatus";
 import { studentInitials } from "@/utils/adminSchedule";
 import { formatMinutes } from "@/utils/rideTiming";
 import { type ScheduleRide, ScheduleRideKind } from "@/types/autoSchedule";
-import { rideTiles } from "@/constants/scheduleTiles";
+import { rideTiles } from "@/styles/scheduleTiles";
 import ScheduleRidePreview from "./ScheduleRidePreview";
 
 interface ScheduleRideBlockProps {

@@ -3,7 +3,7 @@
 import "mapbox-gl/dist/mapbox-gl.css";
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
 import { HttpError } from "@/utils/errors";
-import { ICON_SIZES } from "@/utils/iconSizes";
+import { ICON_SIZES } from "@/styles/iconSizes";
 import { ArrowLeftIcon, ChatsCircleIcon } from "@phosphor-icons/react";
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
 import { RouteStatus, UserType } from "@db/generated/enums";
@@ -34,7 +34,7 @@ import { CancelScope } from "@/types/rideSeries";
 import RideChat from "@/components/RideChat";
 import { useRideChat } from "@/hooks/useRideChat";
 import DriverRideActions from "@/components/rides/DriverRideActions";
-import { getStudentStatusChipClass } from "@/utils/rideStatusStyles";
+import { getStudentStatusChipClass } from "@/styles/rideStatus";
 import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 import { useLatestRequest } from "@/hooks/useLatestRequest";
 import { type RouteDetailResponse as RouteData } from "@/types/api";

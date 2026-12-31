@@ -1,7 +1,7 @@
 "use client";
 
 import { apiRequest } from "@/lib/apiClient";
-import { ICON_SIZES } from "@/utils/iconSizes";
+import { ICON_SIZES } from "@/styles/iconSizes";
 import { ArrowLeftIcon, PlusIcon } from "@phosphor-icons/react";
 import { type VehicleInput } from "@/schemas/vehicle";
 import EnhancedTable from "@/components/ui/EnhancedTable";

@@ -44,6 +44,25 @@ import {
   reportingPeriods,
 } from "@/constants/reporting";
 
+export function compareReportingTotals(
+  current: number,
+  previous: number,
+  period: ReportingPeriod,
+) {
+  const label = reportingPeriods[period].singularLabel;
+
+  return {
+    value:
+      previous === 0
+        ? current === 0
+          ? 0
+          : null
+        : (current - previous) / previous,
+    increaseIsGood: true,
+    description: `${current.toLocaleString()} in the selected ${label} vs ${previous.toLocaleString()} in the previous ${label}. Compares full reporting periods, including future scheduled rides.`,
+  };
+}
+
 export function getReportingRange(view: string | null, date: string | null) {
   const period: ReportingPeriod =
     view === ReportingPeriod.Monthly || view === ReportingPeriod.Yearly

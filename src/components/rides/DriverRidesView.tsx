@@ -92,6 +92,7 @@ export default function DriverRidesView({ userId }: { userId: string }) {
   const [upNextRoutes, setUpNextRoutes] = useState<DriverRoute[]>([]);
   const [upNextError, setUpNextError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const [shiftError, setShiftError] = useState<string | null>(null);
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -174,21 +175,28 @@ export default function DriverRidesView({ userId }: { userId: string }) {
         end_time: weekRange[1].toISOString(),
       });
 
-      const [routesData, driverData] = await Promise.all([
+      const [routesResult, driverResult] = await Promise.allSettled([
         apiRequestJson<DriverRoute[]>(`/api/routes?${params}`),
         apiRequestJson<{ shifts: Shift[] }>(
           `/api/users/${userId}?shiftWeek=${estDateKey(weekRange[0])}`,
-        ).catch(() => null),
+        ),
       ]);
-      const shiftsData = driverData?.shifts ?? [];
       if (!isLatest()) return;
+      if (driverResult.status === "fulfilled") {
+        setShifts(driverResult.value.shifts);
+        setShiftError(null);
+      } else {
+        setShifts([]);
+        setShiftError("Unable to load shifts. Assigned rides are still shown.");
+      }
+      if (routesResult.status === "rejected") throw routesResult.reason;
+      const routesData = routesResult.value;
       setRoutes(
         routesData.toSorted((a, b) =>
           a.scheduledPickupTime.localeCompare(b.scheduledPickupTime),
         ),
       );
       // Missing shift information must not hide assigned rides.
-      setShifts(shiftsData);
       setError(null);
     } catch (e) {
       if (!isLatest()) return;
@@ -358,6 +366,23 @@ export default function DriverRidesView({ userId }: { userId: string }) {
         >
           {error}
         </p>
+      )}
+
+      {shiftError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-4 text-status-red-text"
+        >
+          <p>{shiftError}</p>
+          <button
+            type="button"
+            className="cursor-pointer underline focus-visible:outline-brand-text"
+            disabled={loading}
+            onClick={() => void fetchRoutes()}
+          >
+            Retry shifts
+          </button>
+        </div>
       )}
 
       {upNextError && (

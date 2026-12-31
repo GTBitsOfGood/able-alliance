@@ -9,9 +9,10 @@ import type {
   DashboardDetailSection,
   DashboardEntity,
 } from "@/types/reporting";
-import { DashboardSection, ReportingPeriod } from "@/types/reportingEnums";
+import { DashboardSection } from "@/types/reportingEnums";
 import {
   getReportingRange,
+  compareReportingTotals,
   getPeriodRides,
   summarizeRides,
   summarizeBreakdown,
@@ -60,31 +61,13 @@ export function useStatistics() {
     const previousRange = getReportingRange(range.period, range.previous);
     return summarizeRides(getPeriodRides(routes, previousRange), previousRange);
   }, [routes, range]);
-  const previousPeriodLabel =
-    range.period === ReportingPeriod.Weekly
-      ? "week"
-      : range.period === ReportingPeriod.Monthly
-        ? "month"
-        : "year";
-  function comparison(
-    current: number,
-    previous: number,
-    increaseIsGood: boolean,
-  ) {
-    return {
-      value:
-        previous === 0
-          ? current === 0
-            ? 0
-            : null
-          : (current - previous) / previous,
-      increaseIsGood,
-      description: `${current.toLocaleString()} in the selected ${previousPeriodLabel} vs ${previous.toLocaleString()} in the previous ${previousPeriodLabel}. Compares full reporting periods, including future scheduled rides.`,
-    };
-  }
   const changes = previousStats
     ? {
-        total: comparison(stats.total, previousStats.total, true),
+        total: compareReportingTotals(
+          stats.total,
+          previousStats.total,
+          range.period,
+        ),
       }
     : null;
 

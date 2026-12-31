@@ -1,7 +1,7 @@
 "use client";
 
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
-import { ICON_SIZES } from "@/utils/iconSizes";
+import { ICON_SIZES } from "@/styles/iconSizes";
 import { SignOutIcon } from "@phosphor-icons/react";
 import { hasUserType, userTypeLabel } from "@/utils/userTypes";
 import { useCallback, useEffect, useState } from "react";

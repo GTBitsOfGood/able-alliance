@@ -9,7 +9,7 @@ import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 import { isRideChatOpen } from "@/utils/routeStatus";
 import { type AdminChatSummaryResponse } from "@/types/api";
 import { UserType } from "@db/generated/enums";
-import { ICON_SIZES } from "@/utils/iconSizes";
+import { ICON_SIZES } from "@/styles/iconSizes";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import TextInput from "@/components/ui/TextInput";
 
@@ -231,9 +231,9 @@ function ChatListSection({
           placeholder="Search for a chat..."
           value={search}
           onChange={(event) => onSearch(event.target.value)}
-          className="[&_input]:h-[3.6rem] [&_input]:rounded-[0.6rem] [&_input]:bg-solid-bg-base [&_input]:px-[0.8rem]
-            [&_input]:py-[0.6rem] [&_input]:text-(length:--text-mobile-paragraph-2)
-            [&_input:focus-visible]:[outline:0.2rem_solid_var(--color-brand-text)] [&_input:focus-visible]:outline-offset-2"
+          inputClassName="h-[3.6rem] rounded-[0.6rem] bg-solid-bg-base px-[0.8rem]
+            py-[0.6rem] text-(length:--text-mobile-paragraph-2)
+            focus-visible:[outline:0.2rem_solid_var(--color-brand-text)] focus-visible:outline-offset-2"
           iconProps={{
             position: "right",
             icon: (

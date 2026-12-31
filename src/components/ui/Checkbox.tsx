@@ -1,4 +1,4 @@
-import { ICON_SIZES } from "@/utils/iconSizes";
+import { ICON_SIZES } from "@/styles/iconSizes";
 import { CheckIcon, XIcon } from "@phosphor-icons/react";
 import React from "react";
 import * as RadixCheckbox from "@radix-ui/react-checkbox";

@@ -1,7 +1,7 @@
 "use client";
 
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
-import { ICON_SIZES } from "@/utils/iconSizes";
+import { ICON_SIZES } from "@/styles/iconSizes";
 import { ArrowLeftIcon, InfoIcon } from "@phosphor-icons/react";
 import { RouteStatus } from "@db/generated/enums";
 import { useCallback, useEffect, useRef, useState } from "react";

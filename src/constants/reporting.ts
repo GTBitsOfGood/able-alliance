@@ -8,7 +8,6 @@ import {
 } from "date-fns";
 import { RouteStatus } from "@db/generated/enums";
 import { DashboardSection, ReportingPeriod } from "@/types/reportingEnums";
-import { routeStatusLabels } from "@/utils/routeStatus";
 import { SERVICE_END_MINUTES, SERVICE_START_MINUTES } from "@/utils/rideTiming";
 
 export const PICKUP_INTERVAL_MINUTES = 15;
@@ -23,16 +22,19 @@ export const pickupDemandHours = Array.from(
 export const reportingPeriods = {
   [ReportingPeriod.Weekly]: {
     label: "Weekly",
+    singularLabel: "week",
     start: startOfWeek,
     shift: addWeeks,
   },
   [ReportingPeriod.Monthly]: {
     label: "Monthly",
+    singularLabel: "month",
     start: startOfMonth,
     shift: addMonths,
   },
   [ReportingPeriod.Yearly]: {
     label: "Yearly",
+    singularLabel: "year",
     start: startOfYear,
     shift: addYears,
   },
@@ -59,36 +61,6 @@ export const outcomeByStatus = {
   [RouteStatus.Arrived]: "Open",
   [RouteStatus.Pickedup]: "Open",
 } as const satisfies Record<RouteStatus, string>;
-
-export const dashboardRideStatuses = [
-  {
-    label: "Ongoing",
-    statuses: Object.values(RouteStatus).filter(
-      (status) => outcomeByStatus[status] === "Open",
-    ),
-    color: "--color-brand-accent",
-  },
-  {
-    label: routeStatusLabels.CancelledByStudent,
-    statuses: [RouteStatus.CancelledByStudent],
-    color: "--color-status-red-text",
-  },
-  {
-    label: routeStatusLabels.CancelledByAdmin,
-    statuses: [RouteStatus.CancelledByAdmin],
-    color: "--color-grey-text-weak",
-  },
-  {
-    label: routeStatusLabels.Missing,
-    statuses: [RouteStatus.Missing],
-    color: "--color-status-amber-text",
-  },
-  {
-    label: routeStatusLabels.Completed,
-    statuses: [RouteStatus.Completed],
-    color: "--color-status-green-text",
-  },
-];
 
 export const activityOutcomeKeys = {
   Completed: "completed",
