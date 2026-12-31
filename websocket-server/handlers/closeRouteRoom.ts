@@ -1,5 +1,5 @@
 import type { AppServer, AppSocket } from "../types.js";
-import { getRouteStatus } from "../actions.js";
+import { getRouteStatus } from "../services.js";
 import { isChatClosed } from "@db/chatPolicy";
 
 export function registerCloseRouteRoomHandler(

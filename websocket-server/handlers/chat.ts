@@ -1,5 +1,5 @@
 import type { AppServer, AppSocket } from "../types.js";
-import { appendMessage } from "../actions.js";
+import { appendMessage } from "../services.js";
 import { debugLog } from "../utils/logger.js";
 import { notifyDriverMessage } from "../utils/email.js";
 import { UserType } from "@db/generated/enums";
