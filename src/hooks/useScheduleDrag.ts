@@ -7,7 +7,6 @@ import {
   type PointerEvent,
   type MouseEvent,
 } from "react";
-
 import { ScheduleRideKind, type ScheduleRide } from "@/types/autoSchedule";
 import { belowDragThreshold, clamp, scrollAtEdge } from "@/utils/calendarDrag";
 import { estimateTravelMinutes } from "@/utils/rideScheduling";

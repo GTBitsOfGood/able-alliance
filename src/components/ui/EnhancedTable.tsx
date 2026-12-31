@@ -1,7 +1,6 @@
 "use client";
 
 import { ICON_SIZES } from "@/utils/iconSizes";
-
 import {
   CaretDownIcon,
   CaretUpIcon,
@@ -9,15 +8,12 @@ import {
   DotsThreeVerticalIcon,
   MagnifyingGlassIcon,
 } from "@phosphor-icons/react";
-
 import { ContextMenu, DropdownMenu } from "radix-ui";
 import { useState, type ReactNode } from "react";
-
 import TextInput from "@/components/ui/TextInput";
 import Checkbox from "@/components/ui/Checkbox";
 import { useResponsive } from "@/hooks/useResponsive";
 import { getSizeFromBreakpoint } from "@/utils/breakpoints";
-
 import {
   Table,
   TableHeader,

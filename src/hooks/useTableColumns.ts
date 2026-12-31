@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-
 import type { TableColumn } from "@/types/table";
 
 export function useTableColumns(

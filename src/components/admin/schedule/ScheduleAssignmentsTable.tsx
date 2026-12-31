@@ -2,7 +2,6 @@
 
 import { type RefObject } from "react";
 import Link from "next/link";
-
 import { formatMinutes, formatMinuteRange } from "@/utils/rideTiming";
 import {
   type AutoSchedulePlan,
@@ -10,10 +9,8 @@ import {
   ScheduleRideKind,
 } from "@/types/autoSchedule";
 import { type VehicleEntry } from "@/types/admin";
-
 import RideStatusChip from "@/components/admin/rides/RideStatusChip";
 import ScheduleRidePreview from "./ScheduleRidePreview";
-
 import ScheduleStatusChip from "./ScheduleStatusChip";
 import { UserType } from "@db/generated/enums";
 

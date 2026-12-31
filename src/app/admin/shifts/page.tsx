@@ -1,9 +1,7 @@
 "use client";
 
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
-
 import { ICON_SIZES } from "@/utils/iconSizes";
-
 import {
   ArrowClockwiseIcon,
   CaretDownIcon,
@@ -11,7 +9,6 @@ import {
   PlusIcon,
   WarningIcon,
 } from "@phosphor-icons/react";
-
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { UserType } from "@db/generated/enums";
 import { useRouter } from "next/navigation";
@@ -19,13 +16,11 @@ import { useSession } from "next-auth/react";
 import { format } from "date-fns";
 import { toast } from "react-toast";
 import { TimeInput } from "@/components/ui/TimeInput";
-
 import Button from "@/components/ui/Button";
 import Dropdown from "@/components/ui/Dropdown";
 import DatePicker from "@/components/ui/DatePicker";
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
 import WeekCalendar from "@/components/admin/WeekCalendar";
-
 import { estDateKey, parseCalendarDate } from "@/utils/dateEst";
 import {
   copyShift,

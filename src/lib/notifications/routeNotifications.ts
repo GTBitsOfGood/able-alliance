@@ -1,7 +1,6 @@
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
 import { Prisma } from "@db/generated/client";
 import { RouteStatus, UserType } from "@db/generated/enums";
-
 import {
   type AssignedRoute,
   type adminRouteInclude,
@@ -20,7 +19,6 @@ import {
 } from "@/lib/email/email";
 import { formatEstDate, formatEstTime } from "@/utils/dateEst";
 import { RIDE_NOTIFICATIONS } from "@/utils/consts";
-
 import { emitToast } from "./emitToast";
 import { type ToastPayload } from "@/types/notifications";
 

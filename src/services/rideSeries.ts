@@ -43,7 +43,6 @@ import {
   ForbiddenError,
 } from "@/utils/errors";
 import { recordAudit } from "@db/audit";
-
 import { nextOccurrence } from "@/utils/rideRecurrence";
 import { Status } from "@db/generated/enums";
 

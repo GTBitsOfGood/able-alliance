@@ -1,7 +1,6 @@
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
 import { fromZonedTime } from "date-fns-tz";
 import { Status, UserType, VehicleAccessibility } from "@db/generated/enums";
-
 import {
   EST_TIME_ZONE,
   MILLISECONDS_PER_DAY,

@@ -1,9 +1,7 @@
 "use client";
 
 import { apiRequestJson } from "@/lib/apiClient";
-
 import { type AuditEntry, type AuditResponse } from "@/types/audit";
-
 import { useEffect, useRef, useState } from "react";
 import EnhancedTable, {
   type TableColumn,

@@ -3,7 +3,6 @@ import { RouteStatus } from "@db/generated/enums";
 import { db } from "@db";
 import { errorResponse, authorizeRequest } from "@/lib/apiRoute";
 import { isAdmin } from "@/utils/userTypes";
-
 import { ArgumentError, NotFoundError } from "@/utils/errors";
 import { getUserById } from "@/services/users";
 import { adminRouteInclude, withRouteAssignment } from "@/lib/queries";

@@ -1,11 +1,8 @@
 "use client";
 
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
-
 import { ICON_SIZES } from "@/utils/iconSizes";
-
 import { SignOutIcon } from "@phosphor-icons/react";
-
 import { hasUserType, userTypeLabel } from "@/utils/userTypes";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -13,7 +10,6 @@ import Button from "@/components/ui/Button";
 import { Shifts } from "./Shifts";
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
 import { ProfileRidesTab } from "./ProfileRidesTab";
-
 import { UserType } from "@db/generated/enums";
 import Switch from "@/components/ui/Switch";
 import { type DriverProfileResponse } from "@/services/users";

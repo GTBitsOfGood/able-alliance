@@ -1,15 +1,10 @@
 "use client";
 
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
-
 import { ICON_SIZES } from "@/utils/iconSizes";
-
 import { CaretDownIcon, PlusIcon } from "@phosphor-icons/react";
-
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
-
 import { RouteStatus, UserType } from "@db/generated/enums";
-
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useSession } from "next-auth/react";
 import { DropdownMenu } from "radix-ui";
@@ -17,10 +12,8 @@ import DatePicker from "@/components/ui/DatePicker";
 import UpNextHeading from "./UpNextHeading";
 import Link from "next/link";
 import Button from "@/components/ui/Button";
-
 import { RideCard } from "./RideCard";
 import DriverRidesView from "./DriverRidesView";
-
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
 import CancelScopeOptions from "@/components/CancelScopeOptions";
 import { CancelScope } from "@/types/rideSeries";
@@ -34,9 +27,7 @@ import {
   formatEstDate,
   isEstToday,
 } from "@/utils/dateEst";
-
 import { getNextRide } from "@/utils/nextRide";
-
 import { type RouteResponse as Route } from "@/types/api";
 
 function formatDayGroupHeader(iso: string): string {

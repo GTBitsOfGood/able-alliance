@@ -2,7 +2,6 @@ import { getTotalDelayMinutes } from "@/utils/rideDelay";
 import { estDateKey } from "@/utils/dateEst";
 import { db } from "@db";
 import type { Prisma } from "@db/generated/client";
-
 import { loadDay } from "./loadDay";
 import { bookingProblems, indexBusy } from "./conflicts";
 

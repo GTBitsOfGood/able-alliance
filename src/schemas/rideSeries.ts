@@ -1,5 +1,4 @@
 import { z } from "zod";
-
 import { idSchema } from "@/schemas/id";
 import { RecurrenceFrequency } from "@db/generated/enums";
 

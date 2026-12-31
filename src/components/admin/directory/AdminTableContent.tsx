@@ -1,13 +1,9 @@
 "use client";
 
 import { apiRequest } from "@/lib/apiClient";
-
 import { ICON_SIZES } from "@/utils/iconSizes";
-
 import { ArrowLeftIcon, PlusIcon } from "@phosphor-icons/react";
-
 import { type VehicleInput } from "@/schemas/vehicle";
-
 import EnhancedTable from "@/components/ui/EnhancedTable";
 import Form from "@/components/ui/Form";
 import Button from "@/components/ui/Button";
@@ -18,10 +14,8 @@ import { directoryRows } from "./directoryRows";
 import VehicleDetailsPanel from "./VehicleDetailsPanel";
 import LocationsMap from "@/components/admin/LocationsMap";
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
-
 import { useAdminTableData } from "@/hooks/useAdminTableData";
 import { useRouter } from "next/navigation";
-
 import { AdminTableType, LngLat } from "@/types/admin";
 import { VehicleAccessibility } from "@db/generated/enums";
 

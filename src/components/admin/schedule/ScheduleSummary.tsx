@@ -1,7 +1,6 @@
 "use client";
 
 import { format } from "date-fns";
-
 import { parseCalendarDate } from "@/utils/dateEst";
 
 interface ScheduleSummaryProps {

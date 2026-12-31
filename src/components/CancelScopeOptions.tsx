@@ -2,7 +2,6 @@
 
 import RadioGroup from "@/components/ui/RadioGroup";
 import RadioItem from "@/components/ui/RadioItem";
-
 import { CancelScope } from "@/types/rideSeries";
 
 type CancelScopeOptionsProps = {

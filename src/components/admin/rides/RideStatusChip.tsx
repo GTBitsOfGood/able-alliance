@@ -1,7 +1,6 @@
 "use client";
 
 import { RouteStatus } from "@db/generated/enums";
-
 import { routeStatusLabels } from "@/utils/route-status";
 
 enum RideStatusTone {

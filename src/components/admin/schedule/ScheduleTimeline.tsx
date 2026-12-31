@@ -6,7 +6,6 @@ import Button from "@/components/ui/Button";
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
 import { useScheduleDrag, type TimeRequest } from "@/hooks/useScheduleDrag";
 import ReviewValue from "@/components/ReviewValue";
-
 import { MINUTES_PER_DAY } from "@/utils/dateEst";
 import {
   formatMinutes,
@@ -19,7 +18,6 @@ import {
   type AutoSchedulePlan,
   type ScheduleRide,
 } from "@/types/autoSchedule";
-
 import { legendGroups, rideTiles } from "./scheduleTiles";
 import ScheduleRideBlock from "./ScheduleRideBlock";
 import { UserType } from "@db/generated/enums";

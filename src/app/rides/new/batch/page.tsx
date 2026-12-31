@@ -1,11 +1,8 @@
 "use client";
 
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
-
 import { ICON_SIZES } from "@/utils/iconSizes";
-
 import { ArrowLeftIcon } from "@phosphor-icons/react";
-
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { fromZonedTime } from "date-fns-tz";
@@ -14,7 +11,6 @@ import { useRouter } from "next/navigation";
 import { type Location } from "@db/generated/browser";
 import { SERVICE_END_TIME } from "@/utils/consts";
 import { TimeInput } from "@/components/ui/TimeInput";
-
 import RecurrenceFields from "@/components/RecurrenceFields";
 import Switch from "@/components/ui/Switch";
 import Button from "@/components/ui/Button";

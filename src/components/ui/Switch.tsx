@@ -1,5 +1,4 @@
 import * as RadixSwitch from "@radix-ui/react-switch";
-
 import { useResponsive } from "@/hooks/useResponsive";
 import { getSizeFromBreakpoint } from "@/utils/breakpoints";
 import React from "react";

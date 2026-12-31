@@ -4,7 +4,6 @@ import { formatMinutes, isServiceDate } from "@/utils/rideTiming";
 import { isValidId } from "@/utils/ids";
 import { authorizeRequest, errorResponse } from "@/lib/apiRoute";
 import { HTTP_STATUS_CODE } from "@/utils/consts";
-
 import { HttpError, ArgumentError, ConflictError } from "@/utils/errors";
 import {
   scheduleRouteWhileLocked,

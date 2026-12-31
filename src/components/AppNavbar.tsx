@@ -1,9 +1,7 @@
 "use client";
 
 import { ICON_SIZES } from "@/utils/iconSizes";
-
 import { ListIcon, XIcon } from "@phosphor-icons/react";
-
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";

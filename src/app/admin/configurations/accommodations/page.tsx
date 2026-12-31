@@ -1,9 +1,7 @@
 "use client";
 
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
-
 import React, { useEffect, useState } from "react";
-
 import type { Accommodation } from "@db/generated/browser";
 
 export default function AccommodationsPage() {

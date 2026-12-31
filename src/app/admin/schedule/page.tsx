@@ -2,7 +2,6 @@
 
 import { RouteStatus } from "@db/generated/enums";
 import { useRef } from "react";
-
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
 import ScheduleDateNavigation from "@/components/admin/schedule/ScheduleDateNavigation";
 import ScheduleSummary from "@/components/admin/schedule/ScheduleSummary";

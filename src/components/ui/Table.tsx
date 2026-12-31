@@ -1,5 +1,4 @@
 import type { ComponentProps } from "react";
-
 import type { TableSize } from "@/types/table";
 
 export interface TableProps extends ComponentProps<"table"> {

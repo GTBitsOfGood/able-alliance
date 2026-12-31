@@ -1,9 +1,7 @@
 "use client";
 
 import { apiRequestJson } from "@/lib/apiClient";
-
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
-
 import React, {
   useState,
   useEffect,
@@ -15,9 +13,7 @@ import { addDays } from "date-fns";
 import { fromZonedTime, toZonedTime } from "date-fns-tz";
 import DatePicker from "@/components/ui/DatePicker";
 import UpNextHeading from "./UpNextHeading";
-
 import { RideCard } from "./RideCard";
-
 import {
   estDateKey,
   estWeekRange,
@@ -31,7 +27,6 @@ import { useLatestRequest } from "@/hooks/useLatestRequest";
 import { getNextRide } from "@/utils/nextRide";
 import type { DriverRideAction } from "@/utils/route-status";
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
-
 import type { DriverRouteResponse as DriverRoute } from "@/types/api";
 
 function formatDayHeading(day: Date) {

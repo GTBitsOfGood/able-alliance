@@ -1,13 +1,11 @@
 "use client";
 
 import { ICON_SIZES } from "@/utils/iconSizes";
-
 import {
   PaperPlaneRightIcon,
   UserCircleIcon,
   XIcon,
 } from "@phosphor-icons/react";
-
 import { useEffect, useRef, type ReactNode } from "react";
 import ChatSystemMessage from "@/components/ChatSystemMessage";
 import type { ChatMessageResponse } from "@/types/api";

@@ -1,9 +1,7 @@
 "use client";
 
 import { ICON_SIZES } from "@/utils/iconSizes";
-
 import { XIcon } from "@phosphor-icons/react";
-
 import React, { useState, useRef, useEffect, useCallback } from "react";
 
 export type SearchableSelectOption = { value: string; label: string };

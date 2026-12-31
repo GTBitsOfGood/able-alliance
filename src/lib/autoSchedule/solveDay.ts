@@ -1,5 +1,4 @@
 import type loadHighs from "highs";
-
 import {
   isPickupInServiceHours,
   SERVICE_HOURS_LABEL,
@@ -9,7 +8,6 @@ import {
   areRidesCompatible,
   shiftsCoverRide,
 } from "@/utils/rideScheduling";
-
 import type { DayData } from "./loadDay";
 import {
   type Assignment,

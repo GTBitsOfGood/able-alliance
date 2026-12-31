@@ -3,7 +3,6 @@
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
 import { type StudentDirectoryResponse, type UserResponse } from "@/types/api";
 import { type Location, type Vehicle } from "@db/generated/browser";
-
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useLocationUpdates } from "@/hooks/useLocationUpdates";
 import { useSession } from "next-auth/react";
@@ -17,7 +16,6 @@ import {
   LOCATION_COLUMNS,
   ADMIN_TYPE_LABELS,
 } from "@/components/admin/directory/admin-table-data";
-
 import {
   AdminRowRaw,
   AdminTableType,

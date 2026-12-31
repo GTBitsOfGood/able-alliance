@@ -1,7 +1,6 @@
 "use client";
 
 import { ICON_SIZES } from "@/utils/iconSizes";
-
 import {
   CalendarDotsIcon,
   CaretDoubleLeftIcon,
@@ -18,15 +17,12 @@ import {
   XIcon,
   type Icon,
 } from "@phosphor-icons/react";
-
 import { useEffect, useState, type ReactElement } from "react";
 import { UserType } from "@db/generated/enums";
 import { DropdownMenu, Tooltip } from "radix-ui";
-
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
-
 import { useAdminRides } from "@/hooks/useAdminRides";
 import useShiftPlanning from "@/hooks/useShiftPlanning";
 import { AdminTableType } from "@/types/admin";

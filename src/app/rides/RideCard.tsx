@@ -1,16 +1,11 @@
 "use client";
 
 import { ICON_SIZES } from "@/utils/iconSizes";
-
 import { CaretRightIcon, ChatsCircleIcon } from "@phosphor-icons/react";
-
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
-
 import DriverDelayButton from "@/components/DriverDelayButton";
 import DriverRideActions from "./DriverRideActions";
-
 import { RouteStatus } from "@db/generated/enums";
-
 import {
   canStudentEditRide,
   studentEditDisabledReason,
@@ -24,7 +19,6 @@ import React from "react";
 import { withDelay } from "@/utils/dateEst";
 import { useWindowSize } from "react-use";
 import Link from "next/link";
-
 import type {
   DriverRouteResponse,
   RouteResponse as RideCardRoute,

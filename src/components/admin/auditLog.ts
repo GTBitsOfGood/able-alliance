@@ -1,5 +1,4 @@
 import { routeStatusLabels } from "@/utils/route-status";
-
 import type { AuditEntry } from "@/types/audit";
 
 export function fieldLabel(field: string) {

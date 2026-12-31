@@ -1,7 +1,6 @@
 "use client";
 
 import { ICON_SIZES } from "@/utils/iconSizes";
-
 import { useState, type CSSProperties } from "react";
 import {
   CarIcon,
@@ -10,16 +9,13 @@ import {
   SteeringWheelIcon,
   UsersIcon,
 } from "@phosphor-icons/react";
-
 import {
   useDashboardBreakdown,
   dashboardRideStatuses,
   type DashboardBreakdown as Breakdown,
   type DashboardDetailSection,
 } from "@/hooks/useStatistics";
-
 import Checkbox from "@/components/ui/Checkbox";
-
 import DashboardChart from "./DashboardChart";
 import DashboardMetrics from "./DashboardMetrics";
 import DashboardReportState from "./DashboardReportState";

@@ -9,7 +9,6 @@ import {
   shiftsCoverRide,
 } from "@/utils/rideScheduling";
 import type { AutoSchedulePlan, Ride } from "@/types/autoSchedule";
-
 import type { DayData } from "./loadDay";
 
 export type Assignment = AutoSchedulePlan["assignments"][number];

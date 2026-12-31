@@ -2,9 +2,7 @@
 
 import "mapbox-gl/dist/mapbox-gl.css";
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
-
 import { ICON_SIZES } from "@/utils/iconSizes";
-
 import {
   ArrowLeftIcon,
   CaretLeftIcon,
@@ -13,7 +11,6 @@ import {
   WarningCircleIcon,
   WarningIcon,
 } from "@phosphor-icons/react";
-
 import RecurrenceFields from "@/components/RecurrenceFields";
 import Switch from "@/components/ui/Switch";
 import { RecurrenceFrequency, RecurrenceRequest } from "@/schemas/rideSeries";
@@ -28,7 +25,6 @@ import {
   STUDENT_EDIT_MIN_NOTICE_HOURS,
   TRIP_WINDOW_MAX_MINUTES,
 } from "@/utils/consts";
-
 import React, { useState, useEffect, useRef } from "react";
 import { useWindowSize } from "react-use";
 import { fromZonedTime } from "date-fns-tz";
@@ -39,16 +35,13 @@ import { TimeInput } from "@/components/ui/TimeInput";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import { RideTimingNote } from "@/components/RideTimingNote";
 import { useLocationUpdates } from "@/hooks/useLocationUpdates";
-
 import { getEarliestPickupTime, getTripWindowBounds } from "@/utils/rideTiming";
-
 import mapboxgl from "mapbox-gl";
 import {
   createRidePin,
   getDirectionsGeometry,
   getRouteLinePaint,
 } from "@/utils/mapbox";
-
 import { type Location } from "@db/generated/browser";
 
 function isServiceDay(date: Date): boolean {

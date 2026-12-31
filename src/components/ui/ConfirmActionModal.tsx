@@ -1,9 +1,7 @@
 "use client";
 
 import { ICON_SIZES } from "@/utils/iconSizes";
-
 import { XIcon } from "@phosphor-icons/react";
-
 import React from "react";
 import Modal from "@/components/ui/Modal";
 import Button from "@/components/ui/Button";

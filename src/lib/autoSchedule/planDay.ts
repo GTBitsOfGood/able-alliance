@@ -11,7 +11,6 @@ import {
 } from "@/types/autoSchedule";
 import { db } from "@db";
 import { Prisma } from "@db/generated/client";
-
 import { loadDay } from "./loadDay";
 import { type Assignment, indexBusy } from "./conflicts";
 import { solveDay } from "./solveDay";

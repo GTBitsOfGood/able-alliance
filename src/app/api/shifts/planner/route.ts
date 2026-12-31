@@ -19,7 +19,6 @@ import { emitRouteUpdate } from "@/lib/notifications/emitRouteUpdate";
 import { notifyRideAssigned } from "@/lib/notifications/routeNotifications";
 import { errorResponse, authorizeRequest } from "@/lib/apiRoute";
 import { isAdmin } from "@/utils/userTypes";
-
 import { ArgumentError, ConflictError, NotFoundError } from "@/utils/errors";
 import { estDateKey, parseCalendarDate } from "@/utils/dateEst";
 import {

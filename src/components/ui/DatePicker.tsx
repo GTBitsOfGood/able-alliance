@@ -1,13 +1,11 @@
 "use client";
 
 import { ICON_SIZES } from "@/utils/iconSizes";
-
 import {
   CalendarDotsIcon,
   CaretLeftIcon,
   CaretRightIcon,
 } from "@phosphor-icons/react";
-
 import { useState } from "react";
 import { Popover } from "radix-ui";
 import {
@@ -20,7 +18,6 @@ import {
   differenceInCalendarWeeks,
   format,
 } from "date-fns";
-
 import DatePickerModal, {
   type DatePickerMode,
 } from "@/components/ui/DatePickerModal";

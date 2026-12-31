@@ -16,7 +16,6 @@ import {
 } from "@/schemas/user";
 import { HTTP_STATUS_CODE } from "@/utils/consts";
 import { findInvalidAccommodations } from "@/services/accommodations";
-
 import { ArgumentError, ForbiddenError } from "@/utils/errors";
 
 export async function GET(request: NextRequest) {

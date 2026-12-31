@@ -1,14 +1,10 @@
 "use client";
 
 import { apiRequestJson } from "@/lib/apiClient";
-
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
-
 import { RouteStatus, UserType } from "@db/generated/enums";
-
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { isRouteDelayed, routeDisplayLabel } from "@/utils/route-status";
-
 import {
   estWeekRange,
   formatEstTime,
@@ -17,7 +13,6 @@ import {
 } from "@/utils/dateEst";
 import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 import { useLatestRequest } from "@/hooks/useLatestRequest";
-
 import { type RouteResponse as Route } from "@/types/api";
 
 enum RideFilter {

@@ -1,18 +1,14 @@
 "use client";
 
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
-
 import { ICON_SIZES } from "@/utils/iconSizes";
-
 import { ArrowLeftIcon } from "@phosphor-icons/react";
-
 import { useEffect, useState } from "react";
 import Button from "@/components/ui/Button";
 import TextInput from "@/components/ui/TextInput";
 import Dropdown from "@/components/ui/Dropdown";
 import { ProfileRidesTab } from "@/app/profile/ProfileRidesTab";
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
-
 import { type Vehicle, VehicleAccessibility } from "@db/generated/browser";
 
 const VEHICLE_ACCESSIBILITY_OPTIONS = Object.values(VehicleAccessibility);

@@ -1,14 +1,11 @@
 "use client";
 
 import { apiRequestJson } from "@/lib/apiClient";
-
 import { RouteStatus, Status, UserType } from "@db/generated/enums";
-
 import { useEffect, useMemo, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 import { useSession } from "next-auth/react";
 import { toast } from "react-toast";
-
 import { type ChatMessageResponse as ChatMessage } from "@/types/api";
 import RideChat from "@/components/RideChat";
 import { isOwnChatMessage, mergeChatMessages } from "@/utils/chat";

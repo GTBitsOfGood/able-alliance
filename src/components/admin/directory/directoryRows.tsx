@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
-
 import type { DirectoryRow } from "@/types/admin";
 import type { TableDataCell, TableDataRow } from "@/types/table";
 

@@ -6,7 +6,6 @@ import { shiftInstant } from "@/utils/shiftCalendar";
 import { expect, mintSessionToken } from "./fixtures";
 import { E2E } from "./env";
 import { LOCATIONS } from "./seed";
-
 import { modalDropdown } from "./routeTestHelpers";
 
 export { futureSlot, modalDropdown } from "./routeTestHelpers";

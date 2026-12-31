@@ -5,7 +5,6 @@ import { HTTP_STATUS_CODE } from "@/utils/consts";
 import { scheduleRoute } from "@/services/routes";
 import { isValidId } from "@/utils/ids";
 import { z } from "zod";
-
 import { HttpError, ArgumentError } from "@/utils/errors";
 
 const bulkAssignmentSchema = z

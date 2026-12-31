@@ -1,7 +1,6 @@
 "use client";
 
 import type { RouteUpdate, RouteChanges } from "@/types/notifications";
-
 import { useEffect, useRef } from "react";
 import { useRealtimeSocket } from "@/components/NotificationProvider";
 

@@ -3,9 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
-
 import type { Location } from "@db/generated/browser";
-
 import type { LngLat } from "@/types/admin";
 
 const DEFAULT_CENTER: [number, number] = [-84.3988077, 33.7760948];
