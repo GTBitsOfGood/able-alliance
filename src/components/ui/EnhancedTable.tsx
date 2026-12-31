@@ -129,6 +129,7 @@ function EnhancedTable({
             value={query}
             onChange={(event) => {
               setQuery(event.currentTarget.value);
+              if (selectedSet.size) setSelected(new Set());
             }}
             inputClassName={`${compact ? "rounded-[0.4rem]!" : "h-[3.6rem]! rounded-[0.6rem]!"} border! border-[#d1d5db]!
                 bg-solid-bg-base! pr-[2.6rem]! font-paragraph!

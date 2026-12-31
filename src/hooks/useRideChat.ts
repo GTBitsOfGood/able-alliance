@@ -10,7 +10,7 @@ import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 import { isChatClosed } from "@db/chatPolicy";
 import type { RouteStatus } from "@db/generated/enums";
 import type { ChatMessageResponse } from "@/types/api";
-import { isOwnChatMessage, mergeChatMessages } from "@/utils/chat";
+import { mergeChatMessages } from "@/utils/chat";
 
 type Coordinates = { latitude: number; longitude: number };
 
@@ -27,7 +27,7 @@ export function useRideChat({
   onActivity?: () => void;
   onLocation?: (location: Coordinates) => void;
 }) {
-  const { data: session, status } = useSession();
+  const { status } = useSession();
   const { identity, createRideSocket } = useRealtime();
   const key = `${identity}:${routeId}`;
   const socketRef = useRef<Socket | null>(null);
@@ -52,10 +52,10 @@ export function useRideChat({
   const refreshHistory = useCallback(() => {
     setRevision((current) => current + 1);
   }, []);
-  const callbacks = useRef({ onActivity, onLocation, session });
+  const callbacks = useRef({ onActivity, onLocation });
   useEffect(() => {
-    callbacks.current = { onActivity, onLocation, session };
-  }, [onActivity, onLocation, session]);
+    callbacks.current = { onActivity, onLocation };
+  }, [onActivity, onLocation]);
 
   useEffect(() => {
     if (!socketEnabled || !routeId) return;
@@ -100,14 +100,6 @@ export function useRideChat({
       if (message.routeId !== routeId) return;
       merge([message]);
       callbacks.current.onActivity?.();
-      const user = callbacks.current.session?.user;
-      if (user && isOwnChatMessage(message, user.userId, user.activeType)) {
-        setDraft((current) =>
-          current.key === key && current.text.trim() === message.text
-            ? { key, text: "" }
-            : current,
-        );
-      }
     });
     socket.on("broadcastLocation", (location: Coordinates) =>
       callbacks.current.onLocation?.(location),
@@ -170,8 +162,11 @@ export function useRideChat({
   const input = draft.key === key ? draft.text : "";
   const readOnly = !!routeStatus && (isChatClosed(routeStatus) || closed);
   const sendMessage = () => {
-    if (!input.trim() || !connected || readOnly) return;
-    socketRef.current?.emit("sendChatMessage", input.trim());
+    const socket = socketRef.current;
+    if (!input.trim() || !connected || !socket?.connected || readOnly) return;
+
+    setDraft({ key, text: "" });
+    socket.emit("sendChatMessage", input.trim());
   };
 
   return {
