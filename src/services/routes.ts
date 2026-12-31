@@ -763,81 +763,101 @@ export async function transitionRoute(
   return route;
 }
 
-/** Proposals never overwrite the approved itinerary. Reviews serialize with scheduling. */
-export async function editOrAcceptRoute(
+type RideActor = { userId: string; activeType: UserType };
+
+async function lockEditableRide(
+  tx: Prisma.TransactionClient,
   routeId: string,
-  actor: { userId: string; activeType: UserType },
-  input: EditRouteInput | null,
-  review?: {
-    action: "accept" | "decline" | "decline_keep";
-    changeId: string;
-  },
+  actor: RideActor,
 ) {
-  routeId = routeId.toLowerCase();
-
-  const initialRaw = await db.route.findUnique({
+  await tx.$queryRaw`SELECT id FROM "Route" WHERE id = ${routeId}::uuid FOR UPDATE`;
+  const before = await tx.route.findUnique({
     where: { id: routeId },
-    include: adminRouteInclude,
+    include: { shift: { select: { driverId: true, vehicleId: true } } },
   });
-  const initial = initialRaw ? withRouteAssignment(initialRaw) : null;
-
-  if (!initial) throw new NotFoundError("Route not found");
-
-  const admin = isAdmin(actor.activeType);
-
+  if (!before) throw new NotFoundError("Route not found");
   if (
-    !admin &&
-    (actor.activeType !== "Student" || initial.studentId !== actor.userId)
+    !isAdmin(actor.activeType) &&
+    (actor.activeType !== "Student" || before.studentId !== actor.userId)
   )
     throw new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden");
+  if (!EDITABLE_RIDE_STATUSES.has(before.status))
+    throw new ConflictError("This ride can no longer be edited or reviewed.");
+  return before;
+}
 
-  const accepting = !input && review?.action === "accept";
-  const keeping = !input && review?.action === "decline_keep";
+type EditableRide = Awaited<ReturnType<typeof lockEditableRide>>;
 
-  const resources =
-    initial.driverId && initial.vehicleId
-      ? [{ driverId: initial.driverId, vehicleId: initial.vehicleId }]
-      : [];
+async function lockRideForReview(
+  tx: Prisma.TransactionClient,
+  routeId: string,
+  actor: RideActor,
+  changeId: string,
+) {
+  const before = await lockEditableRide(tx, routeId, actor);
+  const admin = isAdmin(actor.activeType);
+  const expected = admin
+    ? RouteStatus.ActionRequiredByAdmin
+    : RouteStatus.ActionRequiredByStudent;
+  if (before.status !== expected)
+    throw new ConflictError("This ride is not awaiting your review.");
+  const pending = await tx.proposedRideChange.findUnique({
+    where: { routeId },
+  });
+  if (!pending || pending.id !== changeId.toLowerCase())
+    throw new ConflictError(
+      "This request has changed. Reload before reviewing it.",
+    );
+  return { before, pending, admin };
+}
 
-  const persist = async (tx: Prisma.TransactionClient) => {
-    await tx.$queryRaw`SELECT id FROM "Route" WHERE id = ${routeId}::uuid FOR UPDATE`;
+async function updateRideStatusWithAudit(
+  tx: Prisma.TransactionClient,
+  before: EditableRide,
+  status: RouteStatus,
+  actorId: string,
+) {
+  const route = withRouteAssignment(
+    await tx.route.update({
+      where: { id: before.id },
+      data: { status },
+      include: adminRouteInclude,
+    }),
+  );
+  await recordAudit(tx, {
+    actorId,
+    entityType: "Route",
+    entityId: route.id,
+    action: "Update",
+    before: routeAuditSnapshot(before),
+    after: routeAuditSnapshot(route),
+  });
+  return route;
+}
 
-    const before = await tx.route.findUniqueOrThrow({
-      where: { id: routeId },
-      include: { shift: { select: { driverId: true, vehicleId: true } } },
-    });
-
-    // Reassigning a whole shift changes the driver without changing the shift ID.
-    if (
-      before.shiftId !== initial.shiftId ||
-      (before.shift?.driverId ?? null) !== initial.driverId ||
-      (before.shift?.vehicleId ?? null) !== initial.vehicleId
-    )
-      throw new ConflictError(
-        "The ride assignment changed. Reload and try again.",
-      );
-
-    if (!EDITABLE_RIDE_STATUSES.has(before.status))
-      throw new ConflictError("This ride can no longer be edited or reviewed.");
-
-    const pending = await tx.proposedRideChange.findUnique({
-      where: { routeId },
-    });
-
-    let status: RouteStatus;
-
-    if (input) {
+/** Create a proposal without changing the approved itinerary or assignment. */
+export async function proposeRideEdit(
+  routeId: string,
+  actor: RideActor,
+  input: EditRouteInput,
+) {
+  routeId = routeId.toLowerCase();
+  const route = await db.$transaction(
+    async (tx) => {
+      const before = await lockEditableRide(tx, routeId, actor);
+      const admin = isAdmin(actor.activeType);
+      const pending = await tx.proposedRideChange.findUnique({
+        where: { routeId },
+      });
       input = {
         ...input,
         pickupLocation: input.pickupLocation.toLowerCase(),
         dropoffLocation: input.dropoffLocation.toLowerCase(),
       };
-      validateRideEdit(
-        input,
-        before.scheduledPickupTime,
-        admin,
-        admin ? (pending ?? before) : undefined,
-      );
+      validateRideItinerary(input, before.scheduledPickupTime, {
+        requireStudentNotice: !admin,
+        approvedWindow: admin ? (pending ?? before) : undefined,
+      });
 
       const [pickup, dropoff] = await Promise.all([
         tx.location.findUnique({ where: { id: input.pickupLocation } }),
@@ -909,150 +929,147 @@ export async function editOrAcceptRoute(
         action: "Create",
         after: change,
       });
-      status = admin
+      const status = admin
         ? RouteStatus.ActionRequiredByStudent
         : RouteStatus.ActionRequiredByAdmin;
-    } else {
-      const expected = admin
-        ? RouteStatus.ActionRequiredByAdmin
-        : RouteStatus.ActionRequiredByStudent;
+      return updateRideStatusWithAudit(tx, before, status, actor.userId);
+    },
+    { timeout: 60_000 },
+  );
+  emitRouteUpdate(route);
+  void notifyRideStatusChanged(route);
+  return route;
+}
 
-      if (before.status !== expected)
-        throw new ConflictError("This ride is not awaiting your review.");
+/** Scheduling failures release the old assignment; unexpected failures abort acceptance. */
+async function retainRideAssignment(
+  tx: Prisma.TransactionClient,
+  before: EditableRide,
+  actorId: string,
+): Promise<boolean> {
+  const candidate = before.shift;
+  const routeId = before.id;
 
-      if (!pending || !review || review.changeId.toLowerCase() !== pending.id)
-        throw new ConflictError(
-          "This request has changed. Reload before reviewing it.",
-        );
+  if (!candidate) return false;
 
-      if (review.action === "decline") {
-        await resolveProposedRideChange(tx, pending, "Declined", actor.userId);
-        status = admin
-          ? RouteStatus.CancelledByAdmin
-          : RouteStatus.CancelledByStudent;
-      } else if (review.action === "decline_keep") {
-        if (!admin)
-          throw new HttpError(
-            HTTP_STATUS_CODE.FORBIDDEN,
-            "Only administrators can keep the original ride when declining.",
-          );
-
-        await resolveProposedRideChange(tx, pending, "Declined", actor.userId);
-        status = before.shiftId ? RouteStatus.Scheduled : RouteStatus.Requested;
-      } else {
-        const proposed = {
-          pickupLocation: pending.pickupLocation,
-          dropoffLocation: pending.dropoffLocation,
-          scheduledPickupTime: pending.scheduledPickupTime,
-          tripWindowStart: pending.tripWindowStart,
-          tripWindowEnd: pending.tripWindowEnd,
-        };
-
-        // Acceptance is permitted within three hours, but never after the proposed pickup.
-        validateRideEdit(
-          proposed,
-          before.scheduledPickupTime,
-          true,
-          // The admin revision already inherited the student’s window at submission.
-          admin ? undefined : pending,
-        );
-
-        const locations = await tx.location.findMany({
-          where: {
-            id: { in: [proposed.pickupLocation, proposed.dropoffLocation] },
-            status: "active",
-          },
-        });
-
-        if (locations.length !== 2)
-          throw new ConflictError(
-            "A proposed location is no longer active. Edit the request before accepting.",
-          );
-
-        if (
-          !fitsTripWindow({
-            ...pending,
-            pickup: locations[0],
-            dropoff: locations[1],
-          })
-        )
-          throw new ConflictError(TRIP_WINDOW_ERROR);
-
-        // Requested is temporary inside this transaction so the scheduling validator sees the proposal.
-        await tx.route.update({
-          where: { id: routeId },
-          data: {
-            ...proposed,
-            estimatedDropoffTime: pending.estimatedDropoffTime,
-            studentDelayMinutes: 0,
-            driverDelayMinutes: 0,
-            status: RouteStatus.Requested,
-          },
-        });
-
-        const candidate = before.shift;
-
-        status = RouteStatus.Requested;
-
-        if (candidate) {
-          try {
-            await assignRoute(
-              routeId,
-              candidate.driverId,
-              candidate.vehicleId,
-              tx,
-              actor.userId,
-              [RouteStatus.Requested],
-              false,
-            );
-
-            status = RouteStatus.Scheduled;
-          } catch (error) {
-            // A stale existing assignment must not block an otherwise valid approval.
-            if (!(
-              error instanceof BookingConflictError ||
-              error instanceof AssignmentUnavailableError ||
-              error instanceof InvalidAssignmentError
-            ))
-              throw error;
-          }
-        }
-
-        if (status === RouteStatus.Requested)
-          await tx.route.update({
-            where: { id: routeId },
-            data: { shiftId: null },
-          });
-
-        await resolveProposedRideChange(tx, pending, "Accepted", actor.userId);
-      }
-    }
-
-    const route = withRouteAssignment(
-      await tx.route.update({
-        where: { id: routeId },
-        data: { status },
-        include: adminRouteInclude,
-      }),
+  try {
+    await assignRoute(
+      routeId,
+      candidate.driverId,
+      candidate.vehicleId,
+      tx,
+      actorId,
+      [RouteStatus.Requested],
+      false,
     );
 
-    await recordAudit(tx, {
-      actorId: actor.userId,
-      entityType: "Route",
-      entityId: routeId,
-      action: "Update",
-      before: routeAuditSnapshot(before),
-      after: routeAuditSnapshot(route),
+    return true;
+  } catch (error) {
+    // A stale existing assignment must not block an otherwise valid approval.
+    if (!(
+      error instanceof BookingConflictError ||
+      error instanceof AssignmentUnavailableError ||
+      error instanceof InvalidAssignmentError
+    ))
+      throw error;
+  }
+
+  return false;
+}
+
+/** Apply the proposal, retaining the assignment only if it is still available. */
+export async function acceptRideChange(
+  routeId: string,
+  actor: RideActor,
+  changeId: string,
+) {
+  routeId = routeId.toLowerCase();
+  // Discover resources before taking scheduling locks; verify this snapshot after locking the ride.
+  const initialRaw = await db.route.findUnique({
+    where: { id: routeId },
+    include: adminRouteInclude,
+  });
+  if (!initialRaw) throw new NotFoundError("Route not found");
+  const initial = withRouteAssignment(initialRaw);
+  const resources =
+    initial.driverId && initial.vehicleId
+      ? [{ driverId: initial.driverId, vehicleId: initial.vehicleId }]
+      : [];
+  const route = await withSchedulingLock(resources, async (tx) => {
+    const { before, pending, admin } = await lockRideForReview(
+      tx,
+      routeId,
+      actor,
+      changeId,
+    );
+    if (
+      before.shiftId !== initial.shiftId ||
+      (before.shift?.driverId ?? null) !== initial.driverId ||
+      (before.shift?.vehicleId ?? null) !== initial.vehicleId
+    )
+      throw new ConflictError(
+        "The ride assignment changed. Reload and try again.",
+      );
+    const proposed = {
+      pickupLocation: pending.pickupLocation,
+      dropoffLocation: pending.dropoffLocation,
+      scheduledPickupTime: pending.scheduledPickupTime,
+      tripWindowStart: pending.tripWindowStart,
+      tripWindowEnd: pending.tripWindowEnd,
+    };
+
+    // Acceptance is permitted within three hours, but never after the proposed pickup.
+    validateRideItinerary(proposed, before.scheduledPickupTime, {
+      requireStudentNotice: false,
+      // The admin revision inherited the student’s window at submission.
+      approvedWindow: admin ? undefined : pending,
     });
 
-    return route;
-  };
+    const locations = await tx.location.findMany({
+      where: {
+        id: { in: [proposed.pickupLocation, proposed.dropoffLocation] },
+        status: "active",
+      },
+    });
 
-  const updated = await (
-    accepting
-      ? withSchedulingLock(resources, persist)
-      : db.$transaction(persist, { timeout: 60_000 })
-  ).catch((error) => {
+    if (locations.length !== 2)
+      throw new ConflictError(
+        "A proposed location is no longer active. Edit the request before accepting.",
+      );
+
+    if (
+      !fitsTripWindow({
+        ...pending,
+        pickup: locations[0],
+        dropoff: locations[1],
+      })
+    )
+      throw new ConflictError(TRIP_WINDOW_ERROR);
+
+    // Requested is temporary inside this transaction so the scheduling validator sees the proposal.
+    await tx.route.update({
+      where: { id: routeId },
+      data: {
+        ...proposed,
+        estimatedDropoffTime: pending.estimatedDropoffTime,
+        studentDelayMinutes: 0,
+        driverDelayMinutes: 0,
+        status: RouteStatus.Requested,
+      },
+    });
+
+    const assigned = await retainRideAssignment(tx, before, actor.userId);
+
+    const status = assigned ? RouteStatus.Scheduled : RouteStatus.Requested;
+    if (!assigned)
+      await tx.route.update({
+        where: { id: routeId },
+        data: { shiftId: null },
+      });
+
+    await resolveProposedRideChange(tx, pending, "Accepted", actor.userId);
+    return updateRideStatusWithAudit(tx, before, status, actor.userId);
+  }).catch((error) => {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2002"
@@ -1060,34 +1077,91 @@ export async function editOrAcceptRoute(
       throw new ConflictError("You already have a ride at that pickup time.");
     throw error;
   });
-
-  emitRouteUpdate(updated, initial.driverId ? [initial.driverId] : []);
-
-  if (accepting) void notifyRideChangesAccepted(updated, initial.driver);
-  else if (keeping)
-    void notifyRideStatusChanged(
-      updated,
-      RIDE_NOTIFICATIONS.changesDeclinedKept(
-        formatEstTime(updated.scheduledPickupTime),
-      ),
-    );
-  else void notifyRideStatusChanged(updated);
-
-  return updated;
+  emitRouteUpdate(route, initial.driverId ? [initial.driverId] : []);
+  void notifyRideChangesAccepted(route, initial.driver);
+  return route;
 }
 
-function validateRideEdit(
+/** Declining a proposal also cancels the ride. */
+export async function declineRideChange(
+  routeId: string,
+  actor: RideActor,
+  changeId: string,
+) {
+  routeId = routeId.toLowerCase();
+  const route = await db.$transaction(
+    async (tx) => {
+      const { before, pending, admin } = await lockRideForReview(
+        tx,
+        routeId,
+        actor,
+        changeId,
+      );
+      const status = admin
+        ? RouteStatus.CancelledByAdmin
+        : RouteStatus.CancelledByStudent;
+      await resolveProposedRideChange(tx, pending, "Declined", actor.userId);
+      return updateRideStatusWithAudit(tx, before, status, actor.userId);
+    },
+    { timeout: 60_000 },
+  );
+  emitRouteUpdate(route);
+  void notifyRideStatusChanged(route);
+  return route;
+}
+
+/** Administrators may reject a proposal while preserving the approved itinerary. */
+export async function declineRideChangeKeepingOriginal(
+  routeId: string,
+  actor: RideActor,
+  changeId: string,
+) {
+  routeId = routeId.toLowerCase();
+  const route = await db.$transaction(
+    async (tx) => {
+      const { before, pending, admin } = await lockRideForReview(
+        tx,
+        routeId,
+        actor,
+        changeId,
+      );
+      if (!admin)
+        throw new HttpError(
+          HTTP_STATUS_CODE.FORBIDDEN,
+          "Only administrators can keep the original ride when declining.",
+        );
+      const status = before.shiftId
+        ? RouteStatus.Scheduled
+        : RouteStatus.Requested;
+      await resolveProposedRideChange(tx, pending, "Declined", actor.userId);
+      return updateRideStatusWithAudit(tx, before, status, actor.userId);
+    },
+    { timeout: 60_000 },
+  );
+  emitRouteUpdate(route);
+  void notifyRideStatusChanged(
+    route,
+    RIDE_NOTIFICATIONS.changesDeclinedKept(
+      formatEstTime(route.scheduledPickupTime),
+    ),
+  );
+  return route;
+}
+
+function validateRideItinerary(
   input: EditRouteInput,
   approvedPickup: Date,
-  admin: boolean,
-  approvedWindow?: Pick<EditRouteInput, "tripWindowStart" | "tripWindowEnd">,
+  options: {
+    requireStudentNotice: boolean;
+    approvedWindow?: Pick<EditRouteInput, "tripWindowStart" | "tripWindowEnd">;
+  },
 ) {
   const now = Date.now();
 
   const notice = STUDENT_EDIT_MIN_NOTICE_HOURS * 60 * 60 * 1000;
 
   if (
-    !admin &&
+    options.requireStudentNotice &&
     (approvedPickup.getTime() - now <= notice ||
       input.scheduledPickupTime.getTime() - now <= notice)
   )
@@ -1100,7 +1174,7 @@ function validateRideEdit(
       "The ride date cannot be changed. Request a new ride for a different date.",
     );
 
-  const timingError = getRideTimingError(input, now, approvedWindow);
+  const timingError = getRideTimingError(input, now, options.approvedWindow);
   if (timingError) throw new ArgumentError(timingError);
 
   if (input.pickupLocation === input.dropoffLocation)

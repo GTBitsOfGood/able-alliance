@@ -33,7 +33,13 @@ import {
   type BatchRideRequest,
   type CreateRouteInput,
 } from "@/schemas/ride";
-import { ArgumentError, ConflictError, NotFoundError } from "@/utils/errors";
+import {
+  ArgumentError,
+  ConflictError,
+  HttpError,
+  NotFoundError,
+} from "@/utils/errors";
+import { HTTP_STATUS_CODE } from "@/utils/consts";
 import { recurrenceRequestSchema } from "@/schemas/rideSeries";
 import { recordAudit } from "@db/audit";
 
@@ -463,7 +469,7 @@ export async function cancelRideSeriesFrom(
 ) {
   const selected = await db.route.findUnique({
     where: { id: routeId.toLowerCase() },
-    select: { id: true, seriesId: true, scheduledPickupTime: true },
+    select: { id: true, seriesId: true },
   });
   if (!selected) throw new NotFoundError("Route not found");
   if (!selected.seriesId)
@@ -475,7 +481,20 @@ export async function cancelRideSeriesFrom(
       await tx.$queryRaw(Prisma.sql`
         SELECT "id" FROM "RideSeries" WHERE "id" = ${seriesId}::uuid FOR UPDATE
       `);
-      const route = await cancelRoute(selected.id, status, actorId, { tx });
+      await tx.$queryRaw`SELECT id FROM "Route" WHERE id = ${selected.id}::uuid FOR UPDATE`;
+      const current = await tx.route.findUnique({ where: { id: selected.id } });
+      if (!current) throw new NotFoundError("Route not found");
+      if (current.seriesId !== seriesId)
+        throw new ConflictError(
+          "The ride series changed. Reload and try again.",
+        );
+      if (
+        status === RouteStatus.CancelledByStudent &&
+        current.studentId !== actorId
+      )
+        throw new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden");
+
+      const route = await cancelRoute(current.id, status, actorId, { tx });
       const cancelled = [route];
       if (!(await deactivateRideSeries(seriesId, actorId, tx)))
         throw new NotFoundError("Ride series not found");
@@ -483,7 +502,7 @@ export async function cancelRideSeriesFrom(
       const later = await tx.route.findMany({
         where: {
           seriesId,
-          scheduledPickupTime: { gt: selected.scheduledPickupTime },
+          scheduledPickupTime: { gt: route.scheduledPickupTime },
           status: { in: FUTURE_CANCELLABLE_STATUSES },
         },
         select: { id: true },

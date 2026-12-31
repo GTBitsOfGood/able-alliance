@@ -1,6 +1,11 @@
 import { editRouteSchema, rideReviewSchema } from "@/schemas/ride";
 import { ArgumentError, HttpError } from "@/utils/errors";
-import { editOrAcceptRoute } from "@/services/routes";
+import {
+  proposeRideEdit,
+  acceptRideChange,
+  declineRideChange,
+  declineRideChangeKeepingOriginal,
+} from "@/services/routes";
 import { routeResponseForRole } from "@/lib/queries";
 import { NextRequest, NextResponse } from "next/server";
 import { errorResponse, authorizeRequest, readJsonBody } from "@/lib/apiRoute";
@@ -82,19 +87,23 @@ export async function PATCH(
 
     const isReview = body && typeof body === "object" && "action" in body;
 
-    const review = isReview ? rideReviewSchema.safeParse(body) : null;
-
-    const edit = !isReview ? editRouteSchema.safeParse(body) : null;
-
-    if (review && !review.success) return errorResponse(review.error);
-    if (edit && !edit.success) return errorResponse(edit.error);
-
-    const route = await editOrAcceptRoute(
-      id,
-      user,
-      edit?.success ? edit.data : null,
-      review?.success ? review.data : undefined,
-    );
+    let route;
+    if (!isReview) {
+      route = await proposeRideEdit(id, user, editRouteSchema.parse(body));
+    } else {
+      const { action, changeId } = rideReviewSchema.parse(body);
+      switch (action) {
+        case "accept":
+          route = await acceptRideChange(id, user, changeId);
+          break;
+        case "decline":
+          route = await declineRideChange(id, user, changeId);
+          break;
+        case "decline_keep":
+          route = await declineRideChangeKeepingOriginal(id, user, changeId);
+          break;
+      }
+    }
 
     return NextResponse.json(routeResponseForRole(route, user.activeType));
   } catch (error) {
