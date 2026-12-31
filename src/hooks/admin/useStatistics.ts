@@ -1,5 +1,7 @@
 "use client";
 
+import type { StudentDirectoryResponse } from "@/types/api";
+import type { Location } from "@db/generated/browser";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { apiRequestJson } from "@/lib/apiClient";
@@ -106,13 +108,16 @@ function useDashboardDirectory(
     const controller = new AbortController();
     async function load(endpoint: string) {
       try {
-        const records = await apiRequestJson(endpoint, {
-          signal: controller.signal,
-        });
+        const options = { signal: controller.signal };
         const entities =
           section === DashboardSection.Students
-            ? (records as DriverEntry[]).map(userEntity)
-            : (records as DashboardEntity[]).map(
+            ? (
+                await apiRequestJson<StudentDirectoryResponse[]>(
+                  endpoint,
+                  options,
+                )
+              ).map(userEntity)
+            : (await apiRequestJson<Location[]>(endpoint, options)).map(
                 ({ id, name, latitude, longitude }) => ({
                   id,
                   name,

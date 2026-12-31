@@ -7,7 +7,8 @@ import {
 } from "date-fns";
 import { fromZonedTime } from "date-fns-tz";
 import { RouteStatus } from "@db/generated/enums";
-import type { DriverEntry, RouteEntry, VehicleEntry } from "@/types/admin";
+import type { UserResponse } from "@/types/api";
+import type { RouteEntry, VehicleEntry } from "@/types/admin";
 import type {
   ActivityRow,
   DashboardBreakdown,
@@ -254,7 +255,7 @@ function rankRows(a: { name: string; total: number }, b: typeof a) {
 
 export function userEntity(
   user: Pick<
-    DriverEntry,
+    UserResponse,
     "id" | "firstName" | "lastName" | "preferredName" | "username"
   >,
 ): DashboardEntity {
