@@ -4,12 +4,15 @@ import { apiRequest } from "@/lib/apiClient";
 
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
 
-import { RouteStatus } from "@db/generated/enums";
+import { RouteStatus, UserType } from "@db/generated/enums";
 
 import { useRouter } from "next/navigation";
-import { EDITABLE_RIDE_STATUSES } from "@/utils/route-status";
+import {
+  EDITABLE_RIDE_STATUSES,
+  routeStatusLabels,
+} from "@/utils/route-status";
 
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import EnhancedTable, {
   type TableColumn,
@@ -17,24 +20,22 @@ import EnhancedTable, {
 } from "@/components/ui/EnhancedTable";
 import RideFilter from "@/components/admin/rides/RideFilter";
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
-import CancelScopeOptions, {
-  type CancelScope,
-} from "@/components/CancelScopeOptions";
-import { routeStatusLabels } from "@/utils/route-status";
+import CancelScopeOptions from "@/components/CancelScopeOptions";
+import { CancelScope } from "@/types/rideSeries";
 import { formatEstDate, formatEstTime, withDelay } from "@/utils/dateEst";
 
 import AdminChatView from "@/components/admin/AdminChatView";
 import AssignRideModal from "@/components/admin/rides/AssignRideModal";
 import RideStatusChip from "@/components/admin/rides/RideStatusChip";
 import { useAdminRides } from "@/hooks/useAdminRides";
-import type { RouteEntry } from "@/types/admin";
+import { type RouteEntry } from "@/types/admin";
 
 // Final Sprint 3 column order; space is shared by content length.
 const COLUMNS: TableColumn[] = [
   { content: "Status", width: "13%" },
-  { content: "Student", width: "14%" },
+  { content: UserType.Student, width: "14%" },
   { content: "Student Email", width: "18%" },
-  { content: "Driver", width: "11%" },
+  { content: UserType.Driver, width: "11%" },
   { content: "Date", width: "9%" },
   { content: "Pickup", width: "13%" },
   { content: "Dropoff", width: "13%" },
@@ -144,7 +145,9 @@ export default function AdminRidesPage() {
   const [pendingCancel, setPendingCancel] = useState<RouteEntry | null>(null);
   const [canceling, setCanceling] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
-  const [cancelScope, setCancelScope] = useState<CancelScope>("single");
+  const [cancelScope, setCancelScope] = useState<CancelScope>(
+    CancelScope.Single,
+  );
 
   const statusOptions = Object.entries(routeStatusLabels).map(
     ([value, label]) => ({
@@ -189,7 +192,7 @@ export default function AdminRidesPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ routeId, scope: cancelScope }),
       });
-      if (cancelScope === "series") refreshRoutes();
+      if (cancelScope === CancelScope.Series) refreshRoutes();
       else refreshRoute(routeId);
       setPendingCancel(null);
     } catch (e) {
@@ -248,7 +251,7 @@ export default function AdminRidesPage() {
           disabled: !canCancel,
           onSelect: () => {
             setCancelError(null);
-            setCancelScope("single");
+            setCancelScope(CancelScope.Single);
             setPendingCancel(route);
           },
         },
@@ -428,7 +431,9 @@ export default function AdminRidesPage() {
               </>
             }
             confirmLabel={
-              cancelScope === "series" ? "Cancel rides" : "Cancel ride"
+              cancelScope === CancelScope.Series
+                ? "Cancel rides"
+                : "Cancel ride"
             }
             confirmingLabel="Canceling…"
             cancelLabel="Keep ride"

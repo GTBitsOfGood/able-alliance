@@ -3,8 +3,8 @@
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
 import { HttpError } from "@/utils/errors";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { RouteStatus } from "@db/generated/enums";
-import type { TimeRequest } from "@/hooks/useScheduleDrag";
+import { RouteStatus, UserType } from "@db/generated/enums";
+import { type TimeRequest } from "@/hooks/useScheduleDrag";
 import { useSession } from "next-auth/react";
 import { toast } from "react-toast";
 
@@ -12,14 +12,15 @@ import { useAdminRides } from "@/hooks/useAdminRides";
 import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 import { estDateKey } from "@/utils/dateEst";
 import { isServiceDate, nextServiceDate } from "@/utils/rideTiming";
-import type { RideReviewAction } from "@/types/api";
+import { RideReviewAction } from "@/types/api";
 import { buildScheduleRides } from "@/utils/adminSchedule";
-import type {
-  AutoSchedulePlan,
-  ScheduleApplyResponse,
-  ScheduleValidationResponse,
-  ScheduleAssignment,
-  ScheduleRide,
+import {
+  type AutoSchedulePlan,
+  type ScheduleApplyResponse,
+  type ScheduleAssignment,
+  type ScheduleRide,
+  ScheduleRideKind,
+  type ScheduleValidationResponse,
 } from "@/types/autoSchedule";
 
 type PendingScheduleAction =
@@ -28,8 +29,8 @@ type PendingScheduleAction =
 export function useAdminSchedule() {
   const { data: session } = useSession();
   const isAdmin =
-    session?.user?.activeType === "Admin" ||
-    session?.user?.activeType === "SuperAdmin";
+    session?.user?.activeType === UserType.Admin ||
+    session?.user?.activeType === UserType.SuperAdmin;
   const { routes, vehicles, refreshRoutes } = useAdminRides();
   const [date, setDate] = useState(() =>
     nextServiceDate(estDateKey(new Date())),
@@ -303,9 +304,9 @@ export function useAdminSchedule() {
         body: JSON.stringify({ action, changeId }),
       });
       toast.success(
-        action === "accept"
+        action === RideReviewAction.Accept
           ? "Ride changes accepted."
-          : action === "decline_keep"
+          : action === RideReviewAction.DeclineKeep
             ? "Changes declined. Original ride kept."
             : "Changes denied and ride cancelled.",
       );
@@ -357,7 +358,7 @@ export function useAdminSchedule() {
       draft.some((assignment) => assignment.driverId === driver._id),
   );
   const unassignedCount = rideRows.filter(
-    (ride) => ride.kind === "unassigned" && !ride.changeRequest,
+    (ride) => ride.kind === ScheduleRideKind.Unassigned && !ride.changeRequest,
   ).length;
   const edited =
     JSON.stringify(draft) !== JSON.stringify(plan?.assignments ?? []);
@@ -379,7 +380,7 @@ export function useAdminSchedule() {
 
     const ride = rideRows.find((r) => r.id === id);
 
-    if (!ride || ride.kind !== "proposed") {
+    if (!ride || ride.kind !== ScheduleRideKind.Proposed) {
       return;
     }
 

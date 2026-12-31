@@ -25,7 +25,11 @@ import { routeStatusLabels } from "@/utils/route-status";
 
 import { RouteStatus } from "@db/generated/enums";
 import { useAdminRides } from "@/hooks/useAdminRides";
-import type { DriverEntry, RouteEntry, VehicleEntry } from "@/types/admin";
+import {
+  type DriverEntry,
+  type RouteEntry,
+  type VehicleEntry,
+} from "@/types/admin";
 import {
   EST_TIME_ZONE,
   estDateKey,
@@ -41,6 +45,12 @@ import {
   SERVICE_START_MINUTES,
   timeToMinutes,
 } from "@/utils/rideTiming";
+import { DashboardSection, ReportingPeriod } from "@/types/reportingEnums";
+
+enum ActivityDirection {
+  Pickups = "pickups",
+  Dropoffs = "dropoffs",
+}
 
 const PICKUP_INTERVAL_MINUTES = 15;
 const FIRST_SERVICE_HOUR = Math.floor(SERVICE_START_MINUTES / 60);
@@ -52,27 +62,41 @@ export const pickupDemandHours = Array.from(
 );
 
 export const reportingPeriods = {
-  weekly: { label: "Weekly", start: startOfWeek, shift: addWeeks },
-  monthly: { label: "Monthly", start: startOfMonth, shift: addMonths },
-  yearly: { label: "Yearly", start: startOfYear, shift: addYears },
+  [ReportingPeriod.Weekly]: {
+    label: "Weekly",
+    start: startOfWeek,
+    shift: addWeeks,
+  },
+  [ReportingPeriod.Monthly]: {
+    label: "Monthly",
+    start: startOfMonth,
+    shift: addMonths,
+  },
+  [ReportingPeriod.Yearly]: {
+    label: "Yearly",
+    start: startOfYear,
+    shift: addYears,
+  },
 } as const;
-
-export type ReportingPeriod = keyof typeof reportingPeriods;
 
 export const dashboardSections = {
-  overview: "Overview",
-  students: "Students",
-  drivers: "Drivers",
-  vehicles: "Vehicles",
-  locations: "Locations",
+  [DashboardSection.Overview]: "Overview",
+  [DashboardSection.Students]: "Students",
+  [DashboardSection.Drivers]: "Drivers",
+  [DashboardSection.Vehicles]: "Vehicles",
+  [DashboardSection.Locations]: "Locations",
 } as const;
 
-export type DashboardSection = keyof typeof dashboardSections;
-export type DashboardDetailSection = Exclude<DashboardSection, "overview">;
+export type DashboardDetailSection = Exclude<
+  DashboardSection,
+  DashboardSection.Overview
+>;
 
 function getReportingRange(view: string | null, date: string | null) {
   const period: ReportingPeriod =
-    view === "monthly" || view === "yearly" ? view : "weekly";
+    view === ReportingPeriod.Monthly || view === ReportingPeriod.Yearly
+      ? view
+      : ReportingPeriod.Weekly;
   const { start, shift } = reportingPeriods[period];
   const today = estDateKey(new Date());
   const parsedDate =
@@ -87,7 +111,7 @@ function getReportingRange(view: string | null, date: string | null) {
       : today;
   const first = start(parseCalendarDate(anchor), { weekStartsOn: 1 });
   const end = shift(first, 1);
-  const last = subDays(end, period === "weekly" ? 3 : 1);
+  const last = subDays(end, period === ReportingPeriod.Weekly ? 3 : 1);
   const firstKey = format(first, "yyyy-MM-dd");
   const previousStart = shift(first, -1);
   // Avoid year zero in report links.
@@ -99,9 +123,9 @@ function getReportingRange(view: string | null, date: string | null) {
   const next = nextKey <= today ? nextKey : null;
 
   let label: string;
-  if (period === "yearly") {
+  if (period === ReportingPeriod.Yearly) {
     label = format(first, "yyyy");
-  } else if (period === "monthly") {
+  } else if (period === ReportingPeriod.Monthly) {
     label = format(first, "MMMM yyyy");
   } else {
     const firstFormat =
@@ -190,7 +214,7 @@ function summarizeRides(
   rides: PeriodRides,
   { period, first, last }: ReturnType<typeof getReportingRange>,
 ) {
-  const monthlyBuckets = period === "yearly";
+  const monthlyBuckets = period === ReportingPeriod.Yearly;
   const interval = { start: first, end: last };
   const dates = monthlyBuckets
     ? eachMonthOfInterval(interval)
@@ -199,7 +223,11 @@ function summarizeRides(
       );
   const bucketKey = monthlyBuckets ? "yyyy-MM" : "yyyy-MM-dd";
   const labelFormat =
-    period === "yearly" ? "MMM" : period === "monthly" ? "d" : "EEE, MMM d";
+    period === ReportingPeriod.Yearly
+      ? "MMM"
+      : period === ReportingPeriod.Monthly
+        ? "d"
+        : "EEE, MMM d";
   const volume = new Map(
     dates.map((date) => [
       format(date, bucketKey),
@@ -327,19 +355,21 @@ interface LocationPair {
   count: number;
 }
 
-type ActivitySection = "students" | "drivers" | "vehicles";
-
 type DashboardEntity = Pick<ActivityRow, "id" | "name" | "detail"> &
   Partial<Pick<LocationRow, "latitude" | "longitude">>;
 
 export type DashboardBreakdown =
   | {
-      section: ActivitySection;
+      section: Exclude<DashboardDetailSection, DashboardSection.Locations>;
       rows: ActivityRow[];
       total: number;
       unassigned: number;
     }
-  | { section: "locations"; rows: LocationRow[]; pairs: LocationPair[] };
+  | {
+      section: DashboardSection.Locations;
+      rows: LocationRow[];
+      pairs: LocationPair[];
+    };
 
 function rankRows(a: { name: string; total: number }, b: typeof a) {
   return b.total - a.total || a.name.localeCompare(b.name);
@@ -366,11 +396,15 @@ function vehicleEntity({
   return { id, name, detail: vehicleId };
 }
 
-function getActivityEntity(ride: RouteEntry, section: ActivitySection) {
-  if (section === "vehicles")
+function getActivityEntity(
+  ride: RouteEntry,
+  section: Exclude<DashboardDetailSection, DashboardSection.Locations>,
+) {
+  if (section === DashboardSection.Vehicles)
     return ride.vehicle ? vehicleEntity(ride.vehicle) : null;
 
-  const user = section === "students" ? ride.student : ride.driver;
+  const user =
+    section === DashboardSection.Students ? ride.student : ride.driver;
   return user ? userEntity(user) : null;
 }
 
@@ -398,10 +432,7 @@ function summarizeLocations(
     });
   }
 
-  function recordStop(
-    entity: DashboardEntity,
-    direction: "pickups" | "dropoffs",
-  ) {
+  function recordStop(entity: DashboardEntity, direction: ActivityDirection) {
     const location = locations.get(entity.id) ?? {
       ...entity,
       total: 0,
@@ -414,8 +445,8 @@ function summarizeLocations(
   }
 
   for (const { ride } of rides) {
-    recordStop(ride.pickup, "pickups");
-    recordStop(ride.dropoff, "dropoffs");
+    recordStop(ride.pickup, ActivityDirection.Pickups);
+    recordStop(ride.dropoff, ActivityDirection.Dropoffs);
   }
 
   return [...locations.values()].sort(rankRows);
@@ -426,7 +457,7 @@ function summarizeBreakdown(
   section: DashboardDetailSection,
   directory: DashboardEntity[],
 ): DashboardBreakdown {
-  if (section === "locations") {
+  if (section === DashboardSection.Locations) {
     const pairs = new Map<string, LocationPair>();
     for (const { ride } of rides) {
       const id = `${ride.pickup.id}:${ride.dropoff.id}`;
@@ -492,7 +523,7 @@ function summarizeBreakdown(
     row.statuses[ride.status] += 1;
     row[activityOutcomeKeys[outcomeByStatus[ride.status]]] += 1;
 
-    if (section === "students") {
+    if (section === DashboardSection.Students) {
       if (ride.status === RouteStatus.CancelledByStudent)
         row.studentCancelled += 1;
       if (getTotalDelayMinutes(ride) > 0) {
@@ -502,7 +533,7 @@ function summarizeBreakdown(
     } else if (ride.status === RouteStatus.Completed) {
       row.completedDays.add(day);
       const participant =
-        section === "drivers" ? ride.studentId : ride.driverId;
+        section === DashboardSection.Drivers ? ride.studentId : ride.driverId;
       if (participant) row.completedParticipants.add(participant);
     }
     activity.set(entity.id, row);
@@ -562,9 +593,9 @@ export function useStatistics() {
     return summarizeRides(getPeriodRides(routes, previousRange), previousRange);
   }, [routes, range]);
   const previousPeriodLabel =
-    range.period === "weekly"
+    range.period === ReportingPeriod.Weekly
       ? "week"
-      : range.period === "monthly"
+      : range.period === ReportingPeriod.Monthly
         ? "month"
         : "year";
   function comparison(
@@ -608,9 +639,9 @@ function useDashboardDirectory(
   vehicles: VehicleEntry[],
 ) {
   const url =
-    section === "students"
+    section === DashboardSection.Students
       ? "/api/users?type=Student"
-      : section === "locations"
+      : section === DashboardSection.Locations
         ? "/api/locations"
         : null;
   const [loaded, setLoaded] = useState<{
@@ -628,7 +659,7 @@ function useDashboardDirectory(
           signal: controller.signal,
         });
         const entities =
-          section === "students"
+          section === DashboardSection.Students
             ? (records as DriverEntry[]).map(userEntity)
             : (records as DashboardEntity[]).map(
                 ({ id, name, latitude, longitude }) => ({
@@ -656,8 +687,9 @@ function useDashboardDirectory(
 
   const entries = loaded?.url === url ? loaded : undefined;
   const directory = useMemo(() => {
-    if (section === "drivers") return drivers.map(userEntity);
-    if (section === "vehicles") return vehicles.map(vehicleEntity);
+    if (section === DashboardSection.Drivers) return drivers.map(userEntity);
+    if (section === DashboardSection.Vehicles)
+      return vehicles.map(vehicleEntity);
     return entries?.entities ?? emptyDirectory;
   }, [section, drivers, vehicles, entries]);
   return {

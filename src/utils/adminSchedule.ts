@@ -1,9 +1,10 @@
-import type {
-  AutoSchedulePlan,
-  ScheduleAssignment,
-  ScheduleRide,
+import {
+  ScheduleRideKind,
+  type AutoSchedulePlan,
+  type ScheduleAssignment,
+  type ScheduleRide,
 } from "@/types/autoSchedule";
-import type { VehicleEntry } from "@/types/admin";
+import { type VehicleEntry } from "@/types/admin";
 
 export function studentInitials(name: string) {
   const parts = name.trim().split(/\s+/);
@@ -60,13 +61,13 @@ export function buildScheduleRides(
     ) ?? []),
     ...(plan?.unassignedChanges.map((ride) => ({
       ...ride,
-      kind: "unassigned" as const,
+      kind: ScheduleRideKind.Unassigned as const,
       driverName: "—",
       reason: "",
     })) ?? []),
     ...(plan?.unassigned.map((ride) => ({
       ...ride,
-      kind: "unassigned" as const,
+      kind: ScheduleRideKind.Unassigned as const,
       driverName: "—",
       reason: generated ? ride.reason : "Awaiting assignment",
     })) ?? []),
@@ -78,6 +79,8 @@ export function buildScheduleRides(
     ...ride,
     needsReview:
       conflictNotes.has(ride.id) ||
-      (generated && ride.kind === "unassigned" && !ride.changeRequest),
+      (generated &&
+        ride.kind === ScheduleRideKind.Unassigned &&
+        !ride.changeRequest),
   }));
 }

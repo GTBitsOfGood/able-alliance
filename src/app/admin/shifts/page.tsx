@@ -31,8 +31,9 @@ import {
   copyShift,
   coverageGaps,
   getShiftServiceError,
-  shiftDay,
   shiftConflicts,
+  ShiftCoverage,
+  shiftDay,
   shiftInstant,
   shiftNotices,
   shiftTime,
@@ -40,7 +41,11 @@ import {
 } from "@/utils/shiftCalendar";
 import { nextServiceDate } from "@/utils/rideTiming";
 import { SERVICE_START_TIME, SERVICE_END_TIME } from "@/utils/consts";
-import type { CalendarShift, ShiftInput, ShiftPlanner } from "@/types/shifts";
+import {
+  type CalendarShift,
+  type ShiftInput,
+  type ShiftPlanner,
+} from "@/types/shifts";
 
 const toolbarButton =
   "inline-flex min-h-[4.4rem] items-center justify-center gap-[0.6rem]";
@@ -122,7 +127,7 @@ export default function ShiftsPage() {
   const [saving, setSaving] = useState(false);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [driverFilter, setDriverFilter] = useState("");
-  const [expanded, setExpanded] = useState<"empty" | "partial" | null>(null);
+  const [expanded, setExpanded] = useState<ShiftCoverage | null>(null);
   const [copyOpen, setCopyOpen] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [deleting, setDeleting] = useState(false);
@@ -366,7 +371,7 @@ export default function ShiftsPage() {
               <button
                 key={kind}
                 className={`flex cursor-pointer items-center gap-[0.6rem] rounded-[0.6rem] bg-transparent px-[0.8rem] py-[0.6rem] font-semibold hover:bg-grey-fill-weak aria-expanded:bg-grey-fill-weak ${
-                  kind === "partial"
+                  kind === ShiftCoverage.Partial
                     ? "text-status-amber-text"
                     : "text-status-red-text"
                 }`}
@@ -375,7 +380,9 @@ export default function ShiftsPage() {
               >
                 <WarningIcon
                   className={
-                    kind === "partial" ? "text-status-amber-icon" : undefined
+                    kind === ShiftCoverage.Partial
+                      ? "text-status-amber-icon"
+                      : undefined
                   }
                   weight="fill"
                   size={ICON_SIZES.control}
@@ -592,7 +599,7 @@ export default function ShiftsPage() {
               >
                 <Dropdown
                   name="driver"
-                  label="Driver"
+                  label={UserType.Driver}
                   aria-label="Driver"
                   placeholder="Choose a driver"
                   value={editor.driverId}

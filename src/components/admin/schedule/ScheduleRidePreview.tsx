@@ -15,14 +15,19 @@ import { Popover } from "radix-ui";
 import { XIcon } from "@phosphor-icons/react";
 
 import { RouteStatus } from "@db/generated/enums";
-import type { ScheduleRide } from "@/types/autoSchedule";
-import type { RideReviewAction } from "@/types/api";
+import { ScheduleRideKind, type ScheduleRide } from "@/types/autoSchedule";
+import { RideReviewAction } from "@/types/api";
 import { formatMinutes, formatMinuteRange } from "@/utils/rideTiming";
 
 import ReviewValue from "@/components/ReviewValue";
 import RideStatusChip from "@/components/admin/rides/RideStatusChip";
 
 import ScheduleStatusChip from "./ScheduleStatusChip";
+
+enum PreviewMode {
+  Hover = "hover",
+  Pinned = "pinned",
+}
 
 export const ScheduleReviewContext = createContext<{
   disabled: boolean;
@@ -46,7 +51,7 @@ export default function ScheduleRidePreview({
   side = "top",
   onViewAssignment,
 }: ScheduleRidePreviewProps) {
-  const [mode, setMode] = useState<"hover" | "pinned" | null>(null);
+  const [mode, setMode] = useState<PreviewMode | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const content = useRef<HTMLDivElement>(null);
 
@@ -59,7 +64,8 @@ export default function ScheduleRidePreview({
 
   function leave() {
     window.clearTimeout(timer.current);
-    if (mode === "hover") timer.current = window.setTimeout(close, 180);
+    if (mode === PreviewMode.Hover)
+      timer.current = window.setTimeout(close, 180);
   }
 
   const requested = ride.changeRequest?.requested;
@@ -73,27 +79,30 @@ export default function ScheduleRidePreview({
   return (
     <Popover.Root
       open={!!mode}
-      onOpenChange={(open) => (open ? setMode("pinned") : close())}
+      onOpenChange={(open) => (open ? setMode(PreviewMode.Pinned) : close())}
     >
       <Popover.Trigger
         asChild
         onPointerEnter={(event) => {
           window.clearTimeout(timer.current);
           if (!mode && event.pointerType === "mouse" && !event.buttons)
-            timer.current = window.setTimeout(() => setMode("hover"), 180);
+            timer.current = window.setTimeout(
+              () => setMode(PreviewMode.Hover),
+              180,
+            );
         }}
         onPointerLeave={leave}
         onFocus={(event) => {
           if (event.currentTarget.matches(":focus-visible")) {
             window.clearTimeout(timer.current);
-            setMode("hover");
+            setMode(PreviewMode.Hover);
           }
         }}
         onClick={(event) => {
           window.clearTimeout(timer.current);
-          if (mode === "hover" && !event.defaultPrevented) {
+          if (mode === PreviewMode.Hover && !event.defaultPrevented) {
             event.preventDefault();
-            setMode("pinned");
+            setMode(PreviewMode.Pinned);
             content.current?.focus({ preventScroll: true });
           }
         }}
@@ -116,7 +125,7 @@ export default function ScheduleRidePreview({
           aria-label={`Ride for ${ride.studentName}`}
           tabIndex={-1}
           onOpenAutoFocus={(event) => {
-            if (mode === "hover") event.preventDefault();
+            if (mode === PreviewMode.Hover) event.preventDefault();
           }}
           onCloseAutoFocus={(event) => event.preventDefault()}
           onPointerEnter={() => window.clearTimeout(timer.current)}
@@ -205,7 +214,9 @@ export default function ScheduleRidePreview({
             )}
             <dt className="text-grey-text-weak">Driver</dt>
             <dd className={detail}>
-              {ride.kind === "unassigned" ? "Unassigned" : ride.driverName}
+              {ride.kind === ScheduleRideKind.Unassigned
+                ? "Unassigned"
+                : ride.driverName}
             </dd>
             {ride.vehicleLabel && (
               <>
@@ -247,7 +258,7 @@ export default function ScheduleRidePreview({
                 className={`cursor-pointer rounded-[0.4rem] border border-brand-stroke-strong bg-solid-bg-base px-[1.6rem] py-[0.9rem] font-paragraph text-desktop-paragraph-2 font-semibold whitespace-nowrap text-brand-text enabled:hover:bg-brand-fill disabled:cursor-not-allowed disabled:opacity-50 ${action}`}
                 onClick={() => {
                   close();
-                  review.requestReview(ride, "decline_keep");
+                  review.requestReview(ride, RideReviewAction.DeclineKeep);
                 }}
               >
                 Deny
@@ -257,7 +268,7 @@ export default function ScheduleRidePreview({
                 className={`cursor-pointer rounded-[0.4rem] border border-brand-text bg-brand-text px-[1.6rem] py-[0.9rem] font-paragraph text-desktop-paragraph-2 font-semibold whitespace-nowrap text-solid-bg-base enabled:hover:bg-brand-pressed disabled:cursor-not-allowed disabled:opacity-50 ${action}`}
                 onClick={() => {
                   close();
-                  review.requestReview(ride, "accept");
+                  review.requestReview(ride, RideReviewAction.Accept);
                 }}
               >
                 Accept
@@ -267,7 +278,7 @@ export default function ScheduleRidePreview({
                 className={`cursor-pointer rounded-[0.4rem] border border-brand-stroke-strong bg-solid-bg-base px-[1.6rem] py-[0.9rem] font-paragraph text-desktop-paragraph-2 font-semibold whitespace-nowrap text-brand-text enabled:hover:bg-brand-fill disabled:cursor-not-allowed disabled:opacity-50 ${action} border-current! text-status-red-text!`}
                 onClick={() => {
                   close();
-                  review.requestReview(ride, "decline");
+                  review.requestReview(ride, RideReviewAction.Decline);
                 }}
               >
                 Deny &amp; Cancel

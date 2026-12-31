@@ -7,30 +7,34 @@ import { ICON_SIZES } from "@/utils/iconSizes";
 import { SignOutIcon } from "@phosphor-icons/react";
 
 import { hasUserType, userTypeLabel } from "@/utils/userTypes";
-import React, { useState, useEffect, useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
 import { Shifts } from "./Shifts";
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
 import { ProfileRidesTab } from "./ProfileRidesTab";
 
-import type { UserType } from "@db/generated/enums";
+import { UserType } from "@db/generated/enums";
 import Switch from "@/components/ui/Switch";
-import type { DriverProfileResponse } from "@/services/users";
+import { type DriverProfileResponse } from "@/services/users";
+import { type UserResponse } from "@/types/api";
 
-type ProfileTab = "profile" | "rides" | "shifts" | "settings";
-
-import type { UserResponse } from "@/types/api";
+enum ProfileTab {
+  Profile = "profile",
+  Rides = "rides",
+  Shifts = "shifts",
+  Settings = "settings",
+}
 type ProfileUserResponse = UserResponse | DriverProfileResponse;
 
 function avatarClass(type: UserType): string {
   switch (type) {
-    case "Student":
+    case UserType.Student:
       return "bg-[#ffcb14]";
-    case "Driver":
+    case UserType.Driver:
       return "bg-status-green-text";
-    case "Admin":
-    case "SuperAdmin":
+    case UserType.Admin:
+    case UserType.SuperAdmin:
       return "bg-status-red-text";
     default:
       return "bg-[#ffcb14]";
@@ -40,7 +44,7 @@ function avatarClass(type: UserType): string {
 export function ProfileView({
   user,
   canEdit = false,
-  viewerType = "Student",
+  viewerType = UserType.Student,
   isOwnProfile = false,
   canDelete = false,
 }: {
@@ -51,7 +55,7 @@ export function ProfileView({
   canDelete?: boolean;
 }) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<ProfileTab>("profile");
+  const [activeTab, setActiveTab] = useState<ProfileTab>(ProfileTab.Profile);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -91,7 +95,7 @@ export function ProfileView({
   >(null);
 
   const fetchAccommodations = useCallback(() => {
-    if (hasUserType(user, "Student")) {
+    if (hasUserType(user, UserType.Student)) {
       apiRequestJson<{ label: string }[]>("/api/accommodations")
         .then((data: { label: string }[]) =>
           setAccommodationOptions(data.map((d) => d.label)),
@@ -109,7 +113,7 @@ export function ProfileView({
   const displayName = [displayUser.firstName, displayUser.lastName]
     .filter(Boolean)
     .join(" ");
-  const showAccommodations = hasUserType(displayUser, "Student");
+  const showAccommodations = hasUserType(displayUser, UserType.Student);
 
   function handleEdit() {
     setDraftPreferredName(displayUser.preferredName ?? "");
@@ -222,12 +226,13 @@ export function ProfileView({
 
   const showSettingsTab =
     canEdit &&
-    (hasUserType(displayUser, "Student") || hasUserType(displayUser, "Driver"));
-  const showShiftsTab = canEdit && hasUserType(displayUser, "Driver");
+    (hasUserType(displayUser, UserType.Student) ||
+      hasUserType(displayUser, UserType.Driver));
+  const showShiftsTab = canEdit && hasUserType(displayUser, UserType.Driver);
   const showRidesTab =
-    (hasUserType(displayUser, "Student") ||
-      hasUserType(displayUser, "Driver")) &&
-    (viewerType === "Admin" || viewerType === "SuperAdmin");
+    (hasUserType(displayUser, UserType.Student) ||
+      hasUserType(displayUser, UserType.Driver)) &&
+    (viewerType === UserType.Admin || viewerType === UserType.SuperAdmin);
 
   return (
     <div className="box-border min-h-screen bg-solid-bg-base px-(--layout-content-pad-x) py-(--layout-content-pad-y)">
@@ -253,16 +258,16 @@ export function ProfileView({
         <div className="mb-[2.4rem] flex max-w-6xl gap-0 border-b border-b-grey-stroke-weak">
           <button
             type="button"
-            className={`relative -mb-px cursor-pointer border-b-[3px] border-b-transparent bg-transparent px-[2.4rem] py-[1.2rem] font-paragraph text-[1.6rem] font-normal text-grey-text-weak [transition:color_0.15s] hover:text-grey-text-strong ${activeTab === "profile" ? "border-b-2! border-b-grey-text-strong! font-semibold text-grey-text-strong!" : ""}`}
-            onClick={() => setActiveTab("profile")}
+            className={`relative -mb-px cursor-pointer border-b-[3px] border-b-transparent bg-transparent px-[2.4rem] py-[1.2rem] font-paragraph text-[1.6rem] font-normal text-grey-text-weak [transition:color_0.15s] hover:text-grey-text-strong ${activeTab === ProfileTab.Profile ? "border-b-2! border-b-grey-text-strong! font-semibold text-grey-text-strong!" : ""}`}
+            onClick={() => setActiveTab(ProfileTab.Profile)}
           >
             Profile
           </button>
           {showRidesTab && (
             <button
               type="button"
-              className={`relative -mb-px cursor-pointer border-b-[3px] border-b-transparent bg-transparent px-[2.4rem] py-[1.2rem] font-paragraph text-[1.6rem] font-normal text-grey-text-weak [transition:color_0.15s] hover:text-grey-text-strong ${activeTab === "rides" ? "border-b-2! border-b-grey-text-strong! font-semibold text-grey-text-strong!" : ""}`}
-              onClick={() => setActiveTab("rides")}
+              className={`relative -mb-px cursor-pointer border-b-[3px] border-b-transparent bg-transparent px-[2.4rem] py-[1.2rem] font-paragraph text-[1.6rem] font-normal text-grey-text-weak [transition:color_0.15s] hover:text-grey-text-strong ${activeTab === ProfileTab.Rides ? "border-b-2! border-b-grey-text-strong! font-semibold text-grey-text-strong!" : ""}`}
+              onClick={() => setActiveTab(ProfileTab.Rides)}
             >
               Rides
             </button>
@@ -270,8 +275,8 @@ export function ProfileView({
           {showShiftsTab && (
             <button
               type="button"
-              className={`relative -mb-px cursor-pointer border-b-[3px] border-b-transparent bg-transparent px-[2.4rem] py-[1.2rem] font-paragraph text-[1.6rem] font-normal text-grey-text-weak [transition:color_0.15s] hover:text-grey-text-strong ${activeTab === "shifts" ? "border-b-2! border-b-grey-text-strong! font-semibold text-grey-text-strong!" : ""}`}
-              onClick={() => setActiveTab("shifts")}
+              className={`relative -mb-px cursor-pointer border-b-[3px] border-b-transparent bg-transparent px-[2.4rem] py-[1.2rem] font-paragraph text-[1.6rem] font-normal text-grey-text-weak [transition:color_0.15s] hover:text-grey-text-strong ${activeTab === ProfileTab.Shifts ? "border-b-2! border-b-grey-text-strong! font-semibold text-grey-text-strong!" : ""}`}
+              onClick={() => setActiveTab(ProfileTab.Shifts)}
             >
               Shifts
             </button>
@@ -279,8 +284,8 @@ export function ProfileView({
           {showSettingsTab && (
             <button
               type="button"
-              className={`relative -mb-px cursor-pointer border-b-[3px] border-b-transparent bg-transparent px-[2.4rem] py-[1.2rem] font-paragraph text-[1.6rem] font-normal text-grey-text-weak [transition:color_0.15s] hover:text-grey-text-strong ${activeTab === "settings" ? "border-b-2! border-b-grey-text-strong! font-semibold text-grey-text-strong!" : ""}`}
-              onClick={() => setActiveTab("settings")}
+              className={`relative -mb-px cursor-pointer border-b-[3px] border-b-transparent bg-transparent px-[2.4rem] py-[1.2rem] font-paragraph text-[1.6rem] font-normal text-grey-text-weak [transition:color_0.15s] hover:text-grey-text-strong ${activeTab === ProfileTab.Settings ? "border-b-2! border-b-grey-text-strong! font-semibold text-grey-text-strong!" : ""}`}
+              onClick={() => setActiveTab(ProfileTab.Settings)}
             >
               Settings
             </button>
@@ -288,17 +293,19 @@ export function ProfileView({
         </div>
 
         {/* Rides tab */}
-        {activeTab === "rides" && showRidesTab && (
+        {activeTab === ProfileTab.Rides && showRidesTab && (
           <ProfileRidesTab
             userId={displayUser.id}
             userType={
-              hasUserType(displayUser, "Student") ? "Student" : "Driver"
+              hasUserType(displayUser, UserType.Student)
+                ? UserType.Student
+                : UserType.Driver
             }
           />
         )}
 
         {/* Card */}
-        {activeTab === "profile" && (
+        {activeTab === ProfileTab.Profile && (
           <section className="max-w-6xl rounded-[0.8rem] border border-grey-off-state bg-solid-bg-base p-[3.2rem]">
             {/* Card header */}
             <div className="mb-[2.8rem] flex items-center justify-between gap-4">
@@ -549,7 +556,7 @@ export function ProfileView({
           </section>
         )}
 
-        {activeTab === "settings" && showSettingsTab && (
+        {activeTab === ProfileTab.Settings && showSettingsTab && (
           <section className="max-w-6xl rounded-[0.8rem] border border-grey-off-state bg-solid-bg-base p-[3.2rem]">
             <div className="mb-[2.8rem] flex items-center justify-between gap-4">
               <h2 className="m-0 font-heading text-desktop-heading-4 text-grey-text-strong">
@@ -595,7 +602,7 @@ export function ProfileView({
             )}
 
             <div className="grid gap-[1.2rem]">
-              {hasUserType(displayUser, "Student") && (
+              {hasUserType(displayUser, UserType.Student) && (
                 <>
                   <Switch
                     checked={draftNotifications.driverAssigned}
@@ -640,7 +647,7 @@ export function ProfileView({
                 </>
               )}
 
-              {hasUserType(displayUser, "Driver") && (
+              {hasUserType(displayUser, UserType.Driver) && (
                 <>
                   <Switch
                     checked={draftNotifications.rideAssigned}
@@ -660,8 +667,8 @@ export function ProfileView({
                   />
                 </>
               )}
-              {(hasUserType(displayUser, "Student") ||
-                hasUserType(displayUser, "Driver")) && (
+              {(hasUserType(displayUser, UserType.Student) ||
+                hasUserType(displayUser, UserType.Driver)) && (
                 <Switch
                   checked={draftNotifications.rideDelayed}
                   onCheckedChange={(value) =>
@@ -675,14 +682,16 @@ export function ProfileView({
           </section>
         )}
 
-        {activeTab === "shifts" && showShiftsTab && "shifts" in displayUser && (
-          <Shifts
-            user={displayUser}
-            canEdit={canEdit}
-            viewerType={viewerType}
-            onUpdate={setDisplayUser}
-          />
-        )}
+        {activeTab === ProfileTab.Shifts &&
+          showShiftsTab &&
+          "shifts" in displayUser && (
+            <Shifts
+              user={displayUser}
+              canEdit={canEdit}
+              viewerType={viewerType}
+              onUpdate={setDisplayUser}
+            />
+          )}
 
         {isOwnProfile && (
           // eslint-disable-next-line @next/next/no-html-link-for-pages
@@ -697,7 +706,7 @@ export function ProfileView({
           </a>
         )}
 
-        {activeTab === "profile" && canDelete && (
+        {activeTab === ProfileTab.Profile && canDelete && (
           <div className="mt-8 flex flex-col items-start gap-[0.8rem]">
             {deleteError && (
               <p

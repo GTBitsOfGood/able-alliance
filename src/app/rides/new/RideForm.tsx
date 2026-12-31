@@ -1,5 +1,6 @@
 "use client";
 
+import "mapbox-gl/dist/mapbox-gl.css";
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
 
 import { ICON_SIZES } from "@/utils/iconSizes";
@@ -15,16 +16,18 @@ import {
 
 import RecurrenceFields from "@/components/RecurrenceFields";
 import Switch from "@/components/ui/Switch";
-import type {
-  RecurrenceFrequency,
-  RecurrenceRequest,
-} from "@/schemas/rideSeries";
-import type { RouteResponse } from "@/types/api";
+import { RecurrenceFrequency, RecurrenceRequest } from "@/schemas/rideSeries";
+import { type RouteResponse } from "@/types/api";
 import {
   canStudentEditRide,
   EDITABLE_RIDE_STATUSES,
 } from "@/utils/route-status";
-import { STUDENT_EDIT_MIN_NOTICE_HOURS } from "@/utils/consts";
+import {
+  SERVICE_END_TIME,
+  SERVICE_START_TIME,
+  STUDENT_EDIT_MIN_NOTICE_HOURS,
+  TRIP_WINDOW_MAX_MINUTES,
+} from "@/utils/consts";
 
 import React, { useState, useEffect, useRef } from "react";
 import { useWindowSize } from "react-use";
@@ -36,11 +39,6 @@ import { TimeInput } from "@/components/ui/TimeInput";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import { RideTimingNote } from "@/components/RideTimingNote";
 import { useLocationUpdates } from "@/hooks/useLocationUpdates";
-import {
-  TRIP_WINDOW_MAX_MINUTES,
-  SERVICE_END_TIME,
-  SERVICE_START_TIME,
-} from "@/utils/consts";
 
 import { getEarliestPickupTime, getTripWindowBounds } from "@/utils/rideTiming";
 
@@ -50,9 +48,8 @@ import {
   getDirectionsGeometry,
   getRouteLinePaint,
 } from "@/utils/mapbox";
-import "mapbox-gl/dist/mapbox-gl.css";
 
-import type { Location } from "@db/generated/browser";
+import { type Location } from "@db/generated/browser";
 
 function isServiceDay(date: Date): boolean {
   const day = date.getDay();
@@ -138,7 +135,9 @@ export function RideForm({
   const [repeatDays, setRepeatDays] = useState<number[]>([
     getDefaultRideDate().getDay(),
   ]);
-  const [frequency, setFrequency] = useState<RecurrenceFrequency>("weekly");
+  const [frequency, setFrequency] = useState<RecurrenceFrequency>(
+    RecurrenceFrequency.weekly,
+  );
   const [recurrenceEndsOn, setRecurrenceEndsOn] = useState("");
 
   const recurrenceRequest: RecurrenceRequest = {

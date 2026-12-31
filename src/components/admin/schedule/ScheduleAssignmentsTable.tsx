@@ -1,16 +1,21 @@
 "use client";
 
-import type { RefObject } from "react";
+import { type RefObject } from "react";
 import Link from "next/link";
 
 import { formatMinutes, formatMinuteRange } from "@/utils/rideTiming";
-import type { AutoSchedulePlan, ScheduleRide } from "@/types/autoSchedule";
-import type { VehicleEntry } from "@/types/admin";
+import {
+  type AutoSchedulePlan,
+  type ScheduleRide,
+  ScheduleRideKind,
+} from "@/types/autoSchedule";
+import { type VehicleEntry } from "@/types/admin";
 
 import RideStatusChip from "@/components/admin/rides/RideStatusChip";
 import ScheduleRidePreview from "./ScheduleRidePreview";
 
 import ScheduleStatusChip from "./ScheduleStatusChip";
+import { UserType } from "@db/generated/enums";
 
 interface ScheduleAssignmentsTableProps {
   rideRows: ScheduleRide[];
@@ -60,8 +65,8 @@ export default function ScheduleAssignmentsTable({
               <tr>
                 {[
                   "Status",
-                  "Student",
-                  "Driver",
+                  UserType.Student,
+                  UserType.Driver,
                   "Vehicle",
                   "Pickup",
                   "Dropoff",
@@ -129,7 +134,7 @@ export default function ScheduleAssignmentsTable({
                     )}
                   </td>
                   <td className={cell}>
-                    {ride.kind === "proposed" ? (
+                    {ride.kind === ScheduleRideKind.Proposed ? (
                       <select
                         className="w-full max-w-2xs min-w-0 rounded-[0.4rem] border border-grey-stroke-weak bg-solid-bg-sunken p-[0.8rem] text-desktop-small text-grey-text-strong"
                         aria-label={`Driver for ${ride.studentName}`}

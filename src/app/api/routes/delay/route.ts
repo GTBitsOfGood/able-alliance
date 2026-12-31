@@ -6,22 +6,25 @@ import {
   readJsonObjectBody,
 } from "@/lib/apiRoute";
 import { isValidId } from "@/utils/ids";
-import { HTTP_STATUS_CODE } from "@/utils/consts";
+import {
+  DRIVER_DELAY_MINUTE_INCREMENT,
+  DRIVER_MAX_DELAY_MINUTES,
+  HTTP_STATUS_CODE,
+  STUDENT_DELAY_MINUTE_INCREMENT,
+  STUDENT_MAX_DELAY_MINUTES,
+} from "@/utils/consts";
 import { getRouteById, delayRoute } from "@/services/routes";
 import { routeResponseForRole } from "@/lib/queries";
-
-import {
-  STUDENT_MAX_DELAY_MINUTES,
-  STUDENT_DELAY_MINUTE_INCREMENT,
-  DRIVER_MAX_DELAY_MINUTES,
-  DRIVER_DELAY_MINUTE_INCREMENT,
-} from "@/utils/consts";
+import { UserType } from "@db/generated/enums";
 
 export async function POST(request: NextRequest) {
   const { user, response } = await authorizeRequest();
   if (response) return response;
 
-  if (user.activeType !== "Student" && user.activeType !== "Driver") {
+  if (
+    user.activeType !== UserType.Student &&
+    user.activeType !== UserType.Driver
+  ) {
     return errorResponse(
       new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden"),
     );
@@ -39,11 +42,11 @@ export async function POST(request: NextRequest) {
     }
 
     const maxMinutes =
-      user.activeType === "Driver"
+      user.activeType === UserType.Driver
         ? DRIVER_MAX_DELAY_MINUTES
         : STUDENT_MAX_DELAY_MINUTES;
     const increment =
-      user.activeType === "Driver"
+      user.activeType === UserType.Driver
         ? DRIVER_DELAY_MINUTE_INCREMENT
         : STUDENT_DELAY_MINUTE_INCREMENT;
     if (
@@ -64,8 +67,9 @@ export async function POST(request: NextRequest) {
 
     // Only the student who owns the ride can report a delay.
     if (
-      (user.activeType === "Driver" ? route.driverId : route.student.id) !==
-      user.userId
+      (user.activeType === UserType.Driver
+        ? route.driverId
+        : route.student.id) !== user.userId
     ) {
       return errorResponse(
         new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden"),

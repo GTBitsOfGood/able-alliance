@@ -1,7 +1,12 @@
-import type { Location, Vehicle } from "@db/generated/browser";
+import { type Location, type Vehicle } from "@db/generated/browser";
 
-export type AdminTableType =
-  "Students" | "Drivers" | "Vehicles" | "Locations" | "Admins";
+export enum AdminTableType {
+  Students = "Students",
+  Drivers = "Drivers",
+  Vehicles = "Vehicles",
+  Locations = "Locations",
+  Admins = "Admins",
+}
 
 /** Raw row shape for Students table (aligns with API). */
 export type StudentRowRaw = {
@@ -42,11 +47,11 @@ export type LocationRowRaw = Pick<
   "id" | "name" | "latitude" | "longitude"
 >;
 
-export type {
-  AdminRouteResponse as RouteEntry,
-  UserResponse as DriverEntry,
-} from "./api";
 export type { Vehicle as VehicleEntry } from "@db/generated/browser";
+export type {
+  UserResponse as DriverEntry,
+  AdminRouteResponse as RouteEntry,
+} from "./api";
 
 export type LngLat = { longitude: number; latitude: number };
 

@@ -6,7 +6,7 @@ import { ICON_SIZES } from "@/utils/iconSizes";
 
 import { ArrowLeftIcon, PlusIcon } from "@phosphor-icons/react";
 
-import type { VehicleInput } from "@/schemas/vehicle";
+import { type VehicleInput } from "@/schemas/vehicle";
 
 import EnhancedTable from "@/components/ui/EnhancedTable";
 import Form from "@/components/ui/Form";
@@ -22,9 +22,13 @@ import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
 import { useAdminTableData } from "@/hooks/useAdminTableData";
 import { useRouter } from "next/navigation";
 
-import type { AdminTableType, LngLat } from "@/types/admin";
+import { AdminTableType, LngLat } from "@/types/admin";
+import { VehicleAccessibility } from "@db/generated/enums";
 
-const VEHICLE_ACCESSIBILITY_OPTIONS = ["None", "Ramp"] as const;
+const VEHICLE_ACCESSIBILITY_OPTIONS = [
+  VehicleAccessibility.None,
+  VehicleAccessibility.Ramp,
+] as const;
 
 export default function AdminTableContent({
   table,
@@ -60,8 +64,9 @@ export default function AdminTableContent({
       new Set([...selectedRows].filter((id) => currentIds.has(id))),
     );
   }
-  const [vehicleAccessibility, setVehicleAccessibility] =
-    useState<string>("None");
+  const [vehicleAccessibility, setVehicleAccessibility] = useState<string>(
+    VehicleAccessibility.None,
+  );
 
   const handleDelete = async () => {
     if (selectedRows.size === 0) return;
@@ -83,9 +88,9 @@ export default function AdminTableContent({
   );
 
   const deleteNoun =
-    table === "Vehicles"
+    table === AdminTableType.Vehicles
       ? "vehicle"
-      : table === "Locations"
+      : table === AdminTableType.Locations
         ? "location"
         : "user";
 
@@ -173,23 +178,24 @@ export default function AdminTableContent({
   };
 
   const addLabel =
-    table === "Locations"
+    table === AdminTableType.Locations
       ? "Add Location"
-      : table === "Vehicles"
+      : table === AdminTableType.Vehicles
         ? "Add Vehicle"
         : "Invite User";
 
-  const formTitle = table === "Locations" ? "Add Location" : "Add Vehicle";
+  const formTitle =
+    table === AdminTableType.Locations ? "Add Location" : "Add Vehicle";
 
   const deleteLabel =
-    table === "Locations"
+    table === AdminTableType.Locations
       ? "Archive location"
-      : table === "Vehicles"
+      : table === AdminTableType.Vehicles
         ? "Archive vehicle"
         : "Archive user";
 
   const formContent =
-    table === "Locations" ? (
+    table === AdminTableType.Locations ? (
       <Form onSubmit={handleAddLocation} submitLabel="Create location">
         <TextInput
           name="name"
@@ -255,7 +261,7 @@ export default function AdminTableContent({
             value={vehicleAccessibility}
             onSelectionChange={(v) =>
               setVehicleAccessibility(
-                typeof v === "string" ? v : (v[0] ?? "None"),
+                typeof v === "string" ? v : (v[0] ?? VehicleAccessibility.None),
               )
             }
           />
@@ -286,7 +292,7 @@ export default function AdminTableContent({
                 onClick={() => {
                   setShowForm(false);
                   setSubmitError(null);
-                  setVehicleAccessibility("None");
+                  setVehicleAccessibility(VehicleAccessibility.None);
                   setNewLocationPoint(null);
                 }}
               >
@@ -304,9 +310,9 @@ export default function AdminTableContent({
         <>
           <div className="mb-[2.4rem]">
             <h1 className="font-heading text-mobile-display desktop:text-desktop-display">
-              {table === "Locations" ? "Configurations" : table}
+              {table === AdminTableType.Locations ? "Configurations" : table}
             </h1>
-            {table === "Locations" && (
+            {table === AdminTableType.Locations && (
               <h2 className="mt-[1.6rem] font-heading text-mobile-heading-3 text-grey-text-strong desktop:text-desktop-heading-3">
                 Pickup &amp; Dropoff Locations
               </h2>
@@ -323,7 +329,7 @@ export default function AdminTableContent({
                 {error}
               </p>
             )}
-            {table === "Locations" && !loading && (
+            {table === AdminTableType.Locations && !loading && (
               <LocationsMap locations={locations} className="mb-[2.4rem]" />
             )}
             {loading ? (
@@ -359,7 +365,13 @@ export default function AdminTableContent({
                       variant="primary"
                       size="medium"
                       onClick={() => {
-                        if (["Students", "Drivers", "Admins"].includes(table))
+                        if (
+                          [
+                            AdminTableType.Students,
+                            AdminTableType.Drivers,
+                            AdminTableType.Admins,
+                          ].includes(table)
+                        )
                           router.push("/admin/directory/invite");
                         else setShowForm(true);
                       }}

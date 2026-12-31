@@ -4,9 +4,9 @@ import { apiRequestJson } from "@/lib/apiClient";
 
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
 
-import { RouteStatus } from "@db/generated/enums";
+import { RouteStatus, UserType } from "@db/generated/enums";
 
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { isRouteDelayed, routeDisplayLabel } from "@/utils/route-status";
 
 import {
@@ -18,9 +18,15 @@ import {
 import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 import { useLatestRequest } from "@/hooks/useLatestRequest";
 
-import type { RouteResponse as Route } from "@/types/api";
+import { type RouteResponse as Route } from "@/types/api";
 
-type Filter = "all" | "this-week" | "next-week";
+enum RideFilter {
+  All = "all",
+  ThisWeek = "this-week",
+  NextWeek = "next-week",
+}
+
+type Filter = RideFilter;
 
 function inRange(iso: string, start: Date, end: Date): boolean {
   const t = new Date(iso).getTime();
@@ -79,7 +85,7 @@ export function ProfileRidesTab({
   userType,
 }: {
   userId: string;
-  userType: "Student" | "Driver" | "Vehicle";
+  userType: typeof UserType.Student | typeof UserType.Driver | "Vehicle";
 }) {
   const [routes, setRoutes] = useState<Route[]>([]);
   const [loading, setLoading] = useState(true);
@@ -87,7 +93,7 @@ export function ProfileRidesTab({
   // A failed background refresh keeps the current rows and only shows this.
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>(
-    userType === "Vehicle" ? "this-week" : "all",
+    userType === "Vehicle" ? RideFilter.ThisWeek : RideFilter.All,
   );
 
   const beginRequest = useLatestRequest();
@@ -96,7 +102,7 @@ export function ProfileRidesTab({
     async (options?: { silent?: boolean }) => {
       const isLatest = beginRequest();
       const param =
-        userType === "Driver"
+        userType === UserType.Driver
           ? `driver=${userId}`
           : userType === "Vehicle"
             ? `vehicle=${userId}`
@@ -136,8 +142,8 @@ export function ProfileRidesTab({
   });
 
   const filtered = useMemo(() => {
-    if (filter === "all") return routes;
-    const offset = filter === "this-week" ? 0 : 1;
+    if (filter === RideFilter.All) return routes;
+    const offset = filter === RideFilter.ThisWeek ? 0 : 1;
     const [s, e] = getWeekRange(offset);
     return routes.filter((r) => inRange(r.scheduledPickupTime, s, e));
   }, [routes, filter]);
@@ -145,7 +151,7 @@ export function ProfileRidesTab({
   const [thisWeekStart, thisWeekEnd] = getWeekRange(0);
   const [nextWeekStart, nextWeekEnd] = getWeekRange(1);
   const weekLabel =
-    filter === "this-week"
+    filter === RideFilter.ThisWeek
       ? fmtWeekLabel(thisWeekStart, thisWeekEnd)
       : fmtWeekLabel(nextWeekStart, nextWeekEnd);
 
@@ -157,15 +163,15 @@ export function ProfileRidesTab({
           <div className="flex gap-0 [border-bottom:1px_solid_rgba(34,7,11,0.12)]">
             <button
               type="button"
-              className={`${styles.tabBtn} ${filter === "this-week" ? styles.tabBtnActive : styles.tabBtnInactive}`}
-              onClick={() => setFilter("this-week")}
+              className={`${styles.tabBtn} ${filter === RideFilter.ThisWeek ? styles.tabBtnActive : styles.tabBtnInactive}`}
+              onClick={() => setFilter(RideFilter.ThisWeek)}
             >
               This week
             </button>
             <button
               type="button"
-              className={`${styles.tabBtn} ${filter === "next-week" ? styles.tabBtnActive : styles.tabBtnInactive}`}
-              onClick={() => setFilter("next-week")}
+              className={`${styles.tabBtn} ${filter === RideFilter.NextWeek ? styles.tabBtnActive : styles.tabBtnInactive}`}
+              onClick={() => setFilter(RideFilter.NextWeek)}
             >
               Next week
             </button>
@@ -178,22 +184,22 @@ export function ProfileRidesTab({
         <div className="flex gap-8">
           <button
             type="button"
-            className={`${styles.filterBtn} ${filter === "all" ? styles.filterBtnActive : styles.filterBtnOutline}`}
-            onClick={() => setFilter("all")}
+            className={`${styles.filterBtn} ${filter === RideFilter.All ? styles.filterBtnActive : styles.filterBtnOutline}`}
+            onClick={() => setFilter(RideFilter.All)}
           >
             All
           </button>
           <button
             type="button"
-            className={`${styles.filterBtn} ${filter === "this-week" ? styles.filterBtnActive : styles.filterBtnOutline}`}
-            onClick={() => setFilter("this-week")}
+            className={`${styles.filterBtn} ${filter === RideFilter.ThisWeek ? styles.filterBtnActive : styles.filterBtnOutline}`}
+            onClick={() => setFilter(RideFilter.ThisWeek)}
           >
             This week
           </button>
           <button
             type="button"
-            className={`${styles.filterBtn} ${filter === "next-week" ? styles.filterBtnActive : styles.filterBtnOutline}`}
-            onClick={() => setFilter("next-week")}
+            className={`${styles.filterBtn} ${filter === RideFilter.NextWeek ? styles.filterBtnActive : styles.filterBtnOutline}`}
+            onClick={() => setFilter(RideFilter.NextWeek)}
           >
             Next week
           </button>
@@ -219,7 +225,7 @@ export function ProfileRidesTab({
               <tr className="bg-brand-surface [border-bottom:1px_solid_rgba(34,7,11,0.1)]">
                 {userType === "Vehicle" ? (
                   <th className={styles.th}>Student</th>
-                ) : userType === "Driver" ? (
+                ) : userType === UserType.Driver ? (
                   <th className={styles.th}>Student</th>
                 ) : (
                   <th className={styles.th}>Driver</th>
@@ -248,7 +254,7 @@ export function ProfileRidesTab({
               ) : (
                 filtered.map((route) => {
                   const col1 =
-                    userType === "Student"
+                    userType === UserType.Student
                       ? route.driver
                         ? `${route.driver.firstName} ${route.driver.lastName}`.trim()
                         : "—"

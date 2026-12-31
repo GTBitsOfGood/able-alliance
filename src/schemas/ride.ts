@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { idSchema } from "@/schemas/id";
 import { recurrenceRequestSchema } from "./rideSeries";
+import { RideReviewAction } from "@/types/api";
 
 /** Schema for POST /api/routes only: no status, driver, or vehicle (use schedule for those). */
 export const createRouteSchema = z
@@ -44,7 +45,7 @@ export type EditRouteInput = z.infer<typeof editRouteSchema>;
 
 export const rideReviewSchema = z
   .object({
-    action: z.enum(["accept", "decline", "decline_keep"]),
+    action: z.enum(RideReviewAction),
     changeId: idSchema,
   })
   .strict();

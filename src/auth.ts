@@ -1,9 +1,8 @@
-import NextAuth from "next-auth";
+import NextAuth, { type NextAuthConfig } from "next-auth";
 import { db } from "@db";
-import type { NextAuthConfig } from "next-auth";
 import { decodeJwt, SignJWT } from "jose";
-import type { UserType } from "@db/generated/browser";
-import { UserType as UserTypeEnum } from "@db/generated/enums";
+import { type UserType } from "@db/generated/browser";
+import { Status, UserType as UserTypeEnum } from "@db/generated/enums";
 import { z } from "zod";
 
 const sessionUpdateSchema = z
@@ -66,7 +65,7 @@ export const authConfig = {
       if (!userId) return null;
 
       const account = await db.user.findUnique({ where: { id: userId } });
-      if (!account || account.status !== "active") return null;
+      if (!account || account.status !== Status.active) return null;
 
       const types = account.types;
       if (!types.length) return null;

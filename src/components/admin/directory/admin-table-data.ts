@@ -1,42 +1,43 @@
-import type { TableColumn } from "@/types/table";
+import { type TableColumn, TableDataType } from "@/types/table";
+import { UserType } from "@db/generated/enums";
 
 /** Display labels for admin user types. */
 export const ADMIN_TYPE_LABELS = {
-  Admin: "Admin",
+  Admin: UserType.Admin,
   SuperAdmin: "Super Admin",
 } as const;
 
 export const STUDENT_COLUMNS: TableColumn[] = [
-  { content: "Name", datatype: "string" },
-  { content: "Email", datatype: "string" },
-  { content: "GT username", datatype: "string" },
-  { content: "Accessibility needs", datatype: "string" },
-  { content: "Additional comments", datatype: "string" },
-  { content: "Latest ride", datatype: "string" },
+  { content: "Name", datatype: TableDataType.String },
+  { content: "Email", datatype: TableDataType.String },
+  { content: "GT username", datatype: TableDataType.String },
+  { content: "Accessibility needs", datatype: TableDataType.String },
+  { content: "Additional comments", datatype: TableDataType.String },
+  { content: "Latest ride", datatype: TableDataType.String },
 ];
 
 export const DRIVER_COLUMNS: TableColumn[] = [
-  { content: "Name", datatype: "string" },
-  { content: "Email", datatype: "string" },
-  { content: "GT username", datatype: "string" },
+  { content: "Name", datatype: TableDataType.String },
+  { content: "Email", datatype: TableDataType.String },
+  { content: "GT username", datatype: TableDataType.String },
 ];
 
 export const ADMIN_COLUMNS: TableColumn[] = [
-  { content: "Name", datatype: "string" },
-  { content: "Email", datatype: "string" },
-  { content: "GT username", datatype: "string" },
-  { content: "Admin Type", datatype: "string" },
+  { content: "Name", datatype: TableDataType.String },
+  { content: "Email", datatype: TableDataType.String },
+  { content: "GT username", datatype: TableDataType.String },
+  { content: "Admin Type", datatype: TableDataType.String },
 ];
 
 export const VEHICLE_COLUMNS: TableColumn[] = [
-  { content: "License Plate", datatype: "string" },
-  { content: "Make & Model", datatype: "string" },
-  { content: "Accessibility Features", datatype: "string" },
-  { content: "Seat Count", datatype: "number" },
+  { content: "License Plate", datatype: TableDataType.String },
+  { content: "Make & Model", datatype: TableDataType.String },
+  { content: "Accessibility Features", datatype: TableDataType.String },
+  { content: "Seat Count", datatype: TableDataType.Number },
 ];
 
 export const LOCATION_COLUMNS: TableColumn[] = [
-  { content: "Location", datatype: "string" },
-  { content: "Latitude", datatype: "number" },
-  { content: "Longitude", datatype: "number" },
+  { content: "Location", datatype: TableDataType.String },
+  { content: "Latitude", datatype: TableDataType.Number },
+  { content: "Longitude", datatype: TableDataType.Number },
 ];

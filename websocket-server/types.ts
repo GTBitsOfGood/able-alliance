@@ -1,15 +1,19 @@
-import type { RouteStatus } from "../db/generated/enums.js";
-import type { Server, Socket, Namespace } from "socket.io";
-import type {
-  User,
-  Message,
-  Location as DatabaseLocation,
+import { type RouteStatus } from "../db/generated/enums.js";
+import { type Namespace, type Server, type Socket } from "socket.io";
+import {
+  type Location as DatabaseLocation,
+  type Message,
+  type User,
 } from "@db/generated/client";
+import { UserType } from "@db/generated/enums";
 
 export type Coordinates = Pick<DatabaseLocation, "latitude" | "longitude">;
 
 export type ChatMessage = Message & {
-  author: { name: string; role: Exclude<User["types"][number], "SuperAdmin"> };
+  author: {
+    name: string;
+    role: Exclude<User["types"][number], typeof UserType.SuperAdmin>;
+  };
 };
 
 export interface ClientEvents {

@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react";
 
-import type {
-  TableColumn,
-  TableDataCell,
-  TableDataRow,
-  TableSort,
+import {
+  type TableColumn,
+  type TableDataCell,
+  type TableDataRow,
+  type TableSort,
+  SortDirection,
+  TableDataType,
 } from "@/types/table";
 
 export function tableCellText(cell: TableDataCell | undefined): string {
@@ -26,11 +28,12 @@ export function useTableData(rows: TableDataRow[], columns: TableColumn[]) {
   const toggleSort = (index: number) => {
     setSorts((previous) => {
       const current = previous.find((sort) => sort.index === index);
-      if (!current) return [...previous, { index, direction: "asc" }];
-      return current.direction === "asc"
+      if (!current)
+        return [...previous, { index, direction: SortDirection.Asc }];
+      return current.direction === SortDirection.Asc
         ? previous.map((sort) =>
             sort.index === index
-              ? { ...sort, direction: "desc" as const }
+              ? { ...sort, direction: SortDirection.Desc as const }
               : sort,
           )
         : previous.filter((sort) => sort.index !== index);
@@ -55,7 +58,7 @@ export function useTableData(rows: TableDataRow[], columns: TableColumn[]) {
       filteredRows.toSorted((a, b) => {
         for (const { index, direction } of sorts) {
           const column = columns[index];
-          if (!column || column.datatype === "other") continue;
+          if (!column || column.datatype === TableDataType.Other) continue;
           const av = sortValue(a.cells[index]);
           const bv = sortValue(b.cells[index]);
           const compared =
@@ -69,7 +72,8 @@ export function useTableData(rows: TableDataRow[], columns: TableColumn[]) {
                   numeric: true,
                   sensitivity: "base",
                 });
-          if (compared) return direction === "asc" ? compared : -compared;
+          if (compared)
+            return direction === SortDirection.Asc ? compared : -compared;
         }
         return a.sourceIndex - b.sourceIndex;
       }),

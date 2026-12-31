@@ -6,6 +6,7 @@ import AppNavbar from "@/components/AppNavbar";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import RoleSwitcher from "@/components/RoleSwitcher";
 import AdminRidesProvider from "@/components/admin/rides/AdminRidesProvider";
+import { UserType } from "@db/generated/enums";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { data: session, status } = useSession();
@@ -18,7 +19,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const userType = session?.user?.activeType;
   const hasSession = Boolean(session?.user);
   const isAdmin =
-    hasSession && (userType === "Admin" || userType === "SuperAdmin");
+    hasSession &&
+    (userType === UserType.Admin || userType === UserType.SuperAdmin);
 
   // Initial loading has no session. During a session update, keep the existing
   // layout and switcher mounted until navigation to the new role completes.

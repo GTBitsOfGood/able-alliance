@@ -1,8 +1,7 @@
 import { ArgumentError, HttpError } from "@/utils/errors";
-import { hasAdminType, hasUserType } from "@/utils/userTypes";
+import { hasAdminType, hasUserType, isAdmin } from "@/utils/userTypes";
 import { NextRequest, NextResponse } from "next/server";
 import { errorResponse, authorizeRequest } from "@/lib/apiRoute";
-import { isAdmin } from "@/utils/userTypes";
 import { shiftDay, shiftInstant } from "@/utils/shiftCalendar";
 import { isValidId } from "@/utils/ids";
 import { getUserById, archiveUser, updateUser } from "@/services/users";
@@ -11,6 +10,7 @@ import { HTTP_STATUS_CODE } from "@/utils/consts";
 
 import { z } from "zod";
 import { notificationSettingsSchema } from "@/schemas/user";
+import { UserType } from "@db/generated/enums";
 
 export async function GET(
   req: NextRequest,
@@ -117,15 +117,15 @@ export async function PATCH(
 
     const profileRole =
       typeof body === "object" && body !== null && "shifts" in body
-        ? "Driver"
-        : hasUserType(user, "Student")
-          ? "Student"
+        ? UserType.Driver
+        : hasUserType(user, UserType.Student)
+          ? UserType.Student
           : user.types[0];
     if (!hasUserType(user, profileRole)) {
       return errorResponse(new ArgumentError("User does not have this type"));
     }
     let parsed;
-    if (profileRole === "Student") {
+    if (profileRole === UserType.Student) {
       parsed = studentInfoPatchSchema.safeParse(body);
       if (!parsed.success) {
         return errorResponse(parsed.error);
@@ -139,9 +139,14 @@ export async function PATCH(
           );
         }
       }
-      const updated = await updateUser(id, "Student", parsed.data, viewerId);
+      const updated = await updateUser(
+        id,
+        UserType.Student,
+        parsed.data,
+        viewerId,
+      );
       return NextResponse.json(updated, { status: HTTP_STATUS_CODE.OK });
-    } else if (profileRole === "Driver") {
+    } else if (profileRole === UserType.Driver) {
       // For drivers, only admins can update shifts
       if (
         !viewerIsAdmin &&
@@ -160,7 +165,12 @@ export async function PATCH(
       if (!parsed.success) {
         return errorResponse(parsed.error);
       }
-      const updated = await updateUser(id, "Driver", parsed.data, viewerId);
+      const updated = await updateUser(
+        id,
+        UserType.Driver,
+        parsed.data,
+        viewerId,
+      );
       return NextResponse.json(updated, { status: HTTP_STATUS_CODE.OK });
     } else {
       if (!viewerIsAdmin)
@@ -194,13 +204,13 @@ export async function DELETE(
     const user = await getUserById(id);
     if (
       !isAdmin(authUser.activeType) ||
-      (hasAdminType(user) && authUser.activeType !== "SuperAdmin")
+      (hasAdminType(user) && authUser.activeType !== UserType.SuperAdmin)
     ) {
       return errorResponse(
         new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden"),
       );
     }
-    if (hasUserType(user, "SuperAdmin")) {
+    if (hasUserType(user, UserType.SuperAdmin)) {
       return errorResponse(
         new HttpError(
           HTTP_STATUS_CODE.FORBIDDEN,

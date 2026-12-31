@@ -3,9 +3,14 @@ import {
   rideTouchesDay,
   shiftsCoverRide,
 } from "@/utils/rideScheduling";
-import type { Ride, AutoSchedulePlan } from "@/types/autoSchedule";
+import {
+  ScheduleResource,
+  ScheduleRideKind,
+  type AutoSchedulePlan,
+  type Ride,
+} from "@/types/autoSchedule";
 import { db } from "@db";
-import type { Prisma } from "@db/generated/client";
+import { Prisma } from "@db/generated/client";
 
 import { loadDay } from "./loadDay";
 import { type Assignment, indexBusy } from "./conflicts";
@@ -26,7 +31,7 @@ export async function planDay(
 
   const doubleBookings: AutoSchedulePlan["doubleBookings"] = [];
   const findOverlaps = (
-    resource: "driver" | "vehicle",
+    resource: ScheduleResource,
     byResource: Map<string, Ride[]>,
     nameOf: (id: string) => string,
   ) => {
@@ -50,12 +55,12 @@ export async function planDay(
 
   const shownByVehicle = indexBusy(busyToday).byVehicle;
   findOverlaps(
-    "driver",
+    ScheduleResource.Driver,
     shownByDriver,
     (id) => drivers.find((d) => d.id === id)?.name ?? "Unknown driver",
   );
   findOverlaps(
-    "vehicle",
+    ScheduleResource.Vehicle,
     shownByVehicle,
     (id) =>
       vehicles.find((v) => v.id === id)?.label ??
@@ -89,7 +94,7 @@ export async function planDay(
       rides: [
         ...(shownByDriver.get(d.id) ?? []).map((r) => ({
           ...r,
-          kind: "existing" as const,
+          kind: ScheduleRideKind.Existing as const,
         })),
         ...assignments
           .filter((a) => a.driverId === d.id)
@@ -102,7 +107,7 @@ export async function planDay(
               driverId: d.id,
               vehicleId: v.id,
               vehicleLabel: v.label,
-              kind: "proposed" as const,
+              kind: ScheduleRideKind.Proposed as const,
             };
           }),
       ].sort((a, b) => a.start - b.start),

@@ -1,8 +1,9 @@
 import { db } from "@db";
 import { Prisma } from "@db/generated/client";
-import type { VehicleInput } from "@/schemas/vehicle";
+import { type VehicleInput } from "@/schemas/vehicle";
 import { ConflictError, NotFoundError } from "@/utils/errors";
 import { recordAudit } from "@db/audit";
+import { Status } from "@db/generated/enums";
 
 export async function createVehicle(data: VehicleInput, actorId: string) {
   try {
@@ -27,7 +28,7 @@ export async function createVehicle(data: VehicleInput, actorId: string) {
   }
 }
 export const getVehicles = () =>
-  db.vehicle.findMany({ where: { status: "active" } });
+  db.vehicle.findMany({ where: { status: Status.active } });
 export async function getVehicleById(id: string) {
   const vehicle = await db.vehicle.findUnique({
     where: { id: id.toLowerCase() },
@@ -47,7 +48,7 @@ export async function archiveVehicle(id: string, actorId: string) {
     if (!before) throw new NotFoundError("Vehicle not found");
     const updated = await tx.vehicle.update({
       where: { id: before.id },
-      data: { status: "archived" },
+      data: { status: Status.archived },
     });
     await recordAudit(tx, {
       actorId,

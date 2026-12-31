@@ -8,8 +8,9 @@ import AdminChatView from "@/components/admin/AdminChatView";
 import Button from "@/components/ui/Button";
 import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 import { isRideChatOpen } from "@/utils/route-status";
-import type { AdminChatSummaryResponse } from "@/types/api";
+import { type AdminChatSummaryResponse } from "@/types/api";
 import ChatListSection, { chatParticipants } from "./ChatListSection";
+import { UserType } from "@db/generated/enums";
 
 export default function AdminChatsPage() {
   const { data: session, status: sessionStatus } = useSession();
@@ -21,8 +22,8 @@ export default function AdminChatsPage() {
   const [error, setError] = useState<string | null>(null);
   const requestId = useRef(0);
   const isAuthorized =
-    session?.user?.activeType === "Admin" ||
-    session?.user?.activeType === "SuperAdmin";
+    session?.user?.activeType === UserType.Admin ||
+    session?.user?.activeType === UserType.SuperAdmin;
 
   const loadChats = useCallback(
     async (signal?: AbortSignal) => {

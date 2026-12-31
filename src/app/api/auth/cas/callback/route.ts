@@ -10,6 +10,7 @@ import {
   readCASConfig,
   parseCASResponse,
 } from "@/lib/cas";
+import { Status } from "@db/generated/enums";
 
 /**
  * GET /api/auth/cas/callback?ticket=ST-xxx
@@ -90,7 +91,7 @@ export async function GET(request: NextRequest) {
       return loginErrorRedirect(request, "user_not_found", appUrl);
     }
 
-    if (user.status === "archived") {
+    if (user.status === Status.archived) {
       console.error(
         `[CAS Callback] CAS user "${username}" is archived and cannot log in`,
       );

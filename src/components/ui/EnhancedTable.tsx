@@ -28,7 +28,13 @@ import {
 } from "./Table";
 import { tableCellText, useTableData } from "@/hooks/useTableData";
 import { useTableColumns } from "@/hooks/useTableColumns";
-import type { TableColumn, TableDataRow, TableSize } from "@/types/table";
+import {
+  SortDirection,
+  TableDataType,
+  type TableColumn,
+  type TableDataRow,
+  type TableSize,
+} from "@/types/table";
 
 export type { TableColumn, TableDataRow, TableSize } from "@/types/table";
 
@@ -302,9 +308,9 @@ function EnhancedTable({
                         ${compact ? "text-(length:--text-mobile-paragraph-2)" : "text-(length:--text-desktop-paragraph-2) text-grey-text-strong"} font-bold
                         ${compact ? "" : headerDivider} ${header.styleProps?.className ?? ""}`}
                     aria-sort={
-                      direction === "asc"
+                      direction === SortDirection.Asc
                         ? "ascending"
-                        : direction === "desc"
+                        : direction === SortDirection.Desc
                           ? "descending"
                           : "none"
                     }
@@ -322,8 +328,8 @@ function EnhancedTable({
                           bg-transparent p-0 text-left ${compact ? "" : "whitespace-nowrap"} focus-visible:rounded-[0.4rem]
                           focus-visible:[outline:0.2rem_solid_var(--color-brand-stroke-strong)] focus-visible:outline-offset-2 ${columnControls ? "min-w-0 overflow-hidden" : ""}`}
                       data-column-content
-                      aria-label={`Sort by ${header.content}${direction ? `, ${direction === "asc" ? "ascending" : "descending"}` : ""}`}
-                      disabled={header.datatype === "other"}
+                      aria-label={`Sort by ${header.content}${direction ? `, ${direction === SortDirection.Asc ? "ascending" : "descending"}` : ""}`}
+                      disabled={header.datatype === TableDataType.Other}
                       onClick={() => toggleSort(i)}
                     >
                       <span
@@ -331,7 +337,7 @@ function EnhancedTable({
                       >
                         {header.content}
                       </span>
-                      {header.datatype !== "other" && (
+                      {header.datatype !== TableDataType.Other && (
                         <span
                           className={`inline-flex shrink-0 flex-col ${compact ? "absolute top-1/2 right-[1.2rem] -translate-y-1/2 [&_svg+svg]:-mt-2" : "[&_svg+svg]:mt-[-0.4rem]"}`}
                           aria-hidden="true"
@@ -339,7 +345,7 @@ function EnhancedTable({
                           <CaretUpIcon
                             size={ICON_SIZES.inline}
                             className={
-                              direction === "asc"
+                              direction === SortDirection.Asc
                                 ? "text-grey-text-strong"
                                 : "text-grey-off-state"
                             }
@@ -348,7 +354,7 @@ function EnhancedTable({
                           <CaretDownIcon
                             size={ICON_SIZES.inline}
                             className={
-                              direction === "desc"
+                              direction === SortDirection.Desc
                                 ? "text-grey-text-strong"
                                 : "text-grey-off-state"
                             }

@@ -4,10 +4,22 @@ import {
   type SchedulingResources,
 } from "@/lib/schedulingLocks";
 import { getShiftForRoute } from "@/lib/autoSchedule/availability";
-import { HTTP_STATUS_CODE } from "@/utils/consts";
+import {
+  DRIVER_DELAY_MINUTE_INCREMENT,
+  DRIVER_MAX_DELAY_MINUTES,
+  HTTP_STATUS_CODE,
+  RIDE_NOTIFICATIONS,
+  STUDENT_DELAY_MINUTE_INCREMENT,
+  STUDENT_EDIT_MIN_NOTICE_HOURS,
+  STUDENT_MAX_DELAY_MINUTES,
+} from "@/utils/consts";
 import { EDITABLE_RIDE_STATUSES } from "@/utils/route-status";
-import type { EditRouteInput } from "@/schemas/ride";
-import { hasUserType } from "@/utils/userTypes";
+import {
+  createRouteSchema,
+  type CreateRouteInput,
+  type EditRouteInput,
+} from "@/schemas/ride";
+import { hasUserType, isAdmin } from "@/utils/userTypes";
 import { findBookingConflicts } from "@/lib/autoSchedule";
 import { db } from "@db";
 import { Prisma, RouteStatus } from "@db/generated/client";
@@ -19,8 +31,6 @@ import {
   studentRouteInclude,
   driverRouteInclude,
 } from "@/lib/queries";
-import { isAdmin } from "@/utils/userTypes";
-import { createRouteSchema, type CreateRouteInput } from "@/schemas/ride";
 import {
   ArgumentError,
   ConflictError,
@@ -31,14 +41,6 @@ import { getMapboxTravelDuration } from "@/lib/mapbox";
 import { estDateKey, formatEstTime } from "@/utils/dateEst";
 import { emitRouteUpdate } from "@/lib/notifications/emitRouteUpdate";
 import {
-  RIDE_NOTIFICATIONS,
-  STUDENT_MAX_DELAY_MINUTES,
-  STUDENT_DELAY_MINUTE_INCREMENT,
-  DRIVER_MAX_DELAY_MINUTES,
-  DRIVER_DELAY_MINUTE_INCREMENT,
-  STUDENT_EDIT_MIN_NOTICE_HOURS,
-} from "@/utils/consts";
-import {
   notifyRideStatusChanged,
   notifyRideDelayed,
   notifyRideAssigned,
@@ -47,6 +49,13 @@ import {
 import { recordAudit } from "@db/audit";
 import { fitsTripWindow, TRIP_WINDOW_ERROR } from "@/utils/rideScheduling";
 import { getRideTimingError } from "@/utils/rideTiming";
+
+enum RideChangeOutcome {
+  Accepted = "Accepted",
+  Declined = "Declined",
+  Superseded = "Superseded",
+  Cancelled = "Cancelled",
+}
 
 function routeAuditSnapshot(route: {
   id: string;
@@ -110,13 +119,13 @@ export async function createRoute(
   if (!pickup) throw new ArgumentError("Pickup location not found");
   if (!dropoff) throw new ArgumentError("Dropoff location not found");
   if (!student) throw new ArgumentError("Student not found");
-  if (pickup.status !== "active")
+  if (pickup.status !== Status.active)
     throw new ArgumentError("Pickup location is inactive");
-  if (dropoff.status !== "active")
+  if (dropoff.status !== Status.active)
     throw new ArgumentError("Dropoff location is inactive");
-  if (student.status !== "active")
+  if (student.status !== Status.active)
     throw new ArgumentError("Student is inactive");
-  if (!hasUserType(student, "Student"))
+  if (!hasUserType(student, UserType.Student))
     throw new ArgumentError("Referenced user is not a student");
   const existing = await client.route.findUnique({
     where: {
@@ -188,7 +197,7 @@ export async function getRouteById(id: string, role: UserType) {
   const where = { id: id.toLowerCase() };
   const route = isAdmin(role)
     ? await db.route.findUnique({ where, include: adminRouteInclude })
-    : role === "Driver"
+    : role === UserType.Driver
       ? await db.route.findUnique({ where, include: driverRouteInclude })
       : await db.route.findUnique({ where, include: studentRouteInclude });
   if (!route) throw new NotFoundError("Route not found");
@@ -314,16 +323,18 @@ export async function delayRoute(
   routeId: string,
   minutes: number,
   actorId: string,
-  role: "Student" | "Driver" = "Student",
+  role: typeof UserType.Student | typeof UserType.Driver = UserType.Student,
 ) {
   const maxMinutes =
-    role === "Driver" ? DRIVER_MAX_DELAY_MINUTES : STUDENT_MAX_DELAY_MINUTES;
+    role === UserType.Driver
+      ? DRIVER_MAX_DELAY_MINUTES
+      : STUDENT_MAX_DELAY_MINUTES;
   const increment =
-    role === "Driver"
+    role === UserType.Driver
       ? DRIVER_DELAY_MINUTE_INCREMENT
       : STUDENT_DELAY_MINUTE_INCREMENT;
   const field =
-    role === "Driver" ? "driverDelayMinutes" : "studentDelayMinutes";
+    role === UserType.Driver ? "driverDelayMinutes" : "studentDelayMinutes";
   if (
     minutes % increment !== 0 ||
     !Number.isInteger(minutes) ||
@@ -331,7 +342,7 @@ export async function delayRoute(
     minutes > maxMinutes
   ) {
     throw new ArgumentError(
-      `Delay must be a whole number from 1 to ${maxMinutes} minutes.${role === "Student" ? " Cancel your ride if you need longer." : ""}`,
+      `Delay must be a whole number from 1 to ${maxMinutes} minutes.${role === UserType.Student ? " Cancel your ride if you need longer." : ""}`,
     );
   }
   routeId = routeId.toLowerCase();
@@ -341,7 +352,7 @@ export async function delayRoute(
     const { count } = await tx.route.updateMany({
       where: {
         id: routeId,
-        ...(role === "Driver"
+        ...(role === UserType.Driver
           ? { shift: { driverId: actorId.toLowerCase() } }
           : { studentId: actorId.toLowerCase() }),
         status: { in: [RouteStatus.Scheduled, RouteStatus.EnRoute] },
@@ -360,7 +371,7 @@ export async function delayRoute(
         throw new NotFoundError("Route not found");
       }
       throw new ConflictError(
-        `This ride cannot be delayed further. The total delay cannot exceed ${maxMinutes} minutes and the ride must be awaiting pickup.${role === "Student" ? " Cancel your ride if you need longer." : ""}`,
+        `This ride cannot be delayed further. The total delay cannot exceed ${maxMinutes} minutes and the ride must be awaiting pickup.${role === UserType.Student ? " Cancel your ride if you need longer." : ""}`,
       );
     }
 
@@ -734,7 +745,12 @@ export async function transitionRoute(
         where: { routeId },
       });
       if (pending)
-        await resolveProposedRideChange(tx, pending, "Cancelled", actorId);
+        await resolveProposedRideChange(
+          tx,
+          pending,
+          RideChangeOutcome.Cancelled,
+          actorId,
+        );
     }
     const updated = withRouteAssignment(
       await tx.route.findUniqueOrThrow({
@@ -778,7 +794,7 @@ async function lockEditableRide(
   if (!before) throw new NotFoundError("Route not found");
   if (
     !isAdmin(actor.activeType) &&
-    (actor.activeType !== "Student" || before.studentId !== actor.userId)
+    (actor.activeType !== UserType.Student || before.studentId !== actor.userId)
   )
     throw new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden");
   if (!EDITABLE_RIDE_STATUSES.has(before.status))
@@ -867,8 +883,8 @@ export async function proposeRideEdit(
       if (
         !pickup ||
         !dropoff ||
-        pickup.status !== "active" ||
-        dropoff.status !== "active"
+        pickup.status !== Status.active ||
+        dropoff.status !== Status.active
       )
         throw new ArgumentError("Choose active pickup and dropoff locations.");
 
@@ -904,7 +920,7 @@ export async function proposeRideEdit(
         await resolveProposedRideChange(
           tx,
           pending,
-          "Superseded",
+          RideChangeOutcome.Superseded,
           actor.userId,
         );
 
@@ -1028,7 +1044,7 @@ export async function acceptRideChange(
     const locations = await tx.location.findMany({
       where: {
         id: { in: [proposed.pickupLocation, proposed.dropoffLocation] },
-        status: "active",
+        status: Status.active,
       },
     });
 
@@ -1067,7 +1083,12 @@ export async function acceptRideChange(
         data: { shiftId: null },
       });
 
-    await resolveProposedRideChange(tx, pending, "Accepted", actor.userId);
+    await resolveProposedRideChange(
+      tx,
+      pending,
+      RideChangeOutcome.Accepted,
+      actor.userId,
+    );
     return updateRideStatusWithAudit(tx, before, status, actor.userId);
   }).catch((error) => {
     if (
@@ -1100,7 +1121,12 @@ export async function declineRideChange(
       const status = admin
         ? RouteStatus.CancelledByAdmin
         : RouteStatus.CancelledByStudent;
-      await resolveProposedRideChange(tx, pending, "Declined", actor.userId);
+      await resolveProposedRideChange(
+        tx,
+        pending,
+        RideChangeOutcome.Declined,
+        actor.userId,
+      );
       return updateRideStatusWithAudit(tx, before, status, actor.userId);
     },
     { timeout: 60_000 },
@@ -1133,7 +1159,12 @@ export async function declineRideChangeKeepingOriginal(
       const status = before.shiftId
         ? RouteStatus.Scheduled
         : RouteStatus.Requested;
-      await resolveProposedRideChange(tx, pending, "Declined", actor.userId);
+      await resolveProposedRideChange(
+        tx,
+        pending,
+        RideChangeOutcome.Declined,
+        actor.userId,
+      );
       return updateRideStatusWithAudit(tx, before, status, actor.userId);
     },
     { timeout: 60_000 },
@@ -1184,7 +1215,7 @@ function validateRideItinerary(
 async function resolveProposedRideChange(
   tx: Prisma.TransactionClient,
   before: Prisma.ProposedRideChangeGetPayload<object>,
-  outcome: "Accepted" | "Declined" | "Superseded" | "Cancelled",
+  outcome: RideChangeOutcome,
   actorId: string,
 ) {
   await tx.proposedRideChange.delete({ where: { id: before.id } });

@@ -1,5 +1,5 @@
-import type { Prisma } from "@db/generated/client";
-import type { UserType } from "@db/generated/browser";
+import { Prisma } from "@db/generated/client";
+import { UserType } from "@db/generated/browser";
 import { isAdmin } from "@/utils/userTypes";
 
 export const userInclude = {
@@ -145,7 +145,7 @@ export function routeResponseForRole(route: FullRoute, role: UserType) {
     driver: route.driver ? participant(route.driver) : null,
   };
 
-  if (role !== "Driver") return response;
+  if (role !== UserType.Driver) return response;
 
   return {
     ...response,

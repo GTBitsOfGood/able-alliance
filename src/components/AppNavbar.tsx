@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { UserType } from "@db/generated/enums";
 
 export default function AppNavbar() {
   const pathname = usePathname();
@@ -45,8 +46,10 @@ export default function AppNavbar() {
   if (!session?.user) return null;
 
   const userType = session.user?.activeType;
-  const showRides = userType === "Student" || userType === "Driver";
-  const showAdmin = userType === "Admin" || userType === "SuperAdmin";
+  const showRides =
+    userType === UserType.Student || userType === UserType.Driver;
+  const showAdmin =
+    userType === UserType.Admin || userType === UserType.SuperAdmin;
   const fullName =
     [session.user?.firstName, session.user?.lastName]
       .filter(Boolean)
@@ -71,9 +74,9 @@ export default function AppNavbar() {
 
   const ridesPage = pathname === "/rides";
   const avatarClass =
-    userType === "Driver"
+    userType === UserType.Driver
       ? "bg-[#70cd87]"
-      : userType === "Admin" || userType === "SuperAdmin"
+      : userType === UserType.Admin || userType === UserType.SuperAdmin
         ? "bg-status-red-text"
         : "bg-[#ffcb14]";
 
@@ -83,7 +86,7 @@ export default function AppNavbar() {
       ref={menuRef}
     >
       <div
-        className={`flex items-center justify-between gap-8 px-[3.2rem] ${ridesPage ? "py-[2.35rem]" : "py-[2.4rem]"} ${ridesPage && userType === "Driver" ? "desktop:px-16" : ""}`}
+        className={`flex items-center justify-between gap-8 px-[3.2rem] ${ridesPage ? "py-[2.35rem]" : "py-[2.4rem]"} ${ridesPage && userType === UserType.Driver ? "desktop:px-16" : ""}`}
       >
         <div className="flex items-center gap-[5.6rem]">
           <h3 className="m-0 font-heading text-desktop-heading-4 whitespace-nowrap text-grey-text-strong desktop:text-desktop-heading-3">

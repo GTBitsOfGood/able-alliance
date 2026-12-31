@@ -1,9 +1,15 @@
 import { db } from "@db";
-import { Prisma, RouteStatus, UserType } from "@db/generated/client";
+import {
+  Prisma,
+  RouteStatus,
+  UserType,
+  type Message,
+  type User,
+} from "@db/generated/client";
 import { z } from "zod";
 import { recordAudit } from "@db/audit";
-import type { Message, User } from "@db/generated/client";
-import type { ChatMessage } from "./types.js";
+import { type ChatMessage } from "./types.js";
+import { Status } from "@db/generated/enums";
 
 const chatSenderSelect = {
   firstName: true,
@@ -100,7 +106,7 @@ export async function appendMessage(
       where: { id: senderId },
       select: { status: true },
     });
-    if (!senderAccount || senderAccount.status !== "active") {
+    if (!senderAccount || senderAccount.status !== Status.active) {
       throw new Error("Account is inactive");
     }
 

@@ -2,7 +2,7 @@
 
 import { apiRequestJson } from "@/lib/apiClient";
 
-import type { AuditEntry, AuditResponse } from "@/types/audit";
+import { type AuditEntry, type AuditResponse } from "@/types/audit";
 
 import { useEffect, useRef, useState } from "react";
 import EnhancedTable, {
@@ -17,6 +17,7 @@ import {
   fieldLabel,
   summaryValue,
 } from "@/components/admin/auditLog";
+import { AuditAction } from "@db/generated/enums";
 
 const COLUMNS: TableColumn[] = [
   { content: "Time", width: "18%" },
@@ -201,7 +202,11 @@ export default function AuditLogPage() {
             />
             <RideFilter
               label="Action"
-              options={["Create", "Update", "Delete"].map((action) => ({
+              options={[
+                AuditAction.Create,
+                AuditAction.Update,
+                AuditAction.Delete,
+              ].map((action) => ({
                 value: action,
                 label: action,
               }))}

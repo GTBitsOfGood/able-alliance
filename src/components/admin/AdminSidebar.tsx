@@ -29,6 +29,7 @@ import { useSession } from "next-auth/react";
 
 import { useAdminRides } from "@/hooks/useAdminRides";
 import useShiftPlanning from "@/hooks/useShiftPlanning";
+import { AdminTableType } from "@/types/admin";
 
 const preferenceKey = "admin-sidebar-collapsed";
 
@@ -437,10 +438,10 @@ export default function AdminSidebar() {
               href="/admin/directory"
               icon={NotebookIcon}
               items={[
-                "Students",
-                "Drivers",
-                "Vehicles",
-                ...(isSuperAdmin ? ["Admins"] : []),
+                AdminTableType.Students,
+                AdminTableType.Drivers,
+                AdminTableType.Vehicles,
+                ...(isSuperAdmin ? [AdminTableType.Admins] : []),
               ]}
               collapsed={collapsed}
               pathname={pathname}
@@ -449,7 +450,7 @@ export default function AdminSidebar() {
               label="Configurations"
               href="/admin/configurations"
               icon={GearIcon}
-              items={["Locations", "Accommodations"]}
+              items={[AdminTableType.Locations, "Accommodations"]}
               collapsed={collapsed}
               pathname={pathname}
             />

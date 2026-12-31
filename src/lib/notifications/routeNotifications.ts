@@ -1,11 +1,11 @@
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
-import type { Prisma } from "@db/generated/client";
-import { RouteStatus } from "@db/generated/enums";
+import { Prisma } from "@db/generated/client";
+import { RouteStatus, UserType } from "@db/generated/enums";
 
-import type {
-  AssignedRoute,
-  adminRouteInclude,
-  userInclude,
+import {
+  type AssignedRoute,
+  type adminRouteInclude,
+  type userInclude,
 } from "@/lib/queries";
 import {
   getRideEmailDetails,
@@ -22,7 +22,7 @@ import { formatEstDate, formatEstTime } from "@/utils/dateEst";
 import { RIDE_NOTIFICATIONS } from "@/utils/consts";
 
 import { emitToast } from "./emitToast";
-import type { ToastPayload } from "@/types/notifications";
+import { type ToastPayload } from "@/types/notifications";
 
 type NotificationRoute = AssignedRoute<
   Prisma.RouteGetPayload<{
@@ -73,7 +73,7 @@ export function notifyRideStatusChanged(
     );
 
   const deliveries: Delivery[] = [
-    () => emitToast(student.id, "Student", notification),
+    () => emitToast(student.id, UserType.Student, notification),
   ];
 
   if (status === RouteStatus.EnRoute && student.settings?.driverEnRoute) {
@@ -115,7 +115,9 @@ export function notifyRideStatusChanged(
     }
 
     if (driver) {
-      deliveries.push(() => emitToast(driver.id, "Driver", notification));
+      deliveries.push(() =>
+        emitToast(driver.id, UserType.Driver, notification),
+      );
 
       if (driver.settings?.rideCancelled) {
         deliveries.push(() =>
@@ -155,7 +157,7 @@ export function notifyRideSeriesCancelled(
     () =>
       emitToast(
         student.id,
-        "Student",
+        UserType.Student,
         RIDE_NOTIFICATIONS.seriesCancelled(sorted.length, byAdmin),
       ),
   ];
@@ -186,7 +188,7 @@ export function notifyRideSeriesCancelled(
     deliveries.push(() =>
       emitToast(
         driver.id,
-        "Driver",
+        UserType.Driver,
         RIDE_NOTIFICATIONS.driverSeriesCancelled(driverRoutes.length),
       ),
     );
@@ -206,7 +208,7 @@ export function notifyRideSeriesCancelled(
 
 export function notifyRideDelayed(
   route: NotificationRoute,
-  actor: "Student" | "Driver" = "Student",
+  actor: typeof UserType.Student | typeof UserType.Driver = UserType.Student,
 ): Promise<void> {
   const shift = (date: Date) =>
     new Date(date.getTime() + getTotalDelayMinutes(route) * 60_000);
@@ -229,7 +231,7 @@ export function notifyRideDelayed(
     () =>
       emitToast(
         route.student.id,
-        "Student",
+        UserType.Student,
         RIDE_NOTIFICATIONS.studentDelayed(getTotalDelayMinutes(route)),
       ),
   ];
@@ -240,8 +242,8 @@ export function notifyRideDelayed(
     deliveries.push(() =>
       emitToast(
         driver.id,
-        "Driver",
-        actor === "Student"
+        UserType.Driver,
+        actor === UserType.Student
           ? RIDE_NOTIFICATIONS.driverDelayed(getTotalDelayMinutes(route))
           : RIDE_NOTIFICATIONS.studentDelayed(getTotalDelayMinutes(route)),
       ),
@@ -285,16 +287,16 @@ export function notifyRideAssigned({
     : RIDE_NOTIFICATIONS.driverAssigned();
 
   const deliveries: Delivery[] = [
-    () => emitToast(student.id, "Student", studentNotification),
+    () => emitToast(student.id, UserType.Student, studentNotification),
 
-    () => emitToast(driver.id, "Driver", driverNotification),
+    () => emitToast(driver.id, UserType.Driver, driverNotification),
   ];
 
   if (previousDriver) {
     deliveries.push(() =>
       emitToast(
         previousDriver.id,
-        "Driver",
+        UserType.Driver,
         RIDE_NOTIFICATIONS.driverReassigned(rideTime),
       ),
     );
@@ -329,7 +331,7 @@ export function notifyRideChangesAccepted(
     () =>
       emitToast(
         route.student.id,
-        "Student",
+        UserType.Student,
         RIDE_NOTIFICATIONS.changesAccepted(
           route.status === RouteStatus.Requested,
         ),
@@ -342,7 +344,7 @@ export function notifyRideChangesAccepted(
     deliveries.push(() =>
       emitToast(
         driver.id,
-        "Driver",
+        UserType.Driver,
         RIDE_NOTIFICATIONS.driverRideUpdated(details),
       ),
     );
@@ -359,7 +361,9 @@ export function notifyRideChangesAccepted(
   if (previousDriver && previousDriver.id !== route.driverId) {
     const notification = RIDE_NOTIFICATIONS.driverRideReleased(rideTime);
 
-    deliveries.push(() => emitToast(previousDriver.id, "Driver", notification));
+    deliveries.push(() =>
+      emitToast(previousDriver.id, UserType.Driver, notification),
+    );
 
     if (previousDriver.settings?.rideAssigned)
       deliveries.push(() =>

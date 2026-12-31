@@ -1,4 +1,5 @@
-import type { Prisma } from "@db/generated/client";
+import { Prisma } from "@db/generated/client";
+import { ScheduleRideKind } from "@/types/autoSchedule";
 
 export type Assignment = {
   rideId: string;
@@ -20,7 +21,7 @@ type AssignmentPlan = {
     name: string;
     rides: {
       id: string;
-      kind: "existing" | "proposed";
+      kind: ScheduleRideKind.Existing | ScheduleRideKind.Proposed;
       studentName: string;
       start: number;
       vehicleLabel?: string;
@@ -50,7 +51,7 @@ export async function applyAssignments(
   const info = new Map(
     plan.drivers.flatMap((d) =>
       d.rides
-        .filter((r) => r.kind === "proposed")
+        .filter((r) => r.kind === ScheduleRideKind.Proposed)
         .map((r) => [r.id, { ride: r, driverName: d.name }] as const),
     ),
   );

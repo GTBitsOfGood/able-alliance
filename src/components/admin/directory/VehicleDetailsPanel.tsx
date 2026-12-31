@@ -6,18 +6,16 @@ import { ICON_SIZES } from "@/utils/iconSizes";
 
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Button from "@/components/ui/Button";
 import TextInput from "@/components/ui/TextInput";
 import Dropdown from "@/components/ui/Dropdown";
 import { ProfileRidesTab } from "@/app/profile/ProfileRidesTab";
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
 
-import { VehicleAccessibility } from "@db/generated/browser";
+import { type Vehicle, VehicleAccessibility } from "@db/generated/browser";
 
 const VEHICLE_ACCESSIBILITY_OPTIONS = Object.values(VehicleAccessibility);
-
-import type { Vehicle } from "@db/generated/browser";
 
 interface VehicleDetailsPanelProps {
   vehicleId: string;
@@ -41,8 +39,9 @@ export default function VehicleDetailsPanel({
   const [licensePlate, setLicensePlate] = useState("");
   const [description, setDescription] = useState("");
   const [seatCount, setSeatCount] = useState("");
-  const [accessibility, setAccessibility] =
-    useState<Vehicle["accessibility"]>("None");
+  const [accessibility, setAccessibility] = useState<Vehicle["accessibility"]>(
+    VehicleAccessibility.None,
+  );
   const [isEditing, setIsEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -252,7 +251,8 @@ export default function VehicleDetailsPanel({
                   setAccessibility(
                     typeof v === "string"
                       ? (v as Vehicle["accessibility"])
-                      : ((v[0] ?? "None") as Vehicle["accessibility"]),
+                      : ((v[0] ??
+                          VehicleAccessibility.None) as Vehicle["accessibility"]),
                   )
                 }
                 className="max-w-140 flex-1 basis-xs"

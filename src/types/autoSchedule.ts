@@ -1,4 +1,15 @@
-import type { RouteStatus } from "@db/generated/enums";
+import { RouteStatus } from "@db/generated/enums";
+
+export enum ScheduleResource {
+  Driver = "driver",
+  Vehicle = "vehicle",
+}
+
+export enum ScheduleRideKind {
+  Existing = "existing",
+  Proposed = "proposed",
+  Unassigned = "unassigned",
+}
 
 export type Point = { latitude: number; longitude: number };
 
@@ -42,7 +53,7 @@ export type Ride = {
 };
 
 export type TimelineRide = Ride & {
-  kind: "existing" | "proposed";
+  kind: ScheduleRideKind.Existing | ScheduleRideKind.Proposed;
 };
 
 export type AutoSchedulePlan = {
@@ -59,7 +70,7 @@ export type AutoSchedulePlan = {
   unassigned: (Ride & { reason: string })[];
   // Pre-existing bookings that already overlap; the solver never creates these.
   doubleBookings: {
-    resource: "driver" | "vehicle";
+    resource: ScheduleResource;
     name: string;
     rides: [Ride, Ride];
   }[];
@@ -74,7 +85,7 @@ export type AutoSchedulePlan = {
 export type ScheduleAssignment = AutoSchedulePlan["assignments"][number];
 
 export type ScheduleRide = Ride & {
-  kind: "existing" | "proposed" | "unassigned";
+  kind: ScheduleRideKind;
   driverName: string;
   reason: string;
   needsReview: boolean;

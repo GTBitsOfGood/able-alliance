@@ -23,6 +23,7 @@ import {
   routeUpdateAuditCount,
   studentApi,
 } from "./schedulingTestHelpers";
+import { ScheduleRideKind } from "@/types/autoSchedule";
 
 const TZ = "America/New_York";
 
@@ -188,7 +189,7 @@ test("scheduling transactions: later write failure rolls back earlier assignment
                   name: `${driver.firstName} ${driver.lastName}`,
                   rides: assignments.map((assignment, index) => ({
                     id: assignment.rideId,
-                    kind: "proposed" as const,
+                    kind: ScheduleRideKind.Proposed as const,
                     studentName: `${students[index].firstName} ${students[index].lastName}`,
                     start: index === 0 ? 10 * 60 : 14 * 60,
                     vehicleLabel: vehicle.name,

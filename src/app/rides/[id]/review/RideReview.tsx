@@ -15,7 +15,7 @@ import Button from "@/components/ui/Button";
 import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 import { useLatestRequest } from "@/hooks/useLatestRequest";
 import { formatEstDate, formatEstTime, isEstToday } from "@/utils/dateEst";
-import type { RouteResponse, RideReviewAction } from "@/types/api";
+import { RideReviewAction, RouteResponse } from "@/types/api";
 import ReviewValue from "@/components/ReviewValue";
 
 export default function RideReview({
@@ -220,13 +220,13 @@ export default function RideReview({
                   size="large"
                   className="border-status-red-text! text-status-red-text!"
                   disabled={!!busy}
-                  onClick={() => void decide("decline")}
+                  onClick={() => void decide(RideReviewAction.Decline)}
                 >
                   {admin
-                    ? busy === "decline"
+                    ? busy === RideReviewAction.Decline
                       ? "Cancelling…"
                       : "Decline & Cancel"
-                    : busy === "decline"
+                    : busy === RideReviewAction.Decline
                       ? "Declining…"
                       : "Decline"}
                 </Button>
@@ -236,9 +236,9 @@ export default function RideReview({
                       variant="secondary"
                       size="large"
                       disabled={!!busy}
-                      onClick={() => void decide("decline_keep")}
+                      onClick={() => void decide(RideReviewAction.DeclineKeep)}
                     >
-                      {busy === "decline_keep"
+                      {busy === RideReviewAction.DeclineKeep
                         ? "Keeping original…"
                         : "Keep Original Time"}
                     </Button>
@@ -256,9 +256,9 @@ export default function RideReview({
                   variant="primary"
                   size="large"
                   disabled={!!busy}
-                  onClick={() => void decide("accept")}
+                  onClick={() => void decide(RideReviewAction.Accept)}
                 >
-                  {busy === "accept" ? "Accepting…" : "Accept"}
+                  {busy === RideReviewAction.Accept ? "Accepting…" : "Accept"}
                 </Button>
               </div>
               <p className="m-[1.6rem_0_0] flex items-center gap-[0.8rem] text-[1.6rem] leading-8 text-grey-text-weak [&_svg]:shrink-0">

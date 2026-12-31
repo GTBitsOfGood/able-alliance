@@ -2,21 +2,21 @@
 
 import { apiRequestJson } from "@/lib/apiClient";
 
-import { RouteStatus } from "@db/generated/enums";
+import { RouteStatus, Status, UserType } from "@db/generated/enums";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 import { useSession } from "next-auth/react";
 import { toast } from "react-toast";
 
-import type { ChatMessageResponse as ChatMessage } from "@/types/api";
+import { type ChatMessageResponse as ChatMessage } from "@/types/api";
 import RideChat from "@/components/RideChat";
 import { isOwnChatMessage, mergeChatMessages } from "@/utils/chat";
 import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 import RideStatusChip from "@/components/admin/rides/RideStatusChip";
 
 type Chatlog = {
-  status: "active" | "archived";
+  status: typeof Status.active | typeof Status.archived;
   messages: ChatMessage[];
 };
 
@@ -43,7 +43,7 @@ export default function AdminChatView({
   studentId: string;
   driverId: string | null;
   onClose: () => void;
-  presentation?: "inline" | "panel" | "dialog";
+  presentation?: "dialog" | "inline" | "panel";
   onActivity?: () => void;
 }) {
   const { data: session } = useSession();
@@ -74,8 +74,8 @@ export default function AdminChatView({
         if (!cancelled) {
           setChatlog((current) => ({
             status: CLOSED_ROUTE_STATUSES.has(routeStatus)
-              ? "archived"
-              : "active",
+              ? Status.archived
+              : Status.active,
             messages: mergeChatMessages(
               current?.messages.filter(
                 (message) => message.routeId === routeId,
@@ -108,7 +108,7 @@ export default function AdminChatView({
     const userId = session?.user?.userId;
     const activeType = session?.user?.activeType;
     const wsUrl = process.env.NEXT_PUBLIC_WS_URL;
-    if (!token || !wsUrl || chatlog?.status !== "active") return;
+    if (!token || !wsUrl || chatlog?.status !== Status.active) return;
 
     const nextSocket = io(wsUrl, {
       auth: { routeId, token },
@@ -123,7 +123,7 @@ export default function AdminChatView({
     nextSocket.on("routeClosed", () => {
       setConnected(false);
       setChatlog((current) =>
-        current ? { ...current, status: "archived" } : current,
+        current ? { ...current, status: Status.archived } : current,
       );
       setSocketError("This ride has ended. The chat is now read-only.");
     });
@@ -135,7 +135,7 @@ export default function AdminChatView({
               ...current,
               messages: mergeChatMessages(current.messages, messages),
             }
-          : { status: "active", messages },
+          : { status: Status.active, messages },
       );
     });
     nextSocket.on("receiveChatMessage", (message: ChatMessage) => {
@@ -200,7 +200,7 @@ export default function AdminChatView({
       }
       messages={messages}
       currentUserId={session?.user?.userId ?? ""}
-      currentUserType={session?.user?.activeType ?? "Admin"}
+      currentUserType={session?.user?.activeType ?? UserType.Admin}
       studentId={studentId}
       driverId={driverId}
       input={input}
@@ -209,7 +209,8 @@ export default function AdminChatView({
       onClose={onClose}
       connected={connected && !loadError}
       readOnly={
-        CLOSED_ROUTE_STATUSES.has(routeStatus) || chatlog?.status === "archived"
+        CLOSED_ROUTE_STATUSES.has(routeStatus) ||
+        chatlog?.status === Status.archived
       }
       loading={loading}
       error={loadError ?? socketError}

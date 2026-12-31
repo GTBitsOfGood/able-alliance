@@ -12,6 +12,7 @@ import ScheduleAssignmentsTable from "@/components/admin/schedule/ScheduleAssign
 import ScheduleApplyBar from "@/components/admin/schedule/ScheduleApplyBar";
 import { formatMinutes } from "@/utils/rideTiming";
 import { useAdminSchedule } from "@/hooks/useAdminSchedule";
+import { RideReviewAction } from "@/types/api";
 
 export default function SchedulePage() {
   const schedule = useAdminSchedule();
@@ -138,35 +139,35 @@ export default function SchedulePage() {
               );
           }}
           variant={
-            schedule.reviewAction.action === "decline"
+            schedule.reviewAction.action === RideReviewAction.Decline
               ? "destructive"
               : "primary"
           }
           title={
-            schedule.reviewAction.action === "accept"
+            schedule.reviewAction.action === RideReviewAction.Accept
               ? "Accept requested changes?"
-              : schedule.reviewAction.action === "decline_keep"
+              : schedule.reviewAction.action === RideReviewAction.DeclineKeep
                 ? "Deny requested changes?"
                 : "Deny changes and cancel ride?"
           }
           description={
-            schedule.reviewAction.action === "accept"
+            schedule.reviewAction.action === RideReviewAction.Accept
               ? `Accepting will update ${schedule.reviewAction.ride.studentName}’s ride to the requested details.`
-              : schedule.reviewAction.action === "decline_keep"
+              : schedule.reviewAction.action === RideReviewAction.DeclineKeep
                 ? `Denying will keep ${schedule.reviewAction.ride.studentName}’s original ${formatMinutes(schedule.reviewAction.ride.start)} ride from ${schedule.reviewAction.ride.pickupName} to ${schedule.reviewAction.ride.dropoffName}.`
                 : `Denying these changes will cancel ${schedule.reviewAction.ride.studentName}’s ${formatMinutes(schedule.reviewAction.ride.start)} ride from ${schedule.reviewAction.ride.pickupName} to ${schedule.reviewAction.ride.dropoffName}.`
           }
           confirmLabel={
-            schedule.reviewAction.action === "accept"
+            schedule.reviewAction.action === RideReviewAction.Accept
               ? "Accept changes"
-              : schedule.reviewAction.action === "decline_keep"
+              : schedule.reviewAction.action === RideReviewAction.DeclineKeep
                 ? "Deny & keep original"
                 : "Deny & cancel ride"
           }
           confirmingLabel={
-            schedule.reviewAction.action === "accept"
+            schedule.reviewAction.action === RideReviewAction.Accept
               ? "Accepting…"
-              : schedule.reviewAction.action === "decline_keep"
+              : schedule.reviewAction.action === RideReviewAction.DeclineKeep
                 ? "Declining…"
                 : "Cancelling…"
           }

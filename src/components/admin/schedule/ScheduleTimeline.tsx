@@ -14,10 +14,15 @@ import {
   SERVICE_START_MINUTES,
   SERVICE_END_MINUTES,
 } from "@/utils/rideTiming";
-import type { AutoSchedulePlan, ScheduleRide } from "@/types/autoSchedule";
+import {
+  ScheduleRideKind,
+  type AutoSchedulePlan,
+  type ScheduleRide,
+} from "@/types/autoSchedule";
 
 import { legendGroups, rideTiles } from "./scheduleTiles";
 import ScheduleRideBlock from "./ScheduleRideBlock";
+import { UserType } from "@db/generated/enums";
 
 const HOUR_WIDTH_REM = 26;
 
@@ -46,7 +51,9 @@ export default function ScheduleTimeline({
   onEditTime,
   onRideClick,
 }: ScheduleTimelineProps) {
-  const hasUnassigned = rideRows.some((ride) => ride.kind === "unassigned");
+  const hasUnassigned = rideRows.some(
+    (ride) => ride.kind === ScheduleRideKind.Unassigned,
+  );
   const [confirmForce, setConfirmForce] = useState(false);
   const requestedSlots = rideRows.flatMap(
     (ride) => ride.changeRequest?.requested ?? [],
@@ -177,7 +184,7 @@ export default function ScheduleTimeline({
                     )}
                   </>
                 ) : (
-                  "Driver"
+                  UserType.Driver
                 )}
               </div>
               <div className="relative h-[3.6rem] overflow-hidden bg-brand-surface text-desktop-small">
@@ -216,15 +223,22 @@ export default function ScheduleTimeline({
                 shifts: d.shifts,
               })),
               ...(hasUnassigned
-                ? [{ id: "unassigned", name: "Unassigned", shifts: [] }]
+                ? [
+                    {
+                      id: ScheduleRideKind.Unassigned,
+                      name: "Unassigned",
+                      shifts: [],
+                    },
+                  ]
                 : []),
             ].map((driver) => {
               const isDropTarget =
                 drag.target?.driverId === driver.id && !candidate;
               const rides = rideRows.filter((r) =>
-                driver.id === "unassigned"
-                  ? r.kind === "unassigned"
-                  : r.kind !== "unassigned" && r.driverId === driver.id,
+                driver.id === ScheduleRideKind.Unassigned
+                  ? r.kind === ScheduleRideKind.Unassigned
+                  : r.kind !== ScheduleRideKind.Unassigned &&
+                    r.driverId === driver.id,
               );
 
               // Place real bookings first so previews never displace a ride.
@@ -276,7 +290,7 @@ export default function ScheduleTimeline({
                         ? driver.shifts
                             .map((s) => formatMinuteRange(s.start, s.end))
                             .join(", ")
-                        : driver.id === "unassigned"
+                        : driver.id === ScheduleRideKind.Unassigned
                           ? `${rides.length} awaiting assignment`
                           : "No shift today"}
                     </small>
@@ -284,7 +298,7 @@ export default function ScheduleTimeline({
                   <div
                     data-ride-track
                     className={`relative overflow-hidden border-b border-grey-stroke-weak ${
-                      driver.id === "unassigned"
+                      driver.id === ScheduleRideKind.Unassigned
                         ? "bg-solid-bg-base"
                         : "bg-[#f2f4f8]"
                     } ${isDropTarget ? "after:pointer-events-none after:absolute after:inset-0 after:z-3 after:border-2 after:border-dashed after:border-brand-text after:bg-brand-fill" : ""}`}
@@ -339,7 +353,7 @@ export default function ScheduleTimeline({
                           disabled={
                             busy ||
                             stale ||
-                            (ride.kind === "existing" &&
+                            (ride.kind === ScheduleRideKind.Existing &&
                               !scheduledIds.has(ride.id))
                           }
                           dragging={source?.id === ride.id}

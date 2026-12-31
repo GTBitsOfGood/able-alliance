@@ -2,7 +2,7 @@ import { ICON_SIZES } from "@/utils/iconSizes";
 import { useRef, useState, useEffect, useMemo, type PointerEvent } from "react";
 import { WarningIcon } from "@phosphor-icons/react";
 import { format } from "date-fns";
-import type { CalendarShift, ShiftInput } from "@/types/shifts";
+import { type CalendarShift, type ShiftInput } from "@/types/shifts";
 import {
   estDateKey,
   minutesFromEstDate,
@@ -18,6 +18,13 @@ import {
   SERVICE_START_MINUTES as START,
   SERVICE_END_MINUTES as END,
 } from "@/utils/rideTiming";
+
+enum CalendarInteraction {
+  Create = "create",
+  Move = "move",
+  Start = "start",
+  End = "end",
+}
 
 const slots = Array.from(
   { length: Math.ceil((END - START) / 30) },
@@ -102,12 +109,12 @@ type DragSource = {
 };
 type Preview = Range &
   DragSource & {
-    extension?: "start" | "end";
+    extension?: CalendarInteraction.Start | CalendarInteraction.End;
     addedMinutes: number;
     conflicts: ReturnType<typeof shiftConflicts>;
   };
 type Gesture = DragSource & {
-  mode: "create" | "move" | "start" | "end";
+  mode: CalendarInteraction;
   initial: Range;
   anchor: number;
   x: number;
@@ -125,12 +132,12 @@ function minuteAt(y: number, rect: DOMRect) {
 function dragRange(drag: Gesture, day: string, minute: number): Range {
   const { initial, anchor, mode } = drag;
   switch (mode) {
-    case "create": {
+    case CalendarInteraction.Create: {
       const start = Math.min(anchor, minute, END - 15);
 
       return { ...initial, start, end: Math.max(anchor, minute, start + 15) };
     }
-    case "move": {
+    case CalendarInteraction.Move: {
       const duration = initial.end - initial.start;
       const start = clamp(
         initial.start + minute - anchor,
@@ -140,9 +147,9 @@ function dragRange(drag: Gesture, day: string, minute: number): Range {
 
       return { day, start, end: start + duration };
     }
-    case "start":
+    case CalendarInteraction.Start:
       return { ...initial, start: Math.min(initial.end - 15, minute) };
-    case "end":
+    case CalendarInteraction.End:
       return { ...initial, end: Math.max(initial.start + 15, minute) };
   }
 }
@@ -282,10 +289,10 @@ export default function WeekCalendar({
       initial,
       anchor,
       mode: !original
-        ? "create"
-        : edge === "start" || edge === "end"
+        ? CalendarInteraction.Create
+        : edge === CalendarInteraction.Start || edge === CalendarInteraction.End
           ? edge
-          : "move",
+          : CalendarInteraction.Move,
       x: event.clientX,
       y: event.clientY,
       pointerId: event.pointerId,
@@ -330,7 +337,10 @@ export default function WeekCalendar({
       return;
 
     const edge =
-      drag.mode === "start" || drag.mode === "end" ? drag.mode : undefined;
+      drag.mode === CalendarInteraction.Start ||
+      drag.mode === CalendarInteraction.End
+        ? drag.mode
+        : undefined;
 
     const candidate = {
       ...times(next),
@@ -582,8 +592,14 @@ export default function WeekCalendar({
                     >
                       {movable && (
                         <>
-                          <span className={styles.handle} data-edge="start" />
-                          <span className={styles.handle} data-edge="end" />
+                          <span
+                            className={styles.handle}
+                            data-edge={CalendarInteraction.Start}
+                          />
+                          <span
+                            className={styles.handle}
+                            data-edge={CalendarInteraction.End}
+                          />
                         </>
                       )}
                       <ShiftDetails shift={shift} time={time} />

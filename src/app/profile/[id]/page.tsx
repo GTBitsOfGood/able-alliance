@@ -1,10 +1,10 @@
-import { hasAdminType } from "@/utils/userTypes";
+import { hasAdminType, isAdmin } from "@/utils/userTypes";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { driverProfileResponse, getUserById } from "@/services/users";
-import { isAdmin } from "@/utils/userTypes";
 import { NotFoundError } from "@/utils/errors";
 import { ProfileView } from "@/app/profile/ProfileView";
+import { UserType } from "@db/generated/enums";
 
 export default async function ProfilePage({
   params,
@@ -21,7 +21,9 @@ export default async function ProfilePage({
   const viewerType = session.user.activeType;
 
   const canView =
-    viewerId === targetId || viewerType === "Driver" || isAdmin(viewerType);
+    viewerId === targetId ||
+    viewerType === UserType.Driver ||
+    isAdmin(viewerType);
 
   const canEdit = viewerId === targetId || isAdmin(viewerType);
 
@@ -38,13 +40,14 @@ export default async function ProfilePage({
 
   const isOwnProfile = viewerId === targetId;
   const user =
-    viewerType === "Driver" && !isOwnProfile
+    viewerType === UserType.Driver && !isOwnProfile
       ? driverProfileResponse(data)
       : data;
   const targetIsAdmin = hasAdminType(data);
   const canDelete =
     !isOwnProfile &&
-    (viewerType === "SuperAdmin" || (isAdmin(viewerType) && !targetIsAdmin));
+    (viewerType === UserType.SuperAdmin ||
+      (isAdmin(viewerType) && !targetIsAdmin));
 
   return (
     <ProfileView

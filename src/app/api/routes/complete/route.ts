@@ -10,6 +10,7 @@ import { isValidId } from "@/utils/ids";
 import { completeRoute, getRouteById } from "@/services/routes";
 import { routeResponseForRole } from "@/lib/queries";
 import { HTTP_STATUS_CODE } from "@/utils/consts";
+import { UserType } from "@db/generated/enums";
 
 export async function POST(request: NextRequest) {
   const { user, response } = await authorizeRequest();
@@ -24,7 +25,7 @@ export async function POST(request: NextRequest) {
     if (!isValidId(routeId)) {
       return errorResponse(new ArgumentError("Invalid routeId"));
     }
-    if (type === "Driver") {
+    if (type === UserType.Driver) {
       const route = await getRouteById(routeId, type);
       if (route.driver?.id !== userId) {
         return errorResponse(
@@ -39,7 +40,7 @@ export async function POST(request: NextRequest) {
     const updated = await completeRoute(
       routeId,
       userId,
-      type === "Driver" ? userId : undefined,
+      type === UserType.Driver ? userId : undefined,
     );
     return NextResponse.json(routeResponseForRole(updated, type), {
       status: HTTP_STATUS_CODE.OK,

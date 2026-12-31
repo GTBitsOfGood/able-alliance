@@ -71,7 +71,7 @@ export async function POST(req: NextRequest) {
     // so a slow websocket service never delays email or its HTTP result.
     const toastDelivery = emitToast(
       route.student.id,
-      "Student",
+      UserType.Student,
       RIDE_NOTIFICATIONS.driverMessage(message.text),
     );
     after(() => toastDelivery);

@@ -1,4 +1,4 @@
-import type { ScheduleRide } from "@/types/autoSchedule";
+import { ScheduleRideKind, type ScheduleRide } from "@/types/autoSchedule";
 
 interface ScheduleStatusChipProps {
   kind: ScheduleRide["kind"];
@@ -12,18 +12,18 @@ export default function ScheduleStatusChip({
   return (
     <span
       className={`inline-block rounded-[99rem] border border-transparent px-[1.2rem] py-[0.4rem] text-desktop-small whitespace-nowrap text-grey-text-strong ${
-        needsReview || kind === "unassigned"
+        needsReview || kind === ScheduleRideKind.Unassigned
           ? "bg-status-pink"
-          : kind === "existing"
+          : kind === ScheduleRideKind.Existing
             ? "bg-status-yellow"
             : "bg-brand-surface"
       }`}
     >
       {needsReview
         ? "Needs Review"
-        : kind === "existing"
+        : kind === ScheduleRideKind.Existing
           ? "Scheduled"
-          : kind === "proposed"
+          : kind === ScheduleRideKind.Proposed
             ? "Proposed"
             : "Requested"}
     </span>

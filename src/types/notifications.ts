@@ -1,6 +1,11 @@
-import type { RouteStatus, UserType } from "@db/generated/enums";
+import { type RouteStatus, type UserType } from "@db/generated/enums";
 
-export type ToastType = "success" | "error" | "info" | "warn";
+export enum ToastType {
+  Success = "success",
+  Error = "error",
+  Info = "info",
+  Warn = "warn",
+}
 
 export type ToastPayload = { type: ToastType; message: string };
 

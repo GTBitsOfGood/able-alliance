@@ -1,5 +1,5 @@
 import { db } from "@db";
-import { hasAdminType } from "@/utils/userTypes";
+import { hasAdminType, isAdmin } from "@/utils/userTypes";
 import { UserType } from "@db/generated/enums";
 import { z } from "zod";
 import { NextRequest, NextResponse } from "next/server";
@@ -8,7 +8,6 @@ import {
   authorizeRequest,
   readJsonObjectBody,
 } from "@/lib/apiRoute";
-import { isAdmin } from "@/utils/userTypes";
 import { createUser, getUsers } from "@/services/users";
 import {
   baseUserSchema,
@@ -82,7 +81,7 @@ export async function POST(request: NextRequest) {
     };
     let parsed;
 
-    if (Array.isArray(body.types) && body.types.includes("Student")) {
+    if (Array.isArray(body.types) && body.types.includes(UserType.Student)) {
       parsed = studentSchema.safeParse(userData);
     } else {
       parsed = baseUserSchema.safeParse(userData);
@@ -92,14 +91,14 @@ export async function POST(request: NextRequest) {
       return errorResponse(parsed.error);
     }
 
-    if (user.activeType !== "SuperAdmin" && hasAdminType(parsed.data)) {
+    if (user.activeType !== UserType.SuperAdmin && hasAdminType(parsed.data)) {
       return errorResponse(
         new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden"),
       );
     }
 
     const data = parsed.data;
-    const studentInfo = data.types.includes("Student")
+    const studentInfo = data.types.includes(UserType.Student)
       ? (data as StudentInput).studentInfo
       : undefined;
     if (studentInfo?.accessibilityNeeds?.length) {

@@ -1,5 +1,6 @@
 "use client";
 
+import "mapbox-gl/dist/mapbox-gl.css";
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
 import { HttpError } from "@/utils/errors";
 
@@ -9,7 +10,7 @@ import { ArrowLeftIcon, ChatsCircleIcon } from "@phosphor-icons/react";
 
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
 
-import { RouteStatus } from "@db/generated/enums";
+import { RouteStatus, UserType } from "@db/generated/enums";
 
 import {
   canStudentEditRide,
@@ -24,7 +25,7 @@ import { useWindowSize } from "react-use";
 import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { io, type Socket } from "socket.io-client";
+import { io, Socket } from "socket.io-client";
 import mapboxgl from "mapbox-gl";
 import {
   createRidePin,
@@ -32,12 +33,10 @@ import {
   getRouteLinePaint,
   type LineStringGeometry,
 } from "@/utils/mapbox";
-import "mapbox-gl/dist/mapbox-gl.css";
 import Button from "@/components/ui/Button";
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
-import CancelScopeOptions, {
-  type CancelScope,
-} from "@/components/CancelScopeOptions";
+import CancelScopeOptions from "@/components/CancelScopeOptions";
+import { CancelScope } from "@/types/rideSeries";
 import StopTime from "./StopTime";
 import RideChat from "@/components/RideChat";
 import { mergeChatMessages } from "@/utils/chat";
@@ -46,9 +45,9 @@ import { getStudentStatusChipClass } from "@/app/rides/RideCard";
 
 import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 import { useLatestRequest } from "@/hooks/useLatestRequest";
-import type {
-  RouteDetailResponse as RouteData,
-  ChatMessageResponse,
+import {
+  type ChatMessageResponse,
+  type RouteDetailResponse as RouteData,
 } from "@/types/api";
 import DriverDelayButton from "@/components/DriverDelayButton";
 import DelayRideModal from "@/components/DelayRideModal";
@@ -109,7 +108,9 @@ export default function RideDetailPage({
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [cancellingRide, setCancellingRide] = useState(false);
-  const [cancelScope, setCancelScope] = useState<CancelScope>("single");
+  const [cancelScope, setCancelScope] = useState<CancelScope>(
+    CancelScope.Single,
+  );
 
   // Chat state
   const [socket, setSocket] = useState<Socket | null>(null);
@@ -153,7 +154,7 @@ export default function RideDetailPage({
     if (
       route &&
       openedChatDeepLink.current !== route.id &&
-      (session?.user?.activeType === "Driver" ||
+      (session?.user?.activeType === UserType.Driver ||
         !studentDriverChatDisabledReason(route))
     ) {
       openedChatDeepLink.current = route.id;
@@ -208,12 +209,12 @@ export default function RideDetailPage({
         if (!isLatest()) return;
 
         unavailable = true;
-        if (session.user.activeType === "Student") {
+        if (session.user.activeType === UserType.Student) {
           const studentId = getStudentId(routeData.student);
           if (studentId !== session.user.userId) {
             throw new Error("You are not the student for this route");
           }
-        } else if (session.user.activeType === "Driver") {
+        } else if (session.user.activeType === UserType.Driver) {
           const driverId = getDriverId(routeData.driver);
           if (driverId !== session.user.userId) {
             router.push("/rides");
@@ -481,8 +482,8 @@ export default function RideDetailPage({
   // regardless of its scheduled date. The server enforces terminal statuses.
   //
   useEffect(() => {
-    const isDriver = session?.user?.activeType === "Driver";
-    const isStudent = session?.user?.activeType === "Student";
+    const isDriver = session?.user?.activeType === UserType.Driver;
+    const isStudent = session?.user?.activeType === UserType.Student;
     const identity = `${routeId}:${session?.user?.userId}:${session?.user?.activeType}:${session?.user?.accessToken}`;
     if (socketIdentityRef.current !== identity) {
       socketRef.current?.disconnect();
@@ -604,9 +605,12 @@ export default function RideDetailPage({
   useEffect(() => {
     if (!otherPartyLocation || !mapRef.current) return;
 
-    const label = session?.user?.activeType === "Driver" ? "Student" : "Driver";
+    const label =
+      session?.user?.activeType === UserType.Driver
+        ? UserType.Student
+        : UserType.Driver;
     const color =
-      session?.user?.activeType === "Driver" ? "#ea580c" : "#16a34a";
+      session?.user?.activeType === UserType.Driver ? "#ea580c" : "#16a34a";
 
     if (!otherPartyMarkerRef.current) {
       otherPartyMarkerRef.current = new mapboxgl.Marker({
@@ -920,11 +924,12 @@ export default function RideDetailPage({
   );
 
   const chatModal = showChatModal &&
-    (session?.user?.activeType === "Driver" || !studentChatDisabledReason) && (
+    (session?.user?.activeType === UserType.Driver ||
+      !studentChatDisabledReason) && (
       <RideChat
         presentation="dialog"
         title={
-          session?.user?.activeType === "Driver"
+          session?.user?.activeType === UserType.Driver
             ? `Chat with Student: ${route.student.preferredName || route.student.firstName} ${route.student.lastName}`
             : driverName
               ? `Chat with Driver: ${driverName}`
@@ -933,7 +938,7 @@ export default function RideDetailPage({
         messages={messages}
         subtitle={`${pickupLocationName} → ${dropoffLocationName} · ${formatTime(scheduledPickup)}`}
         currentUserId={session?.user?.userId ?? ""}
-        currentUserType={session?.user?.activeType ?? "Student"}
+        currentUserType={session?.user?.activeType ?? UserType.Student}
         studentId={route.student.id}
         driverId={route.driver?.id ?? null}
         input={chatInput}
@@ -972,7 +977,7 @@ export default function RideDetailPage({
     />
   );
 
-  if (session?.user?.activeType === "Driver") {
+  if (session?.user?.activeType === UserType.Driver) {
     const studentObj = route.student;
     const studentName = studentObj
       ? `${studentObj.preferredName || studentObj.firstName} ${studentObj.lastName}`.trim()
@@ -1220,7 +1225,7 @@ export default function RideDetailPage({
         onOpenChange={(open) => {
           if (!open) {
             setShowCancelModal(false);
-            setCancelScope("single");
+            setCancelScope(CancelScope.Single);
           }
         }}
         onConfirm={() => void handleCancelRide()}
@@ -1231,7 +1236,9 @@ export default function RideDetailPage({
             ? "This is a recurring ride. Which rides do you want to cancel?"
             : "Are you sure you want to cancel this ride?"
         }
-        confirmLabel={cancelScope === "series" ? "Cancel rides" : "Cancel ride"}
+        confirmLabel={
+          cancelScope === CancelScope.Series ? "Cancel rides" : "Cancel ride"
+        }
         confirmingLabel="Cancelling…"
         cancelLabel="Nevermind"
         confirming={cancellingRide}

@@ -15,6 +15,7 @@ import {
 } from "@/utils/dateEst";
 import { shiftDay, shiftInstant } from "@/utils/shiftCalendar";
 import { isValidId } from "@/utils/ids";
+import { SortDirection } from "@/types/table";
 
 export async function GET(
   request: NextRequest,
@@ -55,7 +56,7 @@ export async function GET(
         ],
       },
       include: adminRouteInclude,
-      orderBy: { scheduledPickupTime: "asc" },
+      orderBy: { scheduledPickupTime: SortDirection.Asc },
     });
 
     const assignments = routes.map(withRouteAssignment);

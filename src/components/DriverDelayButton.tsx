@@ -5,8 +5,8 @@ import { apiRequestJson } from "@/lib/apiClient";
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
 import { useRef, useState } from "react";
 import DelayRideModal from "./DelayRideModal";
-import type { DriverRouteResponse } from "@/types/api";
-import { RouteStatus } from "@db/generated/enums";
+import { type DriverRouteResponse } from "@/types/api";
+import { RouteStatus, UserType } from "@db/generated/enums";
 
 type Props = {
   route: DriverRouteResponse;
@@ -74,7 +74,7 @@ export default function DriverDelayButton({
       <DelayRideModal
         open={open}
         onOpenChange={setOpen}
-        role="Driver"
+        role={UserType.Driver}
         currentDelayMinutes={getTotalDelayMinutes(route)}
         onConfirm={submit}
         confirming={busy}

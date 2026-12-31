@@ -1,14 +1,14 @@
 "use client";
 
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
-import type { StudentDirectoryResponse, UserResponse } from "@/types/api";
-import type { Vehicle, Location } from "@db/generated/browser";
+import { type StudentDirectoryResponse, type UserResponse } from "@/types/api";
+import { type Location, type Vehicle } from "@db/generated/browser";
 
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useLocationUpdates } from "@/hooks/useLocationUpdates";
 import { useSession } from "next-auth/react";
 import { hasUserType, isAdmin } from "@/utils/userTypes";
-import type { TableColumn } from "@/types/table";
+import { type TableColumn } from "@/types/table";
 import {
   STUDENT_COLUMNS,
   DRIVER_COLUMNS,
@@ -18,15 +18,16 @@ import {
   ADMIN_TYPE_LABELS,
 } from "@/components/admin/directory/admin-table-data";
 
-import type {
+import {
+  AdminRowRaw,
   AdminTableType,
   DirectoryRow,
-  StudentRowRaw,
   DriverRowRaw,
-  VehicleRowRaw,
-  AdminRowRaw,
   LocationRowRaw,
+  StudentRowRaw,
+  VehicleRowRaw,
 } from "@/types/admin";
+import { UserType } from "@db/generated/enums";
 
 function combineFullName(
   firstName: string,
@@ -85,7 +86,11 @@ function adaptUsersToAdminRows(data: unknown): AdminRowRaw[] {
     email: String(u.email ?? ""),
     username: String(u.username ?? ""),
     adminType:
-      ADMIN_TYPE_LABELS[hasUserType(u, "SuperAdmin") ? "SuperAdmin" : "Admin"],
+      ADMIN_TYPE_LABELS[
+        hasUserType(u, UserType.SuperAdmin)
+          ? UserType.SuperAdmin
+          : UserType.Admin
+      ],
   }));
 }
 
@@ -140,7 +145,7 @@ export function useAdminTableData(tableType: AdminTableType) {
       silentRefreshRef.current = true;
       refresh();
     },
-    { enabled: tableType === "Locations" && isAdmin(activeType) },
+    { enabled: tableType === AdminTableType.Locations && isAdmin(activeType) },
   );
 
   useEffect(() => {
@@ -159,13 +164,15 @@ export function useAdminTableData(tableType: AdminTableType) {
       const protectSuperAdmins = (data: UserResponse[]) => {
         setProtectedIds(
           new Set(
-            data.filter((u) => hasUserType(u, "SuperAdmin")).map((u) => u.id),
+            data
+              .filter((u) => hasUserType(u, UserType.SuperAdmin))
+              .map((u) => u.id),
           ),
         );
       };
 
       try {
-        if (tableType === "Students") {
+        if (tableType === AdminTableType.Students) {
           const data = await apiRequestJson<StudentDirectoryResponse[]>(
             "/api/users?type=Student",
           );
@@ -177,7 +184,7 @@ export function useAdminTableData(tableType: AdminTableType) {
           setRows(raw);
           setError(null);
           setLoading(false);
-        } else if (tableType === "Drivers") {
+        } else if (tableType === AdminTableType.Drivers) {
           const data = await apiRequestJson<UserResponse[]>(
             "/api/users?type=Driver",
           );
@@ -189,7 +196,7 @@ export function useAdminTableData(tableType: AdminTableType) {
           setRows(raw);
           setError(null);
           setLoading(false);
-        } else if (tableType === "Admins") {
+        } else if (tableType === AdminTableType.Admins) {
           const responses = await Promise.all([
             apiRequestJson<UserResponse[]>("/api/users?type=SuperAdmin"),
             apiRequestJson<UserResponse[]>("/api/users?type=Admin"),
@@ -204,7 +211,7 @@ export function useAdminTableData(tableType: AdminTableType) {
           setError(null);
           protectSuperAdmins(data);
           setLoading(false);
-        } else if (tableType === "Locations") {
+        } else if (tableType === AdminTableType.Locations) {
           const data = await apiRequestJson<Location[]>("/api/locations");
           if (cancelled) return;
 
@@ -259,9 +266,9 @@ export function useAdminTableData(tableType: AdminTableType) {
     if (!isAdmin(activeType))
       return { deleted: 0, failedIds: new Set(ids), error: "Forbidden" };
     const endpoint =
-      tableType === "Vehicles"
+      tableType === AdminTableType.Vehicles
         ? "/api/vehicles"
-        : tableType === "Locations"
+        : tableType === AdminTableType.Locations
           ? "/api/locations"
           : "/api/users";
     let deleted = 0;

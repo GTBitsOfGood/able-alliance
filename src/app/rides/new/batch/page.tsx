@@ -11,7 +11,7 @@ import Link from "next/link";
 import { fromZonedTime } from "date-fns-tz";
 import { estDateKey, estNowWallClock } from "@/utils/dateEst";
 import { useRouter } from "next/navigation";
-import type { Location } from "@db/generated/browser";
+import { type Location } from "@db/generated/browser";
 import { SERVICE_END_TIME } from "@/utils/consts";
 import { TimeInput } from "@/components/ui/TimeInput";
 
@@ -25,7 +25,7 @@ import {
   getTripWindowBounds,
   getRideTimingError,
 } from "@/utils/rideTiming";
-import type { RecurrenceFrequency } from "@/schemas/rideSeries";
+import { RecurrenceFrequency } from "@/schemas/rideSeries";
 
 type RideDraft = {
   date: string;
@@ -73,7 +73,7 @@ const newRide = (): RideDraft => ({
   pickup: "",
   dropoff: "",
   recurring: false,
-  frequency: "weekly",
+  frequency: RecurrenceFrequency.weekly,
   repeatsOn: [],
   ends: "",
 });

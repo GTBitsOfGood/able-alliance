@@ -10,18 +10,19 @@
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import {
+  Prisma,
   PrismaClient,
   RouteStatus,
   UserType,
   type Location,
-  type Vehicle,
-  type Prisma,
   type Route,
+  type Vehicle,
 } from "@db/generated/client";
-import type { LocationInput } from "@/schemas/location";
-import type { VehicleInput } from "@/schemas/vehicle";
+import { type LocationInput } from "@/schemas/location";
+import { type VehicleInput } from "@/schemas/vehicle";
 import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 import { SERVICE_START_TIME, SERVICE_END_TIME } from "@/utils/consts";
+import { VehicleAccessibility } from "@db/generated/enums";
 
 const DATABASE_URL =
   process.argv[2] ??
@@ -113,7 +114,7 @@ async function seed() {
       preferredName: "G",
       username: "gburdell3",
       email: "gburdell3@gatech.edu",
-      types: ["Student"],
+      types: [UserType.Student],
       studentInfo: {
         create: {
           accessibilityNeeds: {
@@ -132,7 +133,7 @@ async function seed() {
       lastName: "Doe",
       username: "jdoe3",
       email: "jdoe3@gatech.edu",
-      types: ["Student"],
+      types: [UserType.Student],
       studentInfo: { create: { notes: "Please call ahead of arrival." } },
     },
     "student: Jane Doe",
@@ -145,7 +146,7 @@ async function seed() {
       lastName: "Chen",
       username: "mchen3",
       email: "mchen3@gatech.edu",
-      types: ["Student"],
+      types: [UserType.Student],
       studentInfo: {
         create: {
           accessibilityNeeds: {
@@ -164,7 +165,7 @@ async function seed() {
       lastName: "Priya",
       username: "spriya3",
       email: "spriya3@gatech.edu",
-      types: ["Student"],
+      types: [UserType.Student],
       studentInfo: {
         create: {
           accessibilityNeeds: {
@@ -185,7 +186,7 @@ async function seed() {
       preferredName: "TD",
       username: "driver1",
       email: "driver1@gatech.edu",
-      types: ["Driver"],
+      types: [UserType.Driver],
     },
     "driver: Test Driver",
   );
@@ -197,7 +198,7 @@ async function seed() {
       lastName: "Smith",
       username: "driver2",
       email: "driver2@gatech.edu",
-      types: ["Driver"],
+      types: [UserType.Driver],
     },
     "driver: Alex Smith",
   );
@@ -209,7 +210,7 @@ async function seed() {
       lastName: "Evans",
       username: "aevans3",
       email: "aevans3@gatech.edu",
-      types: ["Driver"],
+      types: [UserType.Driver],
     },
     "driver: Austin Evans",
   );
@@ -221,7 +222,7 @@ async function seed() {
       lastName: "User",
       username: "adminuser",
       email: "adminuser@gatech.edu",
-      types: ["Student", "Driver", "Admin"],
+      types: [UserType.Student, UserType.Driver, UserType.Admin],
     },
     "admin: Admin User",
   );
@@ -233,7 +234,7 @@ async function seed() {
       lastName: "Nestani",
       username: "dnestani3",
       email: "dnestani3@gatech.edu",
-      types: ["Admin"],
+      types: [UserType.Admin],
     },
     "admin: Daniele Nestani",
   );
@@ -245,7 +246,7 @@ async function seed() {
       lastName: "Admin",
       username: "superadmin",
       email: "superadmin@gatech.edu",
-      types: ["SuperAdmin"],
+      types: [UserType.SuperAdmin],
     },
     "superadmin: Super Admin",
   );
@@ -323,7 +324,7 @@ async function seed() {
       name: "2026 Honda HR-V",
       licensePlate: "RVG1730",
       description: "White SUV",
-      accessibility: "Ramp",
+      accessibility: VehicleAccessibility.Ramp,
       seatCount: 4,
     },
     {
@@ -331,7 +332,7 @@ async function seed() {
       name: "2024 Toyota Sienna",
       licensePlate: "GTX2241",
       description: "Silver minivan, wheelchair lift",
-      accessibility: "Ramp",
+      accessibility: VehicleAccessibility.Ramp,
       seatCount: 6,
     },
     {
@@ -339,7 +340,7 @@ async function seed() {
       name: "2025 Ford Transit",
       licensePlate: "BZQ9914",
       description: "Blue transit van",
-      accessibility: "None",
+      accessibility: VehicleAccessibility.None,
       seatCount: 8,
     },
     {
@@ -347,7 +348,7 @@ async function seed() {
       name: "2023 Chrysler Pacifica",
       licensePlate: "APL5583",
       description: "Red minivan",
-      accessibility: "Ramp",
+      accessibility: VehicleAccessibility.Ramp,
       seatCount: 5,
     },
     {
@@ -355,7 +356,7 @@ async function seed() {
       name: "2025 Honda Odyssey",
       licensePlate: "KMT3302",
       description: "Black minivan",
-      accessibility: "None",
+      accessibility: VehicleAccessibility.None,
       seatCount: 7,
     },
   ];
@@ -382,7 +383,7 @@ async function seed() {
   const drivers = await db.user.findMany({
     where: {
       id: { in: [driver1.id, driver2.id, driver3.id] },
-      types: { has: "Driver" },
+      types: { has: UserType.Driver },
     },
     include: {
       shifts: {

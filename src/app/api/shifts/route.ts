@@ -9,6 +9,7 @@ import {
   formatEstTime,
   estTimeStr,
 } from "@/utils/dateEst";
+import { SortDirection } from "@/types/table";
 
 export async function GET() {
   const { response } = await authorizeRequest((user) =>
@@ -20,7 +21,7 @@ export async function GET() {
     const shifts = await db.shift.findMany({
       where: { endsAt: { gt: new Date() } },
       include: { driver: true, vehicle: true },
-      orderBy: { startsAt: "asc" },
+      orderBy: { startsAt: SortDirection.Asc },
     });
 
     return NextResponse.json(

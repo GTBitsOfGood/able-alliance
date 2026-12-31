@@ -11,11 +11,11 @@ import Button from "@/components/ui/Button";
 import Dropdown from "@/components/ui/Dropdown";
 import InvitationTypes from "@/components/InvitationTypes";
 import { baseUserSchema, studentSchema } from "@/schemas/user";
-import type { UserType } from "@db/generated/enums";
+import { UserType } from "@db/generated/enums";
 
 export default function InviteUserPage() {
   const { data: session } = useSession();
-  const canInviteAdmins = session?.user?.activeType === "SuperAdmin";
+  const canInviteAdmins = session?.user?.activeType === UserType.SuperAdmin;
   const router = useRouter();
   const [types, setTypes] = useState<UserType[]>([]);
   const [accessibilityNeeds, setAccessibilityNeeds] = useState<string[]>([]);
@@ -23,7 +23,7 @@ export default function InviteUserPage() {
   const [accommodationError, setAccommodationError] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const isStudent = types.includes("Student");
+  const isStudent = types.includes(UserType.Student);
 
   useEffect(() => {
     if (!isStudent) return;

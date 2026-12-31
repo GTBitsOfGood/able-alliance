@@ -8,7 +8,7 @@ import { CaretDownIcon, PlusIcon } from "@phosphor-icons/react";
 
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
 
-import { RouteStatus } from "@db/generated/enums";
+import { RouteStatus, UserType } from "@db/generated/enums";
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useSession } from "next-auth/react";
@@ -22,9 +22,8 @@ import { RideCard } from "./RideCard";
 import DriverRidesView from "./DriverRidesView";
 
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
-import CancelScopeOptions, {
-  type CancelScope,
-} from "@/components/CancelScopeOptions";
+import CancelScopeOptions from "@/components/CancelScopeOptions";
+import { CancelScope } from "@/types/rideSeries";
 import DelayRideModal from "@/components/DelayRideModal";
 import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 import { useLatestRequest } from "@/hooks/useLatestRequest";
@@ -38,7 +37,7 @@ import {
 
 import { getNextRide } from "@/utils/nextRide";
 
-import type { RouteResponse as Route } from "@/types/api";
+import { type RouteResponse as Route } from "@/types/api";
 
 function formatDayGroupHeader(iso: string): string {
   const date = new Date(iso);
@@ -88,7 +87,9 @@ export default function RidesPage() {
   const [error, setError] = useState<string | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [cancelTargetId, setCancelTargetId] = useState<string | null>(null);
-  const [cancelScope, setCancelScope] = useState<CancelScope>("single");
+  const [cancelScope, setCancelScope] = useState<CancelScope>(
+    CancelScope.Single,
+  );
   const cancelTarget = routes.find((route) => route.id === cancelTargetId);
   const [delayTargetId, setDelayTargetId] = useState<string | null>(null);
   const [delaying, setDelaying] = useState(false);
@@ -106,7 +107,7 @@ export default function RidesPage() {
   const beginRequest = useLatestRequest();
 
   const studentId =
-    session?.user?.activeType === "Student" ? session.user.userId : null;
+    session?.user?.activeType === UserType.Student ? session.user.userId : null;
   const fetchRides = useCallback(async () => {
     if (!studentId) return;
     const isLatest = beginRequest();
@@ -158,7 +159,7 @@ export default function RidesPage() {
   );
 
   const openCancel = useCallback((routeId: string) => {
-    setCancelScope("single");
+    setCancelScope(CancelScope.Single);
     setCancelTargetId(routeId);
   }, []);
 
@@ -216,7 +217,7 @@ export default function RidesPage() {
     );
   }
 
-  if (session?.user?.activeType === "Driver") {
+  if (session?.user?.activeType === UserType.Driver) {
     return (
       <div className="flex h-auto min-h-[calc(100dvh-8.8rem)] w-full">
         <DriverRidesView userId={session.user.userId} />
@@ -348,7 +349,9 @@ export default function RidesPage() {
             ? "This is a recurring ride. Which rides do you want to cancel?"
             : "Are you sure you want to cancel this ride?"
         }
-        confirmLabel={cancelScope === "series" ? "Cancel rides" : "Cancel ride"}
+        confirmLabel={
+          cancelScope === CancelScope.Series ? "Cancel rides" : "Cancel ride"
+        }
         confirmingLabel="Cancelling…"
         cancelLabel="Nevermind"
         confirming={cancelTargetId !== null && cancellingId === cancelTargetId}

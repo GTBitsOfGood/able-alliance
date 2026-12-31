@@ -29,6 +29,7 @@ import {
   shiftInstant,
   shiftWeek,
 } from "@/utils/shiftCalendar";
+import { SortDirection } from "@/types/table";
 
 const input = z
   .object({
@@ -94,12 +95,12 @@ export async function GET(request: NextRequest) {
       db.shift.findMany({
         where: range(week, shiftDay(week, 7)),
         include,
-        orderBy: { startsAt: "asc" },
+        orderBy: { startsAt: SortDirection.Asc },
       }),
       db.shift.findMany({
         where: range(shiftDay(week, -7), week),
         include,
-        orderBy: { startsAt: "asc" },
+        orderBy: { startsAt: SortDirection.Asc },
       }),
       db.shift.findMany({
         where: range(today, shiftDay(today, 14)),
@@ -113,12 +114,15 @@ export async function GET(request: NextRequest) {
       db.user.findMany({
         where: { status: Status.active, types: { has: UserType.Driver } },
         select: include.driver.select,
-        orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
+        orderBy: [
+          { firstName: SortDirection.Asc },
+          { lastName: SortDirection.Asc },
+        ],
       }),
       db.vehicle.findMany({
         where: { status: Status.active },
         select: include.vehicle.select,
-        orderBy: { name: "asc" },
+        orderBy: { name: SortDirection.Asc },
       }),
     ]);
 

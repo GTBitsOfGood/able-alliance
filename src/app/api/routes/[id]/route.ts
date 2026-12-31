@@ -1,18 +1,20 @@
 import { editRouteSchema, rideReviewSchema } from "@/schemas/ride";
 import { ArgumentError, HttpError } from "@/utils/errors";
 import {
-  proposeRideEdit,
   acceptRideChange,
   declineRideChange,
   declineRideChangeKeepingOriginal,
+  deleteRoute,
+  getRouteById,
+  proposeRideEdit,
 } from "@/services/routes";
 import { routeResponseForRole } from "@/lib/queries";
 import { NextRequest, NextResponse } from "next/server";
 import { errorResponse, authorizeRequest, readJsonBody } from "@/lib/apiRoute";
 import { isAdmin } from "@/utils/userTypes";
 import { isValidId } from "@/utils/ids";
-import { deleteRoute, getRouteById } from "@/services/routes";
 import { HTTP_STATUS_CODE } from "@/utils/consts";
+import { RideReviewAction } from "@/types/api";
 
 export async function GET(
   req: NextRequest,
@@ -93,13 +95,13 @@ export async function PATCH(
     } else {
       const { action, changeId } = rideReviewSchema.parse(body);
       switch (action) {
-        case "accept":
+        case RideReviewAction.Accept:
           route = await acceptRideChange(id, user, changeId);
           break;
-        case "decline":
+        case RideReviewAction.Decline:
           route = await declineRideChange(id, user, changeId);
           break;
-        case "decline_keep":
+        case RideReviewAction.DeclineKeep:
           route = await declineRideChangeKeepingOriginal(id, user, changeId);
           break;
       }

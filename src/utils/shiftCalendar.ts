@@ -14,7 +14,16 @@ import {
   SERVICE_START_MINUTES,
   SERVICE_END_MINUTES,
 } from "./rideTiming";
-import type { CalendarShift, ShiftInput, ShiftPlanner } from "@/types/shifts";
+import {
+  type CalendarShift,
+  type ShiftInput,
+  type ShiftPlanner,
+} from "@/types/shifts";
+
+export enum ShiftCoverage {
+  Empty = "empty",
+  Partial = "partial",
+}
 
 export const dateKey = (date: Date) => format(date, "yyyy-MM-dd");
 export const shiftWeek = (date: string) =>
@@ -102,8 +111,16 @@ export function shiftNotices({
 }: Pick<ShiftPlanner, "emptyDays" | "missingDays">) {
   const partialDays = missingDays.filter((day) => !emptyDays.includes(day));
   const groups = [
-    { kind: "empty", dates: emptyDays, description: "without shifts" },
-    { kind: "partial", dates: partialDays, description: "with coverage gaps" },
+    {
+      kind: ShiftCoverage.Empty,
+      dates: emptyDays,
+      description: "without shifts",
+    },
+    {
+      kind: ShiftCoverage.Partial,
+      dates: partialDays,
+      description: "with coverage gaps",
+    },
   ] as const;
 
   return groups

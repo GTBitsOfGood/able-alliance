@@ -1,9 +1,9 @@
 import { db } from "@db";
-import { Prisma } from "@db/generated/client";
-import type { LocationInput } from "@/schemas/location";
+import { Prisma, RouteStatus } from "@db/generated/client";
+import { type LocationInput } from "@/schemas/location";
 import { ConflictError, NotFoundError } from "@/utils/errors";
 import { recordAudit } from "@db/audit";
-import { RouteStatus } from "@db/generated/client";
+import { Status } from "@db/generated/enums";
 
 export async function createLocation(data: LocationInput, actorId: string) {
   try {
@@ -28,7 +28,7 @@ export async function createLocation(data: LocationInput, actorId: string) {
   }
 }
 export const getLocations = () =>
-  db.location.findMany({ where: { status: "active" } });
+  db.location.findMany({ where: { status: Status.active } });
 export async function getLocationById(id: string) {
   const location = await db.location.findUnique({
     where: { id: id.toLowerCase() },
@@ -63,7 +63,7 @@ export async function archiveLocation(id: string, actorId: string) {
     }
     const updated = await tx.location.update({
       where: { id: before.id },
-      data: { status: "archived" },
+      data: { status: Status.archived },
     });
     await recordAudit(tx, {
       actorId,

@@ -9,11 +9,12 @@ import {
 import { getRouteById, arriveRoute } from "@/services/routes";
 import { routeResponseForRole } from "@/lib/queries";
 import { HTTP_STATUS_CODE } from "@/utils/consts";
+import { UserType } from "@db/generated/enums";
 
 export async function POST(request: NextRequest) {
   const { user, response } = await authorizeRequest();
   if (response) return response;
-  if (user.activeType !== "Driver") {
+  if (user.activeType !== UserType.Driver) {
     return errorResponse(
       new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden"),
     );

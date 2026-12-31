@@ -1,11 +1,18 @@
-import type { AssignedRoute } from "@/lib/queries";
-import type { Message, User, Prisma } from "@db/generated/browser";
-import type {
-  userWithShifts,
-  studentRouteInclude,
-  driverRouteInclude,
-  adminRouteInclude,
+import {
+  type adminRouteInclude,
+  type AssignedRoute,
+  type driverRouteInclude,
+  type studentRouteInclude,
+  type userWithShifts,
 } from "@/lib/queries";
+import { Message, Prisma, User } from "@db/generated/browser";
+import { UserType } from "@db/generated/enums";
+
+export enum RideReviewAction {
+  Accept = "accept",
+  Decline = "decline",
+  DeclineKeep = "decline_keep",
+}
 
 /** Dates become ISO strings when database results are sent as JSON. */
 export type Serialized<T> = T extends Date
@@ -51,7 +58,8 @@ export type UserResponse = Prisma.UserGetPayload<{
 }>;
 export type ChatAuthor = {
   name: string;
-  role: "Student" | "Driver" | "Admin";
+  role:
+    typeof UserType.Student | typeof UserType.Driver | typeof UserType.Admin;
 };
 export type AdminChatSummaryResponse = {
   id: string;
@@ -110,5 +118,3 @@ export type ShiftInstanceResponse = { startTime: string; endTime: string } & {
 export type StudentDirectoryResponse = UserResponse & {
   latestRide: string | null;
 };
-
-export type RideReviewAction = "accept" | "decline" | "decline_keep";

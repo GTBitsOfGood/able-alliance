@@ -15,6 +15,7 @@ import { HTTP_STATUS_CODE } from "@/utils/consts";
 
 import { ArgumentError, HttpError } from "@/utils/errors";
 import { getRideTimingError } from "@/utils/rideTiming";
+import { UserType } from "@db/generated/enums";
 
 export async function GET(req: NextRequest) {
   const { user, response } = await authorizeRequest();
@@ -54,7 +55,7 @@ export async function GET(req: NextRequest) {
 
     let studentFilter: string | undefined;
 
-    if (userType === "Student") {
+    if (userType === UserType.Student) {
       // actual Student check that makes it so they only see THEIR rides
       if (!isValidId(loggedInUserId)) {
         return errorResponse(new ArgumentError("Invalid student ID"));
@@ -127,7 +128,7 @@ export async function POST(request: NextRequest) {
       if (!batch.success) {
         return errorResponse(batch.error);
       }
-      if (user.activeType !== "Student") {
+      if (user.activeType !== UserType.Student) {
         return errorResponse(
           new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden"),
         );
@@ -170,7 +171,8 @@ export async function POST(request: NextRequest) {
     }
 
     if (!(
-      user.activeType === "Student" && user.userId === parsed.data.student
+      user.activeType === UserType.Student &&
+      user.userId === parsed.data.student
     )) {
       return errorResponse(
         new HttpError(HTTP_STATUS_CODE.FORBIDDEN, "Forbidden"),

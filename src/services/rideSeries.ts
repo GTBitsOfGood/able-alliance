@@ -25,8 +25,11 @@ import { notifyRideSeriesCancelled } from "@/lib/notifications/routeNotification
 import { addDays, endOfDay } from "date-fns";
 import { toZonedTime, fromZonedTime } from "date-fns-tz";
 import { cancelRoute, createRoute, transitionRoute } from "./routes";
-import type { MaterializeResult } from "@/types/rideSeries";
-import type { RecurrenceRequest } from "@/schemas/rideSeries";
+import { type MaterializeResult } from "@/types/rideSeries";
+import {
+  recurrenceRequestSchema,
+  type RecurrenceRequest,
+} from "@/schemas/rideSeries";
 import {
   batchRideRequestSchema,
   createRouteSchema,
@@ -40,10 +43,11 @@ import {
   NotFoundError,
 } from "@/utils/errors";
 import { HTTP_STATUS_CODE } from "@/utils/consts";
-import { recurrenceRequestSchema } from "@/schemas/rideSeries";
 import { recordAudit } from "@db/audit";
 
 import { nextOccurrence } from "@/utils/rideRecurrence";
+import { Status } from "@db/generated/enums";
+
 export { nextOccurrence } from "@/utils/rideRecurrence";
 
 const TZ = "America/New_York";
@@ -125,9 +129,9 @@ async function materializeSeries(
           });
           if (!series?.active) return null;
           if (
-            series.student.status === "archived" ||
-            series.pickup.status === "archived" ||
-            series.dropoff.status === "archived"
+            series.student.status === Status.archived ||
+            series.pickup.status === Status.archived ||
+            series.dropoff.status === Status.archived
           )
             return null;
 

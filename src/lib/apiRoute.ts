@@ -1,14 +1,14 @@
 import "server-only";
-
 import { db } from "@db";
 import { auth } from "@/auth";
 import { hasUserType } from "@/utils/userTypes";
-import type { User } from "@db/generated/browser";
+import { type User } from "@db/generated/browser";
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
-import type { ApiErrorResponse } from "@/schemas/api";
+import { type ApiErrorResponse } from "@/schemas/api";
 import { ArgumentError, HttpError, InternalError } from "@/utils/errors";
 import { HTTP_STATUS_CODE } from "@/utils/consts";
+import { Status } from "@db/generated/enums";
 
 export type AuthUser = Pick<User, "types"> & {
   activeType: User["types"][number];
@@ -29,7 +29,7 @@ export async function getUserFromRequest(): Promise<AuthUser> {
     where: { id: session.user.userId },
     select: { status: true, types: true },
   });
-  if (!dbUser || dbUser.status === "archived") {
+  if (!dbUser || dbUser.status === Status.archived) {
     throw new Error("Account is archived or no longer exists");
   }
   if (!hasUserType(dbUser, session.user.activeType)) {

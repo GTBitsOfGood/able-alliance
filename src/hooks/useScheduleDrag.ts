@@ -8,7 +8,7 @@ import {
   type MouseEvent,
 } from "react";
 
-import type { ScheduleRide } from "@/types/autoSchedule";
+import { ScheduleRideKind, type ScheduleRide } from "@/types/autoSchedule";
 import { belowDragThreshold, clamp, scrollAtEdge } from "@/utils/calendarDrag";
 import { estimateTravelMinutes } from "@/utils/rideScheduling";
 
@@ -93,16 +93,16 @@ export function useScheduleDrag(
     scroll.scrollTop += scrollAtEdge(event.clientY, top, bounds.bottom);
 
     const { ride, track } = drag;
-    const origin = ride.driverId ?? "unassigned";
+    const origin = ride.driverId ?? ScheduleRideKind.Unassigned;
     let driverId = origin;
-    if (ride.kind === "proposed") {
+    if (ride.kind === ScheduleRideKind.Proposed) {
       const y = clamp(event.clientY, top, bounds.bottom - 1);
       const rows = grid.querySelectorAll<HTMLElement>("[data-driver-id]");
       const row = Array.from(rows).find(
         (item) => item.getBoundingClientRect().bottom > y,
       );
       const id = row?.dataset.driverId;
-      if (id && id !== "unassigned") driverId = id;
+      if (id && id !== ScheduleRideKind.Unassigned) driverId = id;
     }
 
     // Reassignments keep the pickup time. Horizontal moves keep the driver.
