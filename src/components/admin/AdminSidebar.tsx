@@ -541,11 +541,7 @@ export default function AdminSidebar() {
         </div>
 
         <div
-          className={`flex flex-col gap-[0.8rem] border-t border-grey-stroke-weak py-[1.6rem] ${collapsed ? "px-[0.8rem]" : "px-[1.6rem] desktop:min-w-sm"} ${
-            menuOpen
-              ? "max-desktop:px-[2.4rem] max-desktop:py-[1.2rem]"
-              : "max-desktop:hidden"
-          }`}
+          className={`flex flex-col gap-[0.8rem] border-t border-grey-stroke-weak py-[1.6rem] max-desktop:hidden ${collapsed ? "px-[0.8rem]" : "px-[1.6rem] desktop:min-w-sm"}`}
         >
           {withTooltip(
             fullName,
