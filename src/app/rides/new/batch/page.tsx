@@ -9,7 +9,7 @@ import { fromZonedTime } from "date-fns-tz";
 import { estDateKey, estNowWallClock } from "@/utils/dateEst";
 import { useRouter } from "next/navigation";
 import { type Location } from "@db/generated/browser";
-import { SERVICE_END_TIME } from "@/utils/consts";
+import { SERVICE_END_TIME } from "@/constants/ridePolicy";
 import { TimeInput } from "@/components/ui/TimeInput";
 import RecurrenceFields from "@/components/RecurrenceFields";
 import Switch from "@/components/ui/Switch";

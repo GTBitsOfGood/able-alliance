@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { errorResponse, authorizeRequest } from "@/lib/apiRoute";
 import { isAdmin } from "@/utils/userTypes";
-import { HTTP_STATUS_CODE } from "@/utils/consts";
+import { HTTP_STATUS_CODE } from "@/constants/http";
 import { scheduleRoute } from "@/services/routes";
 import { isValidId } from "@/utils/ids";
 import { z } from "zod";

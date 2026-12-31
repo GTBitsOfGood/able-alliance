@@ -1,4 +1,4 @@
-import { HTTP_STATUS_CODE } from "@/utils/consts";
+import { HTTP_STATUS_CODE } from "@/constants/http";
 
 export class HttpError extends Error {
   constructor(

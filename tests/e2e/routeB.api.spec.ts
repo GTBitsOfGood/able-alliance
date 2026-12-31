@@ -10,7 +10,7 @@
  *   driver   POST /api/routes/complete  Completed
  */
 import { test, expect } from "./fixtures";
-import { TRIP_WINDOW_MAX_MINUTES } from "@/utils/consts";
+import { TRIP_WINDOW_MAX_MINUTES } from "@/constants/ridePolicy";
 import { PERSONAS, LOCATIONS, VEHICLE } from "./seed";
 import { servicePickupTime } from "./routeTestHelpers";
 

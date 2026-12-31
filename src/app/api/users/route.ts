@@ -14,7 +14,7 @@ import {
   studentSchema,
   type StudentInput,
 } from "@/schemas/user";
-import { HTTP_STATUS_CODE } from "@/utils/consts";
+import { HTTP_STATUS_CODE } from "@/constants/http";
 import { findInvalidAccommodations } from "@/services/accommodations";
 import { ArgumentError, ForbiddenError } from "@/utils/errors";
 

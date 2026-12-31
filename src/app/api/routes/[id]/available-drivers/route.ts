@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { getAvailableDriversForRoute } from "@/lib/autoSchedule";
 import { errorResponse, authorizeRequest } from "@/lib/apiRoute";
 import { isAdmin } from "@/utils/userTypes";
-import { HTTP_STATUS_CODE } from "@/utils/consts";
+import { HTTP_STATUS_CODE } from "@/constants/http";
 import { isValidId } from "@/utils/ids";
 
 export async function GET(

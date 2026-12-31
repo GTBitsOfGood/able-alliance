@@ -24,7 +24,7 @@ import {
   SERVICE_START_TIME,
   STUDENT_EDIT_MIN_NOTICE_HOURS,
   TRIP_WINDOW_MAX_MINUTES,
-} from "@/utils/consts";
+} from "@/constants/ridePolicy";
 import React, { useState, useEffect, useRef } from "react";
 import { useWindowSize } from "react-use";
 import { fromZonedTime } from "date-fns-tz";

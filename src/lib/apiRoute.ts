@@ -13,7 +13,7 @@ import {
   ForbiddenError,
   UnauthorizedError,
 } from "@/utils/errors";
-import { HTTP_STATUS_CODE } from "@/utils/consts";
+import { HTTP_STATUS_CODE } from "@/constants/http";
 import { Status } from "@db/generated/enums";
 
 export type AuthUser = Pick<User, "types"> & {

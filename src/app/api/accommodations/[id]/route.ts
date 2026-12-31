@@ -10,7 +10,7 @@ import {
   deleteAccommodation,
   renameAccommodation,
 } from "@/services/accommodations";
-import { HTTP_STATUS_CODE } from "@/utils/consts";
+import { HTTP_STATUS_CODE } from "@/constants/http";
 import { isValidId } from "@/utils/ids";
 
 export async function PATCH(

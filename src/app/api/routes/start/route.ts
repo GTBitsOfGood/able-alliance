@@ -8,7 +8,7 @@ import {
 } from "@/lib/apiRoute";
 import { getRouteById, startRoute } from "@/services/routes";
 import { routeResponseForRole } from "@/lib/queries";
-import { HTTP_STATUS_CODE } from "@/utils/consts";
+import { HTTP_STATUS_CODE } from "@/constants/http";
 
 export async function POST(request: NextRequest) {
   const { user, response } = await authorizeRequest();

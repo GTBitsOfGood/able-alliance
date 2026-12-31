@@ -1,32 +1,5 @@
 import { ToastType, type ToastPayload } from "@/types/notifications";
 
-export enum HTTP_STATUS_CODE {
-  BAD_REQUEST = 400,
-  OK = 200,
-  CREATED = 201,
-  UNAUTHORIZED = 401,
-  FORBIDDEN = 403,
-  NOT_FOUND = 404,
-  CONFLICT = 409,
-  METHOD_NOT_ALLOWED = 405,
-  INTERNAL_SERVER_ERROR = 500,
-}
-
-// Pickup times and windows must fall inside these hours (America/New_York).
-export const SERVICE_START_TIME = "07:30";
-export const SERVICE_END_TIME = "19:45";
-export const TRIP_WINDOW_MAX_MINUTES = 20;
-
-// Student edits require strictly more than this many hours before pickup.
-export const STUDENT_EDIT_MIN_NOTICE_HOURS = 3;
-
-// Maximum cumulative delay and step size for student and driver delay reports.
-export const STUDENT_MAX_DELAY_MINUTES = 5;
-export const STUDENT_DELAY_MINUTE_INCREMENT = 1;
-
-export const DRIVER_MAX_DELAY_MINUTES = 10;
-export const DRIVER_DELAY_MINUTE_INCREMENT = 2;
-
 // Abort toast delivery after this long so a slow websocket service cannot leave requests hanging.
 export const TOAST_DELIVERY_TIMEOUT_MS = 2_000;
 

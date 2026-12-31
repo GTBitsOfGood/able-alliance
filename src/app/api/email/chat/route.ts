@@ -14,7 +14,7 @@ import { isUserActive } from "@/services/users";
 import { sendNewMessageFromDriver } from "@/lib/email/email";
 import { getRouteMessage } from "@/services/messages";
 import { emitToast } from "@/lib/notifications/emitToast";
-import { RIDE_NOTIFICATIONS } from "@/utils/consts";
+import { RIDE_NOTIFICATIONS } from "@/constants/notifications";
 import { UserType } from "@db/generated/enums";
 
 const requestSchema = z.object({

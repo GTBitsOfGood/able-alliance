@@ -13,7 +13,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { errorResponse, authorizeRequest, readJsonBody } from "@/lib/apiRoute";
 import { isAdmin } from "@/utils/userTypes";
 import { isValidId } from "@/utils/ids";
-import { HTTP_STATUS_CODE } from "@/utils/consts";
+import { HTTP_STATUS_CODE } from "@/constants/http";
 import { RideReviewAction } from "@/types/api";
 
 export async function GET(

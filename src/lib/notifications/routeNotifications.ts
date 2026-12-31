@@ -18,7 +18,7 @@ import {
   sendRideDelayed,
 } from "@/lib/email/email";
 import { formatEstDate, formatEstTime } from "@/utils/dateEst";
-import { RIDE_NOTIFICATIONS } from "@/utils/consts";
+import { RIDE_NOTIFICATIONS } from "@/constants/notifications";
 import { emitToast } from "./emitToast";
 import { type ToastPayload } from "@/types/notifications";
 

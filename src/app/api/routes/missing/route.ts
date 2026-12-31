@@ -6,7 +6,7 @@ import {
   readJsonObjectBody,
 } from "@/lib/apiRoute";
 import { isValidId } from "@/utils/ids";
-import { HTTP_STATUS_CODE } from "@/utils/consts";
+import { HTTP_STATUS_CODE } from "@/constants/http";
 import { getRouteById, markRouteMissing } from "@/services/routes";
 import { routeResponseForRole } from "@/lib/queries";
 import { UserType } from "@db/generated/enums";

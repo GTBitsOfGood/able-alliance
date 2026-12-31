@@ -1,6 +1,6 @@
 import { isChatClosed } from "@db/chatPolicy";
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
-import { STUDENT_EDIT_MIN_NOTICE_HOURS } from "./consts";
+import { STUDENT_EDIT_MIN_NOTICE_HOURS } from "@/constants/ridePolicy";
 import { RouteStatus } from "@db/generated/enums";
 
 // Prisma enum identifiers cannot contain spaces or hyphens. Keep API labels stable.

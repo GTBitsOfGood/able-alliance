@@ -10,7 +10,7 @@ import { shiftDay, shiftInstant } from "@/utils/shiftCalendar";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@db/generated/client";
 import { E2E } from "./env";
-import { SERVICE_START_TIME, SERVICE_END_TIME } from "@/utils/consts";
+import { SERVICE_START_TIME, SERVICE_END_TIME } from "@/constants/ridePolicy";
 import type { User } from "@db/generated/browser";
 
 export type Persona = Pick<

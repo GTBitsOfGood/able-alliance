@@ -9,7 +9,7 @@ import { isAdmin } from "@/utils/userTypes";
 import { isValidId } from "@/utils/ids";
 import { completeRoute, getRouteById } from "@/services/routes";
 import { routeResponseForRole } from "@/lib/queries";
-import { HTTP_STATUS_CODE } from "@/utils/consts";
+import { HTTP_STATUS_CODE } from "@/constants/http";
 import { UserType } from "@db/generated/enums";
 
 export async function POST(request: NextRequest) {

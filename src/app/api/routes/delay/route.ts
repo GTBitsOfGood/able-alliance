@@ -9,10 +9,10 @@ import { isValidId } from "@/utils/ids";
 import {
   DRIVER_DELAY_MINUTE_INCREMENT,
   DRIVER_MAX_DELAY_MINUTES,
-  HTTP_STATUS_CODE,
   STUDENT_DELAY_MINUTE_INCREMENT,
   STUDENT_MAX_DELAY_MINUTES,
-} from "@/utils/consts";
+} from "@/constants/ridePolicy";
+import { HTTP_STATUS_CODE } from "@/constants/http";
 import { getRouteById, delayRoute } from "@/services/routes";
 import { routeResponseForRole } from "@/lib/queries";
 import { UserType } from "@db/generated/enums";

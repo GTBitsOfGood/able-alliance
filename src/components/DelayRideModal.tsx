@@ -7,7 +7,7 @@ import {
   STUDENT_DELAY_MINUTE_INCREMENT,
   DRIVER_MAX_DELAY_MINUTES,
   DRIVER_DELAY_MINUTE_INCREMENT,
-} from "@/utils/consts";
+} from "@/constants/ridePolicy";
 import { UserType } from "@db/generated/enums";
 
 type DelayRideModalProps = {

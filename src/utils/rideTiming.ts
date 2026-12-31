@@ -3,7 +3,7 @@ import {
   TRIP_WINDOW_MAX_MINUTES,
   SERVICE_END_TIME,
   SERVICE_START_TIME,
-} from "./consts";
+} from "@/constants/ridePolicy";
 import {
   estDateKey,
   MINUTES_PER_DAY,

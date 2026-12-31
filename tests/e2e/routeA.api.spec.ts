@@ -6,7 +6,7 @@
  * in routeB.api.spec.ts.
  */
 import { test, expect } from "./fixtures";
-import { TRIP_WINDOW_MAX_MINUTES } from "@/utils/consts";
+import { TRIP_WINDOW_MAX_MINUTES } from "@/constants/ridePolicy";
 import { PERSONAS, LOCATIONS, VEHICLE } from "./seed";
 import { estDateKey } from "@/utils/dateEst";
 import { servicePickupTime } from "./routeTestHelpers";

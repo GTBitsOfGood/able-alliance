@@ -6,7 +6,7 @@ import {
   minutesFromEstDate,
   parseCalendarDate,
 } from "./dateEst";
-import { SERVICE_START_TIME, SERVICE_END_TIME } from "./consts";
+import { SERVICE_START_TIME, SERVICE_END_TIME } from "@/constants/ridePolicy";
 import {
   formatMinuteRange,
   isServiceDate,

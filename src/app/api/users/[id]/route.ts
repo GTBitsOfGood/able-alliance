@@ -6,7 +6,7 @@ import { shiftDay, shiftInstant } from "@/utils/shiftCalendar";
 import { isValidId } from "@/utils/ids";
 import { getUserById, archiveUser, updateUser } from "@/services/users";
 import { findInvalidAccommodations } from "@/services/accommodations";
-import { HTTP_STATUS_CODE } from "@/utils/consts";
+import { HTTP_STATUS_CODE } from "@/constants/http";
 import { z } from "zod";
 import { notificationSettingsSchema } from "@/schemas/user";
 import { UserType } from "@db/generated/enums";

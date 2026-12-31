@@ -8,7 +8,7 @@ import {
 import { isAdmin } from "@/utils/userTypes";
 import { isValidId } from "@/utils/ids";
 import { cancelRoute, getRouteById } from "@/services/routes";
-import { HTTP_STATUS_CODE } from "@/utils/consts";
+import { HTTP_STATUS_CODE } from "@/constants/http";
 import { RouteStatus, UserType } from "@db/generated/enums";
 import { cancelRideSeriesFrom } from "@/services/rideSeries";
 import { routeResponseForRole } from "@/lib/queries";

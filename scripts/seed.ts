@@ -21,7 +21,7 @@ import {
 import { type LocationInput } from "@/schemas/location";
 import { type VehicleInput } from "@/schemas/vehicle";
 import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
-import { SERVICE_START_TIME, SERVICE_END_TIME } from "@/utils/consts";
+import { SERVICE_START_TIME, SERVICE_END_TIME } from "@/constants/ridePolicy";
 import { VehicleAccessibility } from "@db/generated/enums";
 
 const DATABASE_URL =

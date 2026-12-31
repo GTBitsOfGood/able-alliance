@@ -5,7 +5,7 @@ import {
   createAccommodation,
   getAccommodations,
 } from "@/services/accommodations";
-import { HTTP_STATUS_CODE } from "@/utils/consts";
+import { HTTP_STATUS_CODE } from "@/constants/http";
 import { z } from "zod";
 
 export async function GET() {

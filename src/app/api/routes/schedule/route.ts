@@ -9,7 +9,7 @@ import {
 import { isAdmin } from "@/utils/userTypes";
 import { isValidId } from "@/utils/ids";
 import { scheduleRoute } from "@/services/routes";
-import { HTTP_STATUS_CODE } from "@/utils/consts";
+import { HTTP_STATUS_CODE } from "@/constants/http";
 
 export async function POST(request: NextRequest) {
   const { user, response } = await authorizeRequest();

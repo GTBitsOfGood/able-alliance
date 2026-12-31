@@ -2,7 +2,7 @@ import { ArgumentError } from "@/utils/errors";
 import { NextRequest, NextResponse } from "next/server";
 import { archiveLocation, getLocationById } from "@/services/locations";
 import { isValidId } from "@/utils/ids";
-import { HTTP_STATUS_CODE } from "@/utils/consts";
+import { HTTP_STATUS_CODE } from "@/constants/http";
 import { emitLocationsUpdate } from "@/lib/notifications/emitLocationsUpdate";
 import { isAdmin } from "@/utils/userTypes";
 import { authorizeRequest, errorResponse } from "@/lib/apiRoute";

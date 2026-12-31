@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createLocation, getLocations } from "@/services/locations";
 import { locationSchema } from "@/schemas/location";
-import { HTTP_STATUS_CODE } from "@/utils/consts";
+import { HTTP_STATUS_CODE } from "@/constants/http";
 import { emitLocationsUpdate } from "@/lib/notifications/emitLocationsUpdate";
 import { isAdmin } from "@/utils/userTypes";
 import { authorizeRequest, readJsonBody, errorResponse } from "@/lib/apiRoute";

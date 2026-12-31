@@ -7,11 +7,11 @@ import { getShiftForRoute } from "@/lib/autoSchedule/availability";
 import {
   DRIVER_DELAY_MINUTE_INCREMENT,
   DRIVER_MAX_DELAY_MINUTES,
-  RIDE_NOTIFICATIONS,
   STUDENT_DELAY_MINUTE_INCREMENT,
   STUDENT_EDIT_MIN_NOTICE_HOURS,
   STUDENT_MAX_DELAY_MINUTES,
-} from "@/utils/consts";
+} from "@/constants/ridePolicy";
+import { RIDE_NOTIFICATIONS } from "@/constants/notifications";
 import { EDITABLE_RIDE_STATUSES } from "@/utils/routeStatus";
 import {
   createRouteSchema,

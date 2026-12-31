@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isAdmin } from "@/utils/userTypes";
 import { authorizeRequest, readJsonBody, errorResponse } from "@/lib/apiRoute";
 import { isValidId } from "@/utils/ids";
-import { HTTP_STATUS_CODE } from "@/utils/consts";
+import { HTTP_STATUS_CODE } from "@/constants/http";
 import { vehicleSchema } from "@/schemas/vehicle";
 import {
   archiveVehicle,

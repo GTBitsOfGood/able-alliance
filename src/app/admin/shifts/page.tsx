@@ -35,7 +35,7 @@ import {
   shiftWeek,
 } from "@/utils/shiftCalendar";
 import { nextServiceDate } from "@/utils/rideTiming";
-import { SERVICE_START_TIME, SERVICE_END_TIME } from "@/utils/consts";
+import { SERVICE_START_TIME, SERVICE_END_TIME } from "@/constants/ridePolicy";
 import {
   type CalendarShift,
   type ShiftInput,

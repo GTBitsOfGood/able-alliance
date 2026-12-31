@@ -11,7 +11,7 @@ import { createRideBatch, createRideSeries } from "@/services/rideSeries";
 import { batchRideRequestSchema, createRouteSchema } from "@/schemas/ride";
 import { recurrenceRequestSchema } from "@/schemas/rideSeries";
 import { RouteStatus } from "@db/generated/client";
-import { HTTP_STATUS_CODE } from "@/utils/consts";
+import { HTTP_STATUS_CODE } from "@/constants/http";
 import { ArgumentError, ForbiddenError } from "@/utils/errors";
 import { getRideTimingError } from "@/utils/rideTiming";
 import { UserType } from "@db/generated/enums";
