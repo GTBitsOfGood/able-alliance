@@ -1,7 +1,7 @@
 "use client";
 
 import { RouteStatus } from "@db/generated/enums";
-import { routeStatusLabels } from "@/utils/route-status";
+import { routeStatusLabels } from "@/utils/routeStatus";
 
 enum RideStatusTone {
   ActionRequired = "actionRequired",

@@ -25,7 +25,7 @@ type Shift = Serialized<UserResponse["shifts"][number]>;
 import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 import { useLatestRequest } from "@/hooks/useLatestRequest";
 import { getNextRide } from "@/utils/nextRide";
-import type { DriverRideAction } from "@/utils/route-status";
+import type { DriverRideAction } from "@/utils/routeStatus";
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
 import type { DriverRouteResponse as DriverRoute } from "@/types/api";
 

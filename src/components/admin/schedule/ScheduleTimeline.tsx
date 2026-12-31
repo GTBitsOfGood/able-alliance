@@ -4,7 +4,7 @@ import { useState } from "react";
 import { studentInitials } from "@/utils/adminSchedule";
 import Button from "@/components/ui/Button";
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
-import { useScheduleDrag, type TimeRequest } from "@/hooks/useScheduleDrag";
+import { useScheduleDrag } from "@/hooks/admin/useScheduleDrag";
 import ReviewValue from "@/components/ReviewValue";
 import { MINUTES_PER_DAY } from "@/utils/dateEst";
 import {
@@ -16,9 +16,10 @@ import {
 import {
   ScheduleRideKind,
   type AutoSchedulePlan,
+  type TimeRequest,
   type ScheduleRide,
 } from "@/types/autoSchedule";
-import { legendGroups, rideTiles } from "./scheduleTiles";
+import { legendGroups, rideTiles } from "@/constants/scheduleTiles";
 import ScheduleRideBlock from "./ScheduleRideBlock";
 import { UserType } from "@db/generated/enums";
 

@@ -1,37 +1,33 @@
-"use client";
-
-import { apiRequestJson } from "@/lib/apiClient";
-import { getTotalDelayMinutes } from "@/utils/rideDelay";
-import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
 import {
-  addMonths,
-  addWeeks,
-  addYears,
   eachDayOfInterval,
   eachMonthOfInterval,
   format,
   isValid,
-  startOfMonth,
-  startOfWeek,
-  startOfYear,
   subDays,
 } from "date-fns";
 import { fromZonedTime } from "date-fns-tz";
-import { routeStatusLabels } from "@/utils/route-status";
 import { RouteStatus } from "@db/generated/enums";
-import { useAdminRides } from "@/hooks/useAdminRides";
+import type { DriverEntry, RouteEntry, VehicleEntry } from "@/types/admin";
+import type {
+  ActivityRow,
+  DashboardBreakdown,
+  DashboardDetailSection,
+  DashboardEntity,
+  LocationPair,
+  LocationRow,
+} from "@/types/reporting";
 import {
-  type DriverEntry,
-  type RouteEntry,
-  type VehicleEntry,
-} from "@/types/admin";
+  ActivityDirection,
+  DashboardSection,
+  ReportingPeriod,
+} from "@/types/reportingEnums";
 import {
   EST_TIME_ZONE,
   estDateKey,
   estTimeStr,
   parseCalendarDate,
 } from "@/utils/dateEst";
+import { getTotalDelayMinutes } from "@/utils/rideDelay";
 import {
   formatMinutes,
   formatMinuteRange,
@@ -41,54 +37,14 @@ import {
   SERVICE_START_MINUTES,
   timeToMinutes,
 } from "@/utils/rideTiming";
-import { DashboardSection, ReportingPeriod } from "@/types/reportingEnums";
+import {
+  PICKUP_INTERVAL_MINUTES,
+  activityOutcomeKeys,
+  outcomeByStatus,
+  reportingPeriods,
+} from "@/constants/reporting";
 
-enum ActivityDirection {
-  Pickups = "pickups",
-  Dropoffs = "dropoffs",
-}
-
-const PICKUP_INTERVAL_MINUTES = 15;
-const FIRST_SERVICE_HOUR = Math.floor(SERVICE_START_MINUTES / 60);
-const LAST_SERVICE_HOUR = Math.floor(SERVICE_END_MINUTES / 60);
-
-export const pickupDemandHours = Array.from(
-  { length: LAST_SERVICE_HOUR - FIRST_SERVICE_HOUR + 1 },
-  (_, index) => (FIRST_SERVICE_HOUR + index) * 60,
-);
-
-export const reportingPeriods = {
-  [ReportingPeriod.Weekly]: {
-    label: "Weekly",
-    start: startOfWeek,
-    shift: addWeeks,
-  },
-  [ReportingPeriod.Monthly]: {
-    label: "Monthly",
-    start: startOfMonth,
-    shift: addMonths,
-  },
-  [ReportingPeriod.Yearly]: {
-    label: "Yearly",
-    start: startOfYear,
-    shift: addYears,
-  },
-} as const;
-
-export const dashboardSections = {
-  [DashboardSection.Overview]: "Overview",
-  [DashboardSection.Students]: "Students",
-  [DashboardSection.Drivers]: "Drivers",
-  [DashboardSection.Vehicles]: "Vehicles",
-  [DashboardSection.Locations]: "Locations",
-} as const;
-
-export type DashboardDetailSection = Exclude<
-  DashboardSection,
-  DashboardSection.Overview
->;
-
-function getReportingRange(view: string | null, date: string | null) {
+export function getReportingRange(view: string | null, date: string | null) {
   const period: ReportingPeriod =
     view === ReportingPeriod.Monthly || view === ReportingPeriod.Yearly
       ? view
@@ -144,51 +100,7 @@ function getReportingRange(view: string | null, date: string | null) {
   };
 }
 
-const outcomeByStatus = {
-  [RouteStatus.Completed]: "Completed",
-  [RouteStatus.CancelledByStudent]: "Cancelled",
-  [RouteStatus.CancelledByAdmin]: "Cancelled",
-  [RouteStatus.Missing]: "No-show",
-  [RouteStatus.Requested]: "Open",
-  [RouteStatus.ActionRequiredByAdmin]: "Open",
-  [RouteStatus.ActionRequiredByStudent]: "Open",
-  [RouteStatus.Scheduled]: "Open",
-  [RouteStatus.EnRoute]: "Open",
-  [RouteStatus.Arrived]: "Open",
-  [RouteStatus.Pickedup]: "Open",
-} as const satisfies Record<RouteStatus, string>;
-
-export const dashboardRideStatuses = [
-  {
-    label: "Ongoing",
-    statuses: Object.values(RouteStatus).filter(
-      (status) => outcomeByStatus[status] === "Open",
-    ),
-    color: "--color-brand-accent",
-  },
-  {
-    label: routeStatusLabels.CancelledByStudent,
-    statuses: [RouteStatus.CancelledByStudent],
-    color: "--color-status-red-text",
-  },
-  {
-    label: routeStatusLabels.CancelledByAdmin,
-    statuses: [RouteStatus.CancelledByAdmin],
-    color: "--color-grey-text-weak",
-  },
-  {
-    label: routeStatusLabels.Missing,
-    statuses: [RouteStatus.Missing],
-    color: "--color-status-amber-text",
-  },
-  {
-    label: routeStatusLabels.Completed,
-    statuses: [RouteStatus.Completed],
-    color: "--color-status-green-text",
-  },
-];
-
-function getPeriodRides(
+export function getPeriodRides(
   rides: RouteEntry[],
   { first, end }: ReturnType<typeof getReportingRange>,
 ) {
@@ -206,7 +118,7 @@ function getPeriodRides(
 
 type PeriodRides = ReturnType<typeof getPeriodRides>;
 
-function summarizeRides(
+export function summarizeRides(
   rides: PeriodRides,
   { period, first, last }: ReturnType<typeof getReportingRange>,
 ) {
@@ -317,61 +229,11 @@ function summarizeRides(
   };
 }
 
-interface ActivityRow {
-  id: string;
-  name: string;
-  detail?: string;
-  total: number;
-  statuses: Record<RouteStatus, number>;
-  completed: number;
-  open: number;
-  cancelled: number;
-  studentCancelled: number;
-  noShows: number;
-  delayed: number;
-  delayMinutes: number;
-  completedDays: number;
-  completedParticipants: number;
-}
-
-interface LocationRow {
-  id: string;
-  name: string;
-  total: number;
-  pickups: number;
-  dropoffs: number;
-  latitude?: number;
-  longitude?: number;
-}
-
-interface LocationPair {
-  id: string;
-  pickup: string;
-  dropoff: string;
-  count: number;
-}
-
-type DashboardEntity = Pick<ActivityRow, "id" | "name" | "detail"> &
-  Partial<Pick<LocationRow, "latitude" | "longitude">>;
-
-export type DashboardBreakdown =
-  | {
-      section: Exclude<DashboardDetailSection, DashboardSection.Locations>;
-      rows: ActivityRow[];
-      total: number;
-      unassigned: number;
-    }
-  | {
-      section: DashboardSection.Locations;
-      rows: LocationRow[];
-      pairs: LocationPair[];
-    };
-
 function rankRows(a: { name: string; total: number }, b: typeof a) {
   return b.total - a.total || a.name.localeCompare(b.name);
 }
 
-function userEntity(
+export function userEntity(
   user: Pick<
     DriverEntry,
     "id" | "firstName" | "lastName" | "preferredName" | "username"
@@ -384,7 +246,7 @@ function userEntity(
   };
 }
 
-function vehicleEntity({
+export function vehicleEntity({
   id,
   name,
   vehicleId,
@@ -403,13 +265,6 @@ function getActivityEntity(
     section === DashboardSection.Students ? ride.student : ride.driver;
   return user ? userEntity(user) : null;
 }
-
-const activityOutcomeKeys = {
-  Completed: "completed",
-  Open: "open",
-  Cancelled: "cancelled",
-  "No-show": "noShows",
-} as const;
 
 function summarizeLocations(
   rides: PeriodRides,
@@ -448,7 +303,7 @@ function summarizeLocations(
   return [...locations.values()].sort(rankRows);
 }
 
-function summarizeBreakdown(
+export function summarizeBreakdown(
   rides: PeriodRides,
   section: DashboardDetailSection,
   directory: DashboardEntity[],
@@ -544,183 +399,5 @@ function summarizeBreakdown(
     })),
     total: rides.length - unassigned,
     unassigned,
-  };
-}
-
-export function useReportingRange() {
-  const searchParams = useSearchParams();
-  const view = searchParams.get("view");
-  const date = searchParams.get("date");
-  return useMemo(() => getReportingRange(view, date), [view, date]);
-}
-
-function useDashboardRides() {
-  const range = useReportingRange();
-  const {
-    routes,
-    drivers,
-    vehicles,
-    loading,
-    error,
-    refreshError,
-    refreshRoutes,
-  } = useAdminRides();
-  const rides = useMemo(() => getPeriodRides(routes, range), [routes, range]);
-  return {
-    range,
-    rides,
-    routes,
-    drivers,
-    vehicles,
-    loading,
-    error,
-    refreshError,
-    refreshRoutes,
-  };
-}
-
-export function useStatistics() {
-  const { range, rides, routes, loading, error, refreshError, refreshRoutes } =
-    useDashboardRides();
-  const stats = useMemo(() => summarizeRides(rides, range), [rides, range]);
-  const previousStats = useMemo(() => {
-    if (!range.previous) return null;
-    const previousRange = getReportingRange(range.period, range.previous);
-    return summarizeRides(getPeriodRides(routes, previousRange), previousRange);
-  }, [routes, range]);
-  const previousPeriodLabel =
-    range.period === ReportingPeriod.Weekly
-      ? "week"
-      : range.period === ReportingPeriod.Monthly
-        ? "month"
-        : "year";
-  function comparison(
-    current: number,
-    previous: number,
-    increaseIsGood: boolean,
-  ) {
-    return {
-      value:
-        previous === 0
-          ? current === 0
-            ? 0
-            : null
-          : (current - previous) / previous,
-      increaseIsGood,
-      description: `${current.toLocaleString()} in the selected ${previousPeriodLabel} vs ${previous.toLocaleString()} in the previous ${previousPeriodLabel}. Compares full reporting periods, including future scheduled rides.`,
-    };
-  }
-  const changes = previousStats
-    ? {
-        total: comparison(stats.total, previousStats.total, true),
-      }
-    : null;
-
-  return {
-    period: range.period,
-    stats,
-    changes,
-    loading,
-    error,
-    refreshError,
-    refreshRoutes,
-  };
-}
-
-const emptyDirectory: DashboardEntity[] = [];
-
-function useDashboardDirectory(
-  section: DashboardDetailSection,
-  drivers: DriverEntry[],
-  vehicles: VehicleEntry[],
-) {
-  const url =
-    section === DashboardSection.Students
-      ? "/api/users?type=Student"
-      : section === DashboardSection.Locations
-        ? "/api/locations"
-        : null;
-  const [loaded, setLoaded] = useState<{
-    url: string;
-    entities: DashboardEntity[];
-    error: string | null;
-  }>();
-
-  useEffect(() => {
-    if (!url) return;
-    const controller = new AbortController();
-    async function load(endpoint: string) {
-      try {
-        const records = await apiRequestJson(endpoint, {
-          signal: controller.signal,
-        });
-        const entities =
-          section === DashboardSection.Students
-            ? (records as DriverEntry[]).map(userEntity)
-            : (records as DashboardEntity[]).map(
-                ({ id, name, latitude, longitude }) => ({
-                  id,
-                  name,
-                  latitude,
-                  longitude,
-                }),
-              );
-        if (!controller.signal.aborted)
-          setLoaded({ url: endpoint, entities, error: null });
-      } catch {
-        if (!controller.signal.aborted) {
-          setLoaded({
-            url: endpoint,
-            entities: emptyDirectory,
-            error: `Unable to load the full ${section} list. Showing entries from rides in this period.`,
-          });
-        }
-      }
-    }
-    void load(url);
-    return () => controller.abort();
-  }, [section, url]);
-
-  const entries = loaded?.url === url ? loaded : undefined;
-  const directory = useMemo(() => {
-    if (section === DashboardSection.Drivers) return drivers.map(userEntity);
-    if (section === DashboardSection.Vehicles)
-      return vehicles.map(vehicleEntity);
-    return entries?.entities ?? emptyDirectory;
-  }, [section, drivers, vehicles, entries]);
-  return {
-    directory,
-    loadingDirectory: Boolean(url && !entries),
-    directoryError: entries?.error,
-  };
-}
-
-export function useDashboardBreakdown(section: DashboardDetailSection) {
-  const {
-    rides,
-    drivers,
-    vehicles,
-    loading,
-    error,
-    refreshError,
-    refreshRoutes,
-  } = useDashboardRides();
-  const { directory, loadingDirectory, directoryError } = useDashboardDirectory(
-    section,
-    drivers,
-    vehicles,
-  );
-  const breakdown = useMemo(
-    () => summarizeBreakdown(rides, section, directory),
-    [rides, section, directory],
-  );
-
-  return {
-    breakdown,
-    loading: loading || loadingDirectory,
-    error,
-    refreshError:
-      [refreshError, directoryError].filter(Boolean).join(" ") || null,
-    refreshRoutes,
   };
 }

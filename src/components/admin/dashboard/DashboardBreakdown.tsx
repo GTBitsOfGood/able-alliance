@@ -9,12 +9,12 @@ import {
   SteeringWheelIcon,
   UsersIcon,
 } from "@phosphor-icons/react";
+import { useDashboardBreakdown } from "@/hooks/admin/useStatistics";
+import { dashboardRideStatuses } from "@/constants/reporting";
 import {
-  useDashboardBreakdown,
-  dashboardRideStatuses,
   type DashboardBreakdown as Breakdown,
   type DashboardDetailSection,
-} from "@/hooks/useStatistics";
+} from "@/types/reporting";
 import Checkbox from "@/components/ui/Checkbox";
 import DashboardChart from "./DashboardChart";
 import DashboardMetrics from "./DashboardMetrics";

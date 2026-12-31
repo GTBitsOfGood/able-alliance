@@ -23,8 +23,14 @@ import { DropdownMenu, Tooltip } from "radix-ui";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { useAdminRides } from "@/hooks/useAdminRides";
-import useShiftPlanning from "@/hooks/useShiftPlanning";
+import { useAdminRides } from "@/hooks/admin/useAdminRides";
+import { apiRequestJson } from "@/lib/apiClient";
+import type { ShiftPlanner } from "@/types/shifts";
+import { estDateKey } from "@/utils/dateEst";
+import {
+  shiftWeek,
+  shiftNotices as getShiftNotices,
+} from "@/utils/shiftCalendar";
 import { AdminTableType } from "@/types/admin";
 
 const preferenceKey = "admin-sidebar-collapsed";
@@ -191,9 +197,58 @@ export default function AdminSidebar() {
   }
 
   const userType = session?.user?.activeType;
-  const shiftNotices = useShiftPlanning(
-    userType === UserType.Admin || userType === UserType.SuperAdmin,
+  const canViewShiftNotices =
+    userType === UserType.Admin || userType === UserType.SuperAdmin;
+  const [notices, setNotices] = useState<ReturnType<typeof getShiftNotices>>(
+    [],
   );
+
+  useEffect(() => {
+    if (!canViewShiftNotices) return;
+
+    let controller: AbortController | null = null;
+    const refresh = async () => {
+      controller?.abort();
+      controller = new AbortController();
+
+      try {
+        const week = shiftWeek(estDateKey(new Date()));
+        const data = await apiRequestJson<ShiftPlanner>(
+          `/api/shifts/planner?week=${week}`,
+          {
+            signal: controller.signal,
+            cache: "no-store",
+          },
+        );
+
+        setNotices(getShiftNotices(data));
+      } catch (error) {
+        if (!(error instanceof DOMException && error.name === "AbortError"))
+          setNotices([]);
+      }
+    };
+
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+
+    void refresh();
+    window.addEventListener("shifts-changed", refreshWhenVisible);
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+
+    const interval = window.setInterval(refreshWhenVisible, 60_000);
+
+    return () => {
+      controller?.abort();
+      window.clearInterval(interval);
+      window.removeEventListener("shifts-changed", refreshWhenVisible);
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [canViewShiftNotices]);
+
+  const shiftNotices = canViewShiftNotices ? notices : [];
   const isSuperAdmin = userType === UserType.SuperAdmin;
   const userId = session?.user?.userId;
   const fullName =

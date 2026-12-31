@@ -6,7 +6,7 @@ import { useSession } from "next-auth/react";
 import AdminChatView from "@/components/admin/AdminChatView";
 import Button from "@/components/ui/Button";
 import { useRouteUpdates } from "@/hooks/useRouteUpdates";
-import { isRideChatOpen } from "@/utils/route-status";
+import { isRideChatOpen } from "@/utils/routeStatus";
 import { type AdminChatSummaryResponse } from "@/types/api";
 import { UserType } from "@db/generated/enums";
 import { ICON_SIZES } from "@/utils/iconSizes";

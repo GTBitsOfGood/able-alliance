@@ -14,7 +14,7 @@ import {
   entryTime,
   fieldLabel,
   summaryValue,
-} from "@/components/admin/auditLog";
+} from "@/utils/auditLog";
 import { AuditAction } from "@db/generated/enums";
 
 const COLUMNS: TableColumn[] = [

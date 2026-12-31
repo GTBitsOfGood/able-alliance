@@ -4,10 +4,9 @@ import { apiRequest, apiRequestJson } from "@/lib/apiClient";
 import { HttpError } from "@/utils/errors";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RouteStatus, UserType } from "@db/generated/enums";
-import { type TimeRequest } from "@/hooks/useScheduleDrag";
 import { useSession } from "next-auth/react";
 import { toast } from "react-toast";
-import { useAdminRides } from "@/hooks/useAdminRides";
+import { useAdminRides } from "@/hooks/admin/useAdminRides";
 import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 import { estDateKey } from "@/utils/dateEst";
 import { isServiceDate, nextServiceDate } from "@/utils/rideTiming";
@@ -15,6 +14,7 @@ import { RideReviewAction } from "@/types/api";
 import { buildScheduleRides } from "@/utils/adminSchedule";
 import {
   type AutoSchedulePlan,
+  type TimeRequest,
   type ScheduleApplyResponse,
   type ScheduleAssignment,
   type ScheduleRide,

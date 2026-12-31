@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
 import AdminChatView from "@/components/admin/AdminChatView";
-import { routeStatusLabels } from "@/utils/route-status";
+import { routeStatusLabels } from "@/utils/routeStatus";
 import type { RouteStatus } from "@db/generated/enums";
 import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 

@@ -12,7 +12,7 @@ import {
   STUDENT_EDIT_MIN_NOTICE_HOURS,
   STUDENT_MAX_DELAY_MINUTES,
 } from "@/utils/consts";
-import { EDITABLE_RIDE_STATUSES } from "@/utils/route-status";
+import { EDITABLE_RIDE_STATUSES } from "@/utils/routeStatus";
 import {
   createRouteSchema,
   type CreateRouteInput,

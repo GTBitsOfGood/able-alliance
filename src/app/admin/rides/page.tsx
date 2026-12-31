@@ -4,10 +4,7 @@ import { apiRequest } from "@/lib/apiClient";
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
 import { RouteStatus, UserType } from "@db/generated/enums";
 import { useRouter } from "next/navigation";
-import {
-  EDITABLE_RIDE_STATUSES,
-  routeStatusLabels,
-} from "@/utils/route-status";
+import { EDITABLE_RIDE_STATUSES, routeStatusLabels } from "@/utils/routeStatus";
 import { useMemo, useState } from "react";
 import EnhancedTable, {
   type TableColumn,
@@ -21,7 +18,7 @@ import { formatEstDate, formatEstTime, withDelay } from "@/utils/dateEst";
 import AdminChatView from "@/components/admin/AdminChatView";
 import AssignRideModal from "@/components/admin/rides/AssignRideModal";
 import RideStatusChip from "@/components/admin/rides/RideStatusChip";
-import { useAdminRides } from "@/hooks/useAdminRides";
+import { useAdminRides } from "@/hooks/admin/useAdminRides";
 import { type RouteEntry } from "@/types/admin";
 
 // Final Sprint 3 column order; space is shared by content length.

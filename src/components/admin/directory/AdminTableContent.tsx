@@ -14,7 +14,7 @@ import { directoryRows } from "./directoryRows";
 import VehicleDetailsPanel from "./VehicleDetailsPanel";
 import LocationsMap from "@/components/admin/LocationsMap";
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
-import { useAdminTableData } from "@/hooks/useAdminTableData";
+import { useAdminTableData } from "@/hooks/admin/useAdminTableData";
 import { useRouter } from "next/navigation";
 import { AdminTableType, LngLat } from "@/types/admin";
 import { VehicleAccessibility } from "@db/generated/enums";

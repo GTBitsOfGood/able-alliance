@@ -11,3 +11,8 @@ export enum DashboardSection {
   Vehicles = "vehicles",
   Locations = "locations",
 }
+
+export enum ActivityDirection {
+  Pickups = "pickups",
+  Dropoffs = "dropoffs",
+}

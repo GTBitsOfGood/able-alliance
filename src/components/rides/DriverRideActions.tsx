@@ -5,7 +5,7 @@ import {
   getDriverRideAction,
   driverNoShowAction,
   type DriverRideAction,
-} from "@/utils/route-status";
+} from "@/utils/routeStatus";
 
 /** Shared by the ride list and detail page so action labels and colors match. */
 export default function DriverRideActions({

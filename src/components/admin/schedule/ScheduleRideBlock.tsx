@@ -2,11 +2,11 @@
 
 import { type PointerEvent } from "react";
 import { RouteStatus } from "@db/generated/enums";
-import { routeStatusLabels } from "@/utils/route-status";
+import { routeStatusLabels } from "@/utils/routeStatus";
 import { studentInitials } from "@/utils/adminSchedule";
 import { formatMinutes } from "@/utils/rideTiming";
 import { type ScheduleRide, ScheduleRideKind } from "@/types/autoSchedule";
-import { rideTiles } from "./scheduleTiles";
+import { rideTiles } from "@/constants/scheduleTiles";
 import ScheduleRidePreview from "./ScheduleRidePreview";
 
 interface ScheduleRideBlockProps {

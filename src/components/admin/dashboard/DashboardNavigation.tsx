@@ -12,11 +12,8 @@ import {
   UsersIcon,
 } from "@phosphor-icons/react";
 import DatePicker from "@/components/ui/DatePicker";
-import {
-  dashboardSections,
-  reportingPeriods,
-  useReportingRange,
-} from "@/hooks/useStatistics";
+import { dashboardSections, reportingPeriods } from "@/constants/reporting";
+import { useReportingRange } from "@/hooks/admin/useStatistics";
 import { estDateKey, parseCalendarDate } from "@/utils/dateEst";
 import { DashboardSection, ReportingPeriod } from "@/types/reportingEnums";
 

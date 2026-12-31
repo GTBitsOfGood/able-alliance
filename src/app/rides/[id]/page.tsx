@@ -14,7 +14,7 @@ import {
   routeDisplayLabel,
   isRouteDelayed,
   isRideChatOpen,
-} from "@/utils/route-status";
+} from "@/utils/routeStatus";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useWindowSize } from "react-use";
 import { useSession } from "next-auth/react";

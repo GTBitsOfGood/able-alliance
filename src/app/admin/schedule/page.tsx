@@ -10,7 +10,7 @@ import ScheduleTimeline from "@/components/admin/schedule/ScheduleTimeline";
 import ScheduleAssignmentsTable from "@/components/admin/schedule/ScheduleAssignmentsTable";
 import ScheduleApplyBar from "@/components/admin/schedule/ScheduleApplyBar";
 import { formatMinutes } from "@/utils/rideTiming";
-import { useAdminSchedule } from "@/hooks/useAdminSchedule";
+import { useAdminSchedule } from "@/hooks/admin/useAdminSchedule";
 import { RideReviewAction } from "@/types/api";
 
 export default function SchedulePage() {

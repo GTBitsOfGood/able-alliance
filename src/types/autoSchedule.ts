@@ -104,3 +104,11 @@ export type ScheduleValidationResponse = {
   error?: string;
   details?: string[];
 };
+
+export type TimeRequest = {
+  ride: ScheduleRide;
+  start: number;
+  end: number;
+  dropoff: number;
+  valid: boolean;
+};

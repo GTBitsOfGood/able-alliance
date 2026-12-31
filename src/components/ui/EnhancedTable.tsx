@@ -22,8 +22,8 @@ import {
   TableHead,
   TableCell,
 } from "./Table";
-import { tableCellText, useTableData } from "@/hooks/useTableData";
-import { useTableColumns } from "@/hooks/useTableColumns";
+import { tableCellText, useTableData } from "@/hooks/table/useTableData";
+import { useTableColumns } from "@/hooks/table/useTableColumns";
 import {
   SortDirection,
   TableDataType,

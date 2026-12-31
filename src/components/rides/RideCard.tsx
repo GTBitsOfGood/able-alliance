@@ -15,7 +15,7 @@ import {
   routeDisplayLabel,
   type DriverRideAction,
   isRideChatOpen,
-} from "@/utils/route-status";
+} from "@/utils/routeStatus";
 import React from "react";
 import { withDelay } from "@/utils/dateEst";
 import { useWindowSize } from "react-use";

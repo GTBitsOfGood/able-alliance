@@ -15,7 +15,7 @@ import {
   ADMIN_COLUMNS,
   LOCATION_COLUMNS,
   ADMIN_TYPE_LABELS,
-} from "@/components/admin/directory/admin-table-data";
+} from "@/constants/adminTables";
 import {
   AdminRowRaw,
   AdminTableType,

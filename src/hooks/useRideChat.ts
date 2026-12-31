@@ -3,9 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { toast } from "react-toast";
+import type { Socket } from "socket.io-client";
 import { apiRequestJson } from "@/lib/apiClient";
 import { useRealtime } from "@/components/RealtimeProvider";
-import { useRideRealtime } from "@/hooks/useRideRealtime";
 import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 import { isChatClosed } from "@db/chatPolicy";
 import type { RouteStatus } from "@db/generated/enums";
@@ -30,8 +30,16 @@ export function useRideChat({
   onLocation?: (location: Coordinates) => void;
 }) {
   const { data: session, status } = useSession();
-  const { identity } = useRealtime();
+  const { identity, createRideSocket } = useRealtime();
   const key = `${identity}:${routeId}`;
+  const socketRef = useRef<Socket | null>(null);
+  const socketEnabled = enabled && !!routeStatus && !isChatClosed(routeStatus);
+  const [connection, setConnection] = useState({
+    key: "",
+    connected: false,
+    closed: false,
+    error: null as string | null,
+  });
   const [timeline, setTimeline] = useState<{
     key: string;
     messages: ChatMessageResponse[];
@@ -48,42 +56,78 @@ export function useRideChat({
     callbacks.current = { onActivity, onLocation, session };
   }, [onActivity, onLocation, session]);
 
-  const merge = (incoming: ChatMessageResponse[]) => {
-    setTimeline((current) => ({
-      key,
-      messages: mergeChatMessages(
-        current.key === key ? current.messages : [],
-        incoming.filter((message) => message.routeId === routeId),
-      ),
-    }));
-  };
-  const realtime = useRideRealtime(
-    routeId,
-    enabled && !!routeStatus && !isChatClosed(routeStatus),
-    (socket) => {
-      socket.on("chatHistory", (messages: ChatMessageResponse[]) => {
-        merge(messages);
-        setRevision((current) => current + 1);
-      });
-      socket.on("receiveChatMessage", (message: ChatMessageResponse) => {
-        if (message.routeId !== routeId) return;
-        merge([message]);
-        callbacks.current.onActivity?.();
-        const user = callbacks.current.session?.user;
-        if (user && isOwnChatMessage(message, user.userId, user.activeType)) {
-          setDraft((current) =>
-            current.key === key && current.text.trim() === message.text
-              ? { key, text: "" }
-              : current,
-          );
-        }
-      });
-      socket.on("broadcastLocation", (location: Coordinates) =>
-        callbacks.current.onLocation?.(location),
-      );
-      socket.on("chatError", (message: string) => toast.error(message));
-    },
-  );
+  useEffect(() => {
+    if (!socketEnabled || !routeId) return;
+    const socket = createRideSocket(routeId);
+    if (!socket) return;
+    socketRef.current = socket;
+
+    const update = (
+      connected: boolean,
+      error: string | null = null,
+      closed = false,
+    ) => {
+      setConnection({ key, connected, error, closed });
+    };
+    const merge = (incoming: ChatMessageResponse[]) => {
+      setTimeline((current) => ({
+        key,
+        messages: mergeChatMessages(
+          current.key === key ? current.messages : [],
+          incoming.filter((message) => message.routeId === routeId),
+        ),
+      }));
+    };
+
+    socket.on("connect", () => update(true));
+    socket.on("disconnect", () => update(false));
+    socket.on("connect_error", () =>
+      update(false, "Connection issue — retrying…"),
+    );
+    const failed = () =>
+      update(false, "Could not connect to chat. Please refresh the page.");
+    socket.io.on("reconnect_failed", failed);
+    socket.on("routeClosed", () => {
+      socket.disconnect();
+      update(false, "This ride has ended. The chat is now read-only.", true);
+    });
+    socket.on("chatHistory", (messages: ChatMessageResponse[]) => {
+      merge(messages);
+      setRevision((current) => current + 1);
+    });
+    socket.on("receiveChatMessage", (message: ChatMessageResponse) => {
+      if (message.routeId !== routeId) return;
+      merge([message]);
+      callbacks.current.onActivity?.();
+      const user = callbacks.current.session?.user;
+      if (user && isOwnChatMessage(message, user.userId, user.activeType)) {
+        setDraft((current) =>
+          current.key === key && current.text.trim() === message.text
+            ? { key, text: "" }
+            : current,
+        );
+      }
+    });
+    socket.on("broadcastLocation", (location: Coordinates) =>
+      callbacks.current.onLocation?.(location),
+    );
+    socket.on("chatError", (message: string) => toast.error(message));
+
+    // Attach listeners before connecting so the initial history is not missed.
+    socket.connect();
+
+    return () => {
+      socket.removeAllListeners();
+      socket.io.off("reconnect_failed", failed);
+      socket.disconnect();
+      if (socketRef.current === socket) socketRef.current = null;
+    };
+  }, [routeId, socketEnabled, key, createRideSocket]);
+
+  const connected =
+    socketEnabled && connection.key === key && connection.connected;
+  const closed = connection.key === key && connection.closed;
+  const connectionError = connection.key === key ? connection.error : null;
 
   useRouteUpdates(() => setRevision((current) => current + 1), { routeId });
 
@@ -120,32 +164,25 @@ export function useRideChat({
           });
       });
     return () => controller.abort();
-  }, [
-    routeId,
-    routeStatus,
-    status,
-    key,
-    revision,
-    refreshKey,
-    realtime.closed,
-  ]);
+  }, [routeId, routeStatus, status, key, revision, refreshKey, closed]);
 
   const input = draft.key === key ? draft.text : "";
-  const readOnly =
-    !!routeStatus && (isChatClosed(routeStatus) || realtime.closed);
+  const readOnly = !!routeStatus && (isChatClosed(routeStatus) || closed);
   const sendMessage = () => {
-    if (!input.trim() || !realtime.connected || readOnly) return;
-    realtime.socketRef.current?.emit("sendChatMessage", input.trim());
+    if (!input.trim() || !connected || readOnly) return;
+    socketRef.current?.emit("sendChatMessage", input.trim());
   };
 
   return {
-    ...realtime,
+    socketRef,
+    connected,
+    closed,
     messages: timeline.key === key ? timeline.messages : [],
     input,
     setInput: (text: string) => setDraft({ key, text }),
     sendMessage,
     readOnly,
     loading: history.key !== key || history.loading,
-    error: (history.key === key ? history.error : null) ?? realtime.error,
+    error: (history.key === key ? history.error : null) ?? connectionError,
   };
 }

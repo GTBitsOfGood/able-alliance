@@ -18,7 +18,7 @@ import { type RouteResponse } from "@/types/api";
 import {
   canStudentEditRide,
   EDITABLE_RIDE_STATUSES,
-} from "@/utils/route-status";
+} from "@/utils/routeStatus";
 import {
   SERVICE_END_TIME,
   SERVICE_START_TIME,

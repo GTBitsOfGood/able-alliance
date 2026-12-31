@@ -6,7 +6,7 @@ import PickupDemandHeatmap from "@/components/admin/dashboard/PickupDemandHeatma
 import DashboardChart from "@/components/admin/dashboard/DashboardChart";
 import DashboardMetrics from "@/components/admin/dashboard/DashboardMetrics";
 import DashboardReportState from "@/components/admin/dashboard/DashboardReportState";
-import { useStatistics } from "@/hooks/useStatistics";
+import { useStatistics } from "@/hooks/admin/useStatistics";
 import { ReportingPeriod } from "@/types/reportingEnums";
 
 const outcomeColors = {

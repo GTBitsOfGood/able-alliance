@@ -6,7 +6,12 @@ import { useEffect, useState } from "react";
 import { Dialog } from "radix-ui";
 import Modal from "@/components/ui/Modal";
 import Button from "@/components/ui/Button";
-import { actorName, entryTime, fieldLabel, summaryValue } from "./auditLog";
+import {
+  actorName,
+  entryTime,
+  fieldLabel,
+  summaryValue,
+} from "@/utils/auditLog";
 
 type AuditHistoryModalProps = {
   entry: AuditEntry;

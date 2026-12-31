@@ -7,17 +7,13 @@ import {
   type PointerEvent,
   type MouseEvent,
 } from "react";
-import { ScheduleRideKind, type ScheduleRide } from "@/types/autoSchedule";
+import {
+  ScheduleRideKind,
+  type ScheduleRide,
+  type TimeRequest,
+} from "@/types/autoSchedule";
 import { belowDragThreshold, clamp, scrollAtEdge } from "@/utils/calendarDrag";
 import { estimateTravelMinutes } from "@/utils/rideScheduling";
-
-export type TimeRequest = {
-  ride: ScheduleRide;
-  start: number;
-  end: number;
-  dropoff: number;
-  valid: boolean;
-};
 
 type Preview = {
   ride: ScheduleRide;
