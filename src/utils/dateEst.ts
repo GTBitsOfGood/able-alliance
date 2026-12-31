@@ -67,8 +67,11 @@ export function endOfEstDay(date: Date): Date {
 }
 
 /** [start, end] UTC dates for today + offsetDays calendar days in America/New_York. */
-export function estDayRange(offsetDays: 0 | 1): [Date, Date] {
-  const todayZoned = toZonedTime(new Date(), EST_TIME_ZONE);
+export function estDayRange(
+  offsetDays: 0 | 1,
+  referenceDate = new Date(),
+): [Date, Date] {
+  const todayZoned = toZonedTime(referenceDate, EST_TIME_ZONE);
   const targetZoned = addDays(todayZoned, offsetDays);
   return [
     fromZonedTime(startOfDay(targetZoned), EST_TIME_ZONE),
@@ -77,8 +80,11 @@ export function estDayRange(offsetDays: 0 | 1): [Date, Date] {
 }
 
 /** [start, end] UTC dates for the given week offset, Sunday-anchored, in America/New_York. */
-export function estWeekRange(offsetWeeks: number): [Date, Date] {
-  const todayZoned = toZonedTime(new Date(), EST_TIME_ZONE);
+export function estWeekRange(
+  offsetWeeks: number,
+  referenceDate = new Date(),
+): [Date, Date] {
+  const todayZoned = toZonedTime(referenceDate, EST_TIME_ZONE);
   const sundayZoned = startOfWeek(todayZoned, { weekStartsOn: 0 });
   const weekStartZoned = addWeeks(sundayZoned, offsetWeeks);
   const weekEndZoned = addDays(weekStartZoned, 6);

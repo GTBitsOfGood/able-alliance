@@ -14,16 +14,12 @@ import { fromZonedTime, toZonedTime } from "date-fns-tz";
 import DatePicker from "@/components/ui/DatePicker";
 import UpNextHeading from "./UpNextHeading";
 import { RideCard } from "./RideCard";
-import {
-  estDateKey,
-  estWeekRange,
-  formatEstDate,
-  formatEstTime,
-} from "@/utils/dateEst";
+import { estDateKey, formatEstDate, formatEstTime } from "@/utils/dateEst";
 import type { Serialized, UserResponse } from "@/types/api";
 type Shift = Serialized<UserResponse["shifts"][number]>;
 import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 import { useLatestRequest } from "@/hooks/useLatestRequest";
+import { useRideClock } from "@/hooks/useRideClock";
 import { getNextRide } from "@/utils/nextRide";
 import type { DriverRideAction } from "@/utils/routeStatus";
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
@@ -87,11 +83,9 @@ function confirmationDescription(route: DriverRoute, action: DriverRideAction) {
 }
 
 export default function DriverRidesView({ userId }: { userId: string }) {
-  const [mounted, setMounted] = useState(false);
   const [routes, setRoutes] = useState<DriverRoute[]>([]);
   const [upNextRoutes, setUpNextRoutes] = useState<DriverRoute[]>([]);
   const [upNextError, setUpNextError] = useState<string | null>(null);
-  const [now, setNow] = useState(() => Date.now());
   const [shiftError, setShiftError] = useState<string | null>(null);
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [loading, setLoading] = useState(true);
@@ -105,14 +99,7 @@ export default function DriverRidesView({ userId }: { userId: string }) {
     action: DriverRideAction;
   } | null>(null);
   const [weekOffset, setWeekOffset] = useState(0);
-  const todayKey = mounted ? estDateKey(new Date(now)) : "";
-  const weekRange = useMemo(
-    () =>
-      todayKey
-        ? estWeekRange(weekOffset)
-        : ([new Date(0), new Date(0)] as [Date, Date]),
-    [todayKey, weekOffset],
-  );
+  const { mounted, now, todayKey, weekRange } = useRideClock(weekOffset);
   const weekDays = useMemo(() => {
     if (!mounted) return [];
     const firstDay = toZonedTime(weekRange[0], "America/New_York");
@@ -120,17 +107,6 @@ export default function DriverRidesView({ userId }: { userId: string }) {
       fromZonedTime(addDays(firstDay, index), "America/New_York"),
     );
   }, [mounted, weekRange]);
-
-  useEffect(() => {
-    // Date-dependent UI must wait until hydration finishes.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(timer);
-  }, []);
 
   const beginRequest = useLatestRequest();
   const beginUpNextRequest = useLatestRequest();
@@ -413,6 +389,7 @@ export default function DriverRidesView({ userId }: { userId: string }) {
         aria-label="Driver ride schedule"
       >
         <DatePicker
+          now={now}
           weekOffset={weekOffset}
           onWeekChange={changeWeek}
           ready={mounted}
