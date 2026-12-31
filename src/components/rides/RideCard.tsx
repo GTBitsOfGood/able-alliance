@@ -3,6 +3,7 @@
 import { ICON_SIZES } from "@/utils/iconSizes";
 import { CaretRightIcon, ChatsCircleIcon } from "@phosphor-icons/react";
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
+import { getStudentStatusChipClass } from "@/utils/rideStatusStyles";
 import DriverDelayButton from "@/components/DriverDelayButton";
 import DriverRideActions from "./DriverRideActions";
 import { RouteStatus } from "@db/generated/enums";
@@ -84,36 +85,6 @@ function CardTime({
       )}
     </span>
   );
-}
-
-export function getStudentStatusChipClass(
-  status: RideCardRoute["status"],
-  delayed = false,
-): string {
-  if (delayed) {
-    return "bg-status-yellow text-grey-text-strong";
-  }
-  switch (status) {
-    case RouteStatus.Scheduled:
-      return "bg-status-yellow text-grey-text-strong";
-    case RouteStatus.ActionRequiredByStudent:
-    case RouteStatus.ActionRequiredByAdmin:
-      return "bg-status-pink text-grey-text-strong";
-    case RouteStatus.Requested:
-      return "bg-[#432c30] text-white";
-    case RouteStatus.EnRoute:
-    case RouteStatus.Arrived:
-    case RouteStatus.Pickedup:
-      return "bg-status-yellow text-grey-text-strong";
-    case RouteStatus.Completed:
-      return "bg-[#70cd87] text-grey-text-strong";
-    case RouteStatus.CancelledByStudent:
-    case RouteStatus.CancelledByAdmin:
-    case RouteStatus.Missing:
-      return "bg-status-pink text-grey-text-strong";
-    default:
-      return "bg-[#e0e0e0] text-grey-text-strong";
-  }
 }
 
 function getDriverStatusChipClasses(

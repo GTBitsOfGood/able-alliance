@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { driverProfileResponse, getUserById } from "@/services/users";
 import { NotFoundError } from "@/utils/errors";
-import { ProfileView } from "@/app/profile/ProfileView";
+import { ProfileView } from "@/components/profile/ProfileView";
 import { UserType } from "@db/generated/enums";
 
 export default async function ProfilePage({

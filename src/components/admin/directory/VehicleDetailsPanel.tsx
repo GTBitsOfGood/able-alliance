@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import Button from "@/components/ui/Button";
 import TextInput from "@/components/ui/TextInput";
 import Dropdown from "@/components/ui/Dropdown";
-import { ProfileRidesTab } from "@/app/profile/ProfileRidesTab";
+import { ProfileRidesTab } from "@/components/profile/ProfileRidesTab";
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
 import { type Vehicle, VehicleAccessibility } from "@db/generated/browser";
 

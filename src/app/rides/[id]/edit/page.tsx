@@ -1,4 +1,4 @@
-import { RideForm } from "@/app/rides/new/RideForm";
+import { RideForm } from "@/components/rides/RideForm";
 import { getUserFromRequest } from "@/lib/apiRoute";
 import { isAdmin } from "@/utils/userTypes";
 

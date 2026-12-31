@@ -31,11 +31,10 @@ import Button from "@/components/ui/Button";
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
 import CancelScopeOptions from "@/components/CancelScopeOptions";
 import { CancelScope } from "@/types/rideSeries";
-import StopTime from "./StopTime";
 import RideChat from "@/components/RideChat";
 import { useRideChat } from "@/hooks/useRideChat";
-import DriverRideActions from "../DriverRideActions";
-import { getStudentStatusChipClass } from "@/app/rides/RideCard";
+import DriverRideActions from "@/components/rides/DriverRideActions";
+import { getStudentStatusChipClass } from "@/utils/rideStatusStyles";
 import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 import { useLatestRequest } from "@/hooks/useLatestRequest";
 import { type RouteDetailResponse as RouteData } from "@/types/api";
@@ -1317,5 +1316,30 @@ export default function RideDetailPage({
 
       {chatModal}
     </div>
+  );
+}
+
+type StopTimeProps = {
+  /** Time to show now (already includes any delay). */
+  time: string;
+  /** Original time, shown struck through when the ride is delayed. */
+  originalTime?: string;
+};
+
+function StopTime({ time, originalTime }: StopTimeProps) {
+  return (
+    <>
+      <span
+        className={`font-heading text-desktop-heading-2 whitespace-nowrap text-grey-text-strong tablet-down:text-[2.4rem] tablet-down:leading-[3.2rem] ${originalTime ? "text-status-red-text" : ""}`}
+      >
+        {time}
+      </span>
+      {originalTime && (
+        <span className="font-paragraph text-desktop-paragraph-2 text-grey-text-weak line-through">
+          <span className="sr-only">Originally </span>
+          {originalTime}
+        </span>
+      )}
+    </>
   );
 }
