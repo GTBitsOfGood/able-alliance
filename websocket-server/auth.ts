@@ -2,7 +2,7 @@ import { db } from "@db";
 import { type AppSocket, type AuthNext } from "./types.js";
 import jwt from "jsonwebtoken";
 import { debugLog } from "./utils/logger.js";
-import { getRouteForAuth } from "./actions.js";
+import { getRouteForAuth } from "./services.js";
 import { Status, UserType } from "@db/generated/enums";
 
 // Socket.IO middleware: verifies the client's JWT, loads the route, and
