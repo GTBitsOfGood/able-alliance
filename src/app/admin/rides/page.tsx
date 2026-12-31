@@ -210,18 +210,15 @@ export default function AdminRidesPage() {
       key: route.id,
       label: fullName(route.student),
       actions: [
-        ...(route.status === RouteStatus.Requested
-          ? [{ label: "Schedule ride", onSelect: () => setAssignRoute(route) }]
-          : []),
-        {
-          label: "Edit shift",
-          disabled:
-            route.status === RouteStatus.Requested ||
-            !EDITABLE_RIDE_STATUSES.has(route.status),
-          onSelect: () => setAssignRoute(route),
-        },
         ...(EDITABLE_RIDE_STATUSES.has(route.status)
           ? [
+              {
+                label:
+                  route.status === RouteStatus.Requested
+                    ? "Schedule ride"
+                    : "Edit shift",
+                onSelect: () => setAssignRoute(route),
+              },
               {
                 label: "Edit ride",
                 onSelect: () => router.push(`/rides/${route.id}/edit`),
@@ -237,15 +234,18 @@ export default function AdminRidesPage() {
             ]
           : []),
         { label: "Ride chat", onSelect: () => setChatRouteId(route.id) },
-        {
-          label: "Cancel ride",
-          disabled: !canCancel,
-          onSelect: () => {
-            setCancelError(null);
-            setCancelScope(CancelScope.Single);
-            setPendingCancel(route);
-          },
-        },
+        ...(canCancel
+          ? [
+              {
+                label: "Cancel ride",
+                onSelect: () => {
+                  setCancelError(null);
+                  setCancelScope(CancelScope.Single);
+                  setPendingCancel(route);
+                },
+              },
+            ]
+          : []),
       ],
       cells: [
         {
