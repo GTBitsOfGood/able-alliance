@@ -109,6 +109,7 @@ model StudentProfile {
   userId             String          @id @db.Uuid
   user               User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   notes              String?
+  eligibilityEndDate DateTime?       @db.Date
   accessibilityNeeds Accommodation[]
 }
 

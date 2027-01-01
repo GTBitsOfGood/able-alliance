@@ -55,7 +55,13 @@ export default function InviteUserPage() {
       email: value("email"),
       types,
       ...(isStudent
-        ? { studentInfo: { notes: value("notes"), accessibilityNeeds } }
+        ? {
+            studentInfo: {
+              notes: value("notes"),
+              eligibilityEndDate: value("eligibilityEndDate") || null,
+              accessibilityNeeds,
+            },
+          }
         : {}),
     };
     const parsed = (isStudent ? studentSchema : baseUserSchema).safeParse(
@@ -150,6 +156,11 @@ export default function InviteUserPage() {
               aria-labelledby="student-details-title"
             >
               <h2 id="student-details-title">Student details</h2>
+              <TextInput
+                name="eligibilityEndDate"
+                type="date"
+                label="Eligibility end date (optional)"
+              />
               <Dropdown
                 name="accessibilityNeeds"
                 type="checkbox"

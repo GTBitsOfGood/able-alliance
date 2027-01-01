@@ -11,6 +11,7 @@ export const STUDENT_COLUMNS: TableColumn[] = [
   { content: "Name", datatype: TableDataType.String },
   { content: "Email", datatype: TableDataType.String },
   { content: "GT username", datatype: TableDataType.String },
+  { content: "Eligibility end date", datatype: TableDataType.String },
   { content: "Accessibility needs", datatype: TableDataType.String },
   { content: "Additional comments", datatype: TableDataType.String },
   { content: "Latest ride", datatype: TableDataType.String },

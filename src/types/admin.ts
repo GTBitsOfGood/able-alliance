@@ -14,6 +14,7 @@ export type StudentRowRaw = {
   name: string;
   email: string;
   username: string;
+  eligibilityEndDate: string | null;
   accessibilityNeeds: string;
   additionalComments: string;
   latestRide: string | null;

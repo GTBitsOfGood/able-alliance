@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { UserType } from "@db/generated/enums";
 
+export const eligibilityEndDateSchema = z.iso.date().nullable().optional();
+
 export const userTypesSchema = z
   .array(z.enum(UserType))
   .min(1, "Assign at least one role")
@@ -46,6 +48,7 @@ export const studentSchema = baseUserSchema.extend({
   studentInfo: z
     .object({
       notes: z.string().optional(),
+      eligibilityEndDate: eligibilityEndDateSchema,
       accessibilityNeeds: z.array(z.string().min(1)).optional(),
     })
     .default({}),

@@ -122,6 +122,9 @@ export async function POST(request: NextRequest) {
               studentInfo: {
                 create: {
                   notes: studentInfo.notes,
+                  eligibilityEndDate: studentInfo.eligibilityEndDate
+                    ? new Date(studentInfo.eligibilityEndDate)
+                    : null,
                   accessibilityNeeds: {
                     connect: (studentInfo.accessibilityNeeds ?? []).map(
                       (label) => ({ label }),

@@ -8,7 +8,10 @@ import { getUserById, archiveUser, updateUser } from "@/services/users";
 import { findInvalidAccommodations } from "@/services/accommodations";
 import { HTTP_STATUS_CODE } from "@/constants/http";
 import { z } from "zod";
-import { notificationSettingsSchema } from "@/schemas/user";
+import {
+  eligibilityEndDateSchema,
+  notificationSettingsSchema,
+} from "@/schemas/user";
 import { UserType } from "@db/generated/enums";
 
 export async function GET(
@@ -50,6 +53,7 @@ const studentInfoPatchSchema = z
   .object({
     preferredName: z.string().max(100).nullable().optional(),
     notes: z.string().max(2000).nullable().optional(),
+    eligibilityEndDate: eligibilityEndDateSchema,
     accessibilityNeeds: z.array(z.string().min(1)).nullable().optional(),
     settings: notificationSettingsSchema.optional(),
   })
@@ -124,6 +128,11 @@ export async function PATCH(
       parsed = studentInfoPatchSchema.safeParse(body);
       if (!parsed.success) {
         return errorResponse(parsed.error);
+      }
+      if (parsed.data.eligibilityEndDate !== undefined && !viewerIsAdmin) {
+        return errorResponse(
+          new ForbiddenError("Only admins can update eligibility end dates"),
+        );
       }
       const { accessibilityNeeds } = parsed.data;
       if (accessibilityNeeds && accessibilityNeeds.length > 0) {

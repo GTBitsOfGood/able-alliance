@@ -63,12 +63,32 @@ export function directoryRows(
 
       if ("adminType" in row) cells.push(plainCell(row.adminType));
       if ("latestRide" in row) {
+        const eligibilityEndDateLabel = row.eligibilityEndDate
+          ? new Date(row.eligibilityEndDate).toLocaleDateString("en-US", {
+              timeZone: "UTC",
+              month: "long",
+              day: "numeric",
+              year: "numeric",
+            })
+          : "Not set";
         const latestRide = row.latestRide ? new Date(row.latestRide) : null;
         const latestRideLabel = latestRide
           ? formatDistanceToNow(latestRide, { addSuffix: true })
           : "Never";
 
         cells.push(
+          {
+            value: row.eligibilityEndDate ?? "",
+            searchText:
+              `${row.eligibilityEndDate ?? ""} ${eligibilityEndDateLabel}`.trim(),
+            content: row.eligibilityEndDate ? (
+              <time dateTime={row.eligibilityEndDate}>
+                {eligibilityEndDateLabel}
+              </time>
+            ) : (
+              eligibilityEndDateLabel
+            ),
+          },
           plainCell(row.accessibilityNeeds || "—"),
           plainCell(row.additionalComments || "—"),
           {

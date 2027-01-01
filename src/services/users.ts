@@ -53,6 +53,7 @@ function userAuditSnapshot(user: UserWithDetails) {
     studentInfo: user.studentInfo
       ? {
           notes: user.studentInfo.notes,
+          eligibilityEndDate: user.studentInfo.eligibilityEndDate,
           accessibilityNeeds: user.studentInfo.accessibilityNeeds.map(
             ({ label }) => label,
           ),
@@ -156,6 +157,7 @@ export async function updateUser(
   patch: {
     preferredName?: string | null;
     notes?: string | null;
+    eligibilityEndDate?: string | null;
     accessibilityNeeds?: string[] | null;
     settings?: Partial<Omit<UserSettings, "userId">>;
   },
@@ -171,9 +173,19 @@ export async function updateUser(
   }
   if (
     type === UserType.Student &&
-    (patch.notes !== undefined || patch.accessibilityNeeds !== undefined)
+    (patch.notes !== undefined ||
+      patch.eligibilityEndDate !== undefined ||
+      patch.accessibilityNeeds !== undefined)
   ) {
     const notes = patch.notes === undefined ? {} : { notes: patch.notes };
+    const eligibilityEndDate =
+      patch.eligibilityEndDate === undefined
+        ? {}
+        : {
+            eligibilityEndDate: patch.eligibilityEndDate
+              ? new Date(patch.eligibilityEndDate)
+              : null,
+          };
     const labels =
       patch.accessibilityNeeds === undefined
         ? undefined
@@ -182,6 +194,7 @@ export async function updateUser(
       upsert: {
         create: {
           ...notes,
+          ...eligibilityEndDate,
           ...(labels
             ? {
                 accessibilityNeeds: {
@@ -192,6 +205,7 @@ export async function updateUser(
         },
         update: {
           ...notes,
+          ...eligibilityEndDate,
           ...(labels
             ? {
                 accessibilityNeeds: { set: labels.map((label) => ({ label })) },

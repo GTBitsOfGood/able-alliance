@@ -3,12 +3,13 @@
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
 import { ICON_SIZES } from "@/styles/iconSizes";
 import { SignOutIcon } from "@phosphor-icons/react";
-import { hasUserType, userTypeLabel } from "@/utils/userTypes";
+import { hasUserType, isAdmin, userTypeLabel } from "@/utils/userTypes";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { formatEstDate, formatEstTime } from "@/utils/dateEst";
 import Button from "@/components/ui/Button";
+import TextInput from "@/components/ui/TextInput";
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
 import { ProfileRidesTab } from "./ProfileRidesTab";
 import { UserType } from "@db/generated/enums";
@@ -64,6 +65,7 @@ export function ProfileView({
     user.preferredName ?? "",
   );
   const [draftNotes, setDraftNotes] = useState(user.studentInfo?.notes ?? "");
+  const [draftEligibilityEndDate, setDraftEligibilityEndDate] = useState("");
   const [draftAccessibility, setDraftAccessibility] = useState<string[]>(
     user.studentInfo?.accessibilityNeeds.map(({ label }) => label) ?? [],
   );
@@ -111,10 +113,15 @@ export function ProfileView({
     .filter(Boolean)
     .join(" ");
   const showAccommodations = hasUserType(displayUser, UserType.Student);
+  const studentInfo = "email" in displayUser ? displayUser.studentInfo : null;
+  const eligibilityEndDate = studentInfo?.eligibilityEndDate
+    ? new Date(studentInfo.eligibilityEndDate).toISOString().slice(0, 10)
+    : "";
 
   function handleEdit() {
     setDraftPreferredName(displayUser.preferredName ?? "");
     setDraftNotes(displayUser.studentInfo?.notes ?? "");
+    setDraftEligibilityEndDate(eligibilityEndDate);
     setDraftAccessibility(
       displayUser.studentInfo?.accessibilityNeeds.map(({ label }) => label) ??
         [],
@@ -152,6 +159,9 @@ export function ProfileView({
         preferredName: draftPreferredName.trim() || null,
       };
       if (showAccommodations) {
+        if (isAdmin(viewerType)) {
+          patchBody.eligibilityEndDate = draftEligibilityEndDate || null;
+        }
         patchBody.notes = draftNotes.trim() || null;
         patchBody.accessibilityNeeds =
           draftAccessibility.length > 0 ? draftAccessibility : null;
@@ -434,6 +444,40 @@ export function ProfileView({
                 </div>
               )}
             </div>
+            {showAccommodations && "email" in displayUser && (
+              <div className="mt-8 flex max-w-[38.4rem] flex-col gap-[0.4rem]">
+                {editing && isAdmin(viewerType) ? (
+                  <TextInput
+                    name="eligibilityEndDate"
+                    type="date"
+                    label="Eligibility end date (optional)"
+                    value={draftEligibilityEndDate}
+                    onChange={(event) =>
+                      setDraftEligibilityEndDate(event.target.value)
+                    }
+                  />
+                ) : (
+                  <>
+                    <span className="font-paragraph text-desktop-paragraph-1 text-grey-text-weak">
+                      Eligibility end date
+                    </span>
+                    <span className="font-paragraph text-desktop-paragraph-1 text-grey-text-strong">
+                      {eligibilityEndDate
+                        ? new Date(eligibilityEndDate).toLocaleDateString(
+                            "en-US",
+                            {
+                              timeZone: "UTC",
+                              month: "long",
+                              day: "numeric",
+                              year: "numeric",
+                            },
+                          )
+                        : "Not set"}
+                    </span>
+                  </>
+                )}
+              </div>
+            )}
             {/* Accommodations section */}
             {showAccommodations && (
               <section className="mt-[3.2rem] border-t border-t-grey-stroke-weak pt-[3.2rem]">

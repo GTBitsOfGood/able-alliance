@@ -222,7 +222,12 @@ async function seed() {
       lastName: "User",
       username: "adminuser",
       email: "adminuser@gatech.edu",
-      types: [UserType.Student, UserType.Driver, UserType.Admin],
+      types: [
+        UserType.Student,
+        UserType.Driver,
+        UserType.Admin,
+        UserType.SuperAdmin,
+      ],
     },
     "admin: Admin User",
   );

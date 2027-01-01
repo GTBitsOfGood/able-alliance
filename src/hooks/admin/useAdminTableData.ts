@@ -51,6 +51,9 @@ function adaptUsersToStudentRows(data: unknown): StudentRowRaw[] {
       ),
       email: String(u.email ?? ""),
       username: String(u.username ?? ""),
+      eligibilityEndDate: studentInfo?.eligibilityEndDate
+        ? new Date(studentInfo.eligibilityEndDate).toISOString().slice(0, 10)
+        : null,
       accessibilityNeeds: Array.isArray(accessibilityNeeds)
         ? accessibilityNeeds.map(({ label }) => label).join(", ")
         : (accessibilityNeeds ?? ""),
