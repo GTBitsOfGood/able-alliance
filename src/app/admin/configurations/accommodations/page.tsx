@@ -224,9 +224,6 @@ export default function AccommodationsPage() {
 const pageHeadingStyle =
   "m-[0_0_2.4rem] font-heading text-mobile-display text-grey-text-strong desktop:text-desktop-display";
 
-const subheadingStyle =
-  "font-heading text-[2.4rem] font-bold text-grey-text-strong mb-8";
-
 const rowStyle = "flex items-center gap-4";
 
 const itemBoxStyle =

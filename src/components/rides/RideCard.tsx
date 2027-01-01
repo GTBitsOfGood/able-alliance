@@ -138,7 +138,7 @@ export function RideCard({
                 </span>
               </div>
               <div
-                className="mx-[1.6rem] mt-[5.4rem] h-[2px] flex-1 bg-grey-off-state tablet-down:mx-[0.8rem] tablet-down:mt-[4.4rem] tablet-down:min-w-[0.8rem]"
+                className="mx-[1.6rem] mt-[5.4rem] h-0.5 flex-1 bg-grey-off-state tablet-down:mx-[0.8rem] tablet-down:mt-[4.4rem] tablet-down:min-w-[0.8rem]"
                 aria-hidden
               />
               <div className="flex max-w-[calc((100%-3.2rem)/2)] min-w-0 flex-col items-end gap-[0.8rem] text-right">
@@ -202,7 +202,7 @@ export function RideCard({
           </button>
           <DriverDelayButton
             route={route}
-            className="flex min-h-20 w-full min-w-0 items-center justify-center rounded-[0.4rem] border border-status-red-text py-[1.2rem] text-center font-paragraph text-[1.8rem] leading-[2.4rem] font-normal wrap-anywhere text-status-red-text not-disabled:cursor-pointer enabled:hover:bg-status-red-fill disabled:cursor-not-allowed disabled:cursor-not-allowed disabled:opacity-50 tablet-down:px-[1.6rem] tablet-down:py-[1.1rem] tablet-down:text-[1.6rem] tablet-down:leading-8 above-tablet:px-[1.6rem]"
+            className="flex min-h-20 w-full min-w-0 items-center justify-center rounded-[0.4rem] border border-status-red-text py-[1.2rem] text-center font-paragraph text-[1.8rem] leading-[2.4rem] font-normal wrap-anywhere text-status-red-text not-disabled:cursor-pointer enabled:hover:bg-status-red-fill disabled:cursor-not-allowed disabled:opacity-50 tablet-down:px-[1.6rem] tablet-down:py-[1.1rem] tablet-down:text-[1.6rem] tablet-down:leading-8 above-tablet:px-[1.6rem]"
             disabled={driverActionBusy || noShowBusy}
             onUpdated={onDriverDelayUpdated}
           />
@@ -250,7 +250,7 @@ export function RideCard({
               delayMinutes={delayMinutes}
             />
             <div
-              className="h-[2px] flex-1 self-center bg-grey-off-state"
+              className="h-0.5 flex-1 self-center bg-grey-off-state"
               aria-hidden
             />
             <CardTime
@@ -284,7 +284,7 @@ export function RideCard({
             </span>
           </div>
           <div
-            className="mx-[1.6rem] mt-[5.4rem] h-[2px] flex-1 bg-grey-off-state"
+            className="mx-[1.6rem] mt-[5.4rem] h-0.5 flex-1 bg-grey-off-state"
             aria-hidden
           />
           <div className="flex max-w-[calc((100%-3.2rem)/2)] min-w-0 flex-col items-end gap-[0.8rem] text-right">
