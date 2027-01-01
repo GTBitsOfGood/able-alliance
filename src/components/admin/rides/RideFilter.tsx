@@ -32,7 +32,7 @@ export default function RideFilter({
         <button
           type="button"
           className="inline-flex min-h-[3.8rem] cursor-pointer items-center justify-center gap-[0.8rem] rounded-[0.4rem] border
-            border-grey-text-strong bg-solid-bg-base px-[1.2rem] py-[0.8rem] font-paragraph text-[1.6rem] leading-8
+            border-grey-text-strong bg-solid-bg-base px-4 py-[0.8rem] font-paragraph text-(length:--text-mobile-paragraph-2) leading-8
             font-semibold text-grey-text-strong focus-visible:[outline:2px_solid_var(--color-brand-stroke-strong)]
             focus-visible:outline-offset-2 data-[active='true']:border-transparent data-[active='true']:bg-[#dedbdb]"
           data-active={selected.length > 0}

@@ -45,6 +45,13 @@ export function useTableColumns(
   // Measure rendered content, including chips and nested time labels, at its
   // natural width. The hidden copy leaves the live table and its focus intact.
   const autofit = (index?: number) => {
+    // Restore the responsive table layout for all columns. Only a single
+    // column needs measuring when the others keep their manual widths.
+    if (index === undefined) {
+      setColumnWidths(null);
+      return;
+    }
+
     const table = tableRef.current;
     if (!table) return;
     const copy = table.cloneNode(true) as HTMLTableElement;
@@ -73,7 +80,7 @@ export function useTableColumns(
     try {
       copy.querySelectorAll<HTMLElement>("thead th").forEach((cell) => {
         const columnIndex = Number(cell.dataset.columnIndex);
-        if (index === undefined || index === columnIndex) {
+        if (index === columnIndex) {
           widths[columnIndex] = Math.max(
             minimumWidth,
             Math.ceil(cell.getBoundingClientRect().width),
@@ -97,6 +104,5 @@ export function useTableColumns(
     readWidths,
     resizeColumn,
     autofit,
-    setColumnWidths,
   };
 }

@@ -80,6 +80,9 @@ function EnhancedTable({
   onRowClick,
 }: EnhancedTableProps) {
   const compact = appearance === "compact";
+  // Resizable columns need their own widths, inline sort controls and room for row actions.
+  const compactLayout = compact && !columnControls;
+  const actionGutter = "pr-16";
   const {
     query,
     setQuery,
@@ -99,7 +102,6 @@ function EnhancedTable({
     readWidths,
     resizeColumn,
     autofit,
-    setColumnWidths,
   } = useTableColumns(columnHeaders, columnControls);
   const [internalSelected, setInternalSelected] = useState<Set<string>>(
     new Set(),
@@ -117,7 +119,7 @@ function EnhancedTable({
   return (
     <div className={`flex flex-col ${compact ? "gap-4" : "gap-[2.4rem]"}`}>
       <div
-        className={`flex items-center justify-between ${compact ? "gap-4" : "gap-[3.2rem] max-mobile:flex-wrap max-mobile:gap-[1.6rem]"}`}
+        className={`flex items-center justify-between ${columnControls ? actionGutter : ""} ${compact ? "gap-4" : "gap-[3.2rem] max-mobile:flex-wrap max-mobile:gap-[1.6rem]"}`}
       >
         <div
           className={`relative flex-1 ${compact ? "after:pointer-events-none after:absolute after:inset-y-0 after:right-[3.8rem] after:border-l after:border-grey-stroke-weak" : "max-mobile:min-w-xs"}`}
@@ -150,7 +152,9 @@ function EnhancedTable({
       </div>
 
       {(columnControls || filters) && (
-        <div className="flex flex-wrap items-center gap-[2.4rem] max-mobile:gap-[1.2rem]">
+        <div
+          className={`flex flex-wrap items-center ${columnControls ? "gap-[1.2rem]" : "gap-[2.4rem] max-mobile:gap-[1.2rem]"}`}
+        >
           {columnControls && (
             <>
               <div className="flex items-center gap-[1.2rem]">
@@ -187,7 +191,6 @@ function EnhancedTable({
                             disabled={visible && visibleIndices.length === 1}
                             onSelect={(event) => event.preventDefault()}
                             onCheckedChange={(checked) => {
-                              setColumnWidths(readWidths());
                               setHiddenColumns((current) =>
                                 checked
                                   ? current.filter((column) => column !== index)
@@ -237,7 +240,7 @@ function EnhancedTable({
         </div>
       )}
       <div
-        className={`relative overflow-x-auto font-paragraph ${compact ? "rounded-[0.8rem]" : "pr-16"}`}
+        className={`relative overflow-x-auto font-paragraph ${compactLayout ? "rounded-[0.8rem]" : actionGutter}`}
       >
         <Table
           ref={tableRef}
@@ -253,7 +256,7 @@ function EnhancedTable({
                 }
               : undefined
           }
-          className={`w-full ${compact ? compactTable : "min-w-400 table-fixed"} ${className ?? ""}`}
+          className={`w-full ${compactLayout ? compactTable : columnControls && !columnWidths ? "table-auto" : "min-w-400 table-fixed"} ${className ?? ""}`}
         >
           <TableHeader>
             <TableRow>
@@ -300,7 +303,7 @@ function EnhancedTable({
                     data-column-index={i}
                     className={`relative border-b border-grey-stroke-weak bg-admin-bg font-paragraph
                         ${compact ? "text-(length:--text-mobile-paragraph-2)" : "text-(length:--text-desktop-paragraph-2) text-grey-text-strong"} font-bold
-                        ${compact ? "" : headerDivider} ${header.styleProps?.className ?? ""}`}
+                        ${compactLayout ? "" : headerDivider} ${header.styleProps?.className ?? ""}`}
                     aria-sort={
                       direction === SortDirection.Asc
                         ? "ascending"
@@ -319,7 +322,7 @@ function EnhancedTable({
                       key="sort"
                       type="button"
                       className={`flex w-full cursor-pointer items-center justify-between gap-[0.4rem] border-0
-                          bg-transparent p-0 text-left ${compact ? "" : "whitespace-nowrap"} focus-visible:rounded-[0.4rem]
+                          bg-transparent p-0 text-left ${compactLayout ? "" : "whitespace-nowrap"} focus-visible:rounded-[0.4rem]
                           focus-visible:[outline:0.2rem_solid_var(--color-brand-stroke-strong)] focus-visible:outline-offset-2 ${columnControls ? "min-w-0 overflow-hidden" : ""}`}
                       data-column-content
                       aria-label={`Sort by ${header.content}${direction ? `, ${direction === SortDirection.Asc ? "ascending" : "descending"}` : ""}`}
@@ -333,7 +336,7 @@ function EnhancedTable({
                       </span>
                       {header.datatype !== TableDataType.Other && (
                         <span
-                          className={`inline-flex shrink-0 flex-col ${compact ? "absolute top-1/2 right-[1.2rem] -translate-y-1/2 [&_svg+svg]:-mt-2" : "[&_svg+svg]:mt-[-0.4rem]"}`}
+                          className={`inline-flex shrink-0 flex-col ${compactLayout ? "absolute top-1/2 right-[1.2rem] -translate-y-1/2 [&_svg+svg]:-mt-2" : "[&_svg+svg]:mt-[-0.4rem]"}`}
                           aria-hidden="true"
                         >
                           <CaretUpIcon
@@ -486,7 +489,7 @@ function EnhancedTable({
                           key="content"
                           data-column-content
                           className={
-                            compact
+                            compactLayout
                               ? ""
                               : cell.wrap
                                 ? "wrap-anywhere whitespace-normal"

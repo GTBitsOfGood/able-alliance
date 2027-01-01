@@ -1,8 +1,10 @@
 "use client";
 
+import { CheckIcon, FunnelIcon } from "@phosphor-icons/react";
+import { ICON_SIZES } from "@/styles/iconSizes";
 import { apiRequest } from "@/lib/apiClient";
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
-import { RouteStatus, UserType } from "@db/generated/enums";
+import { RouteStatus } from "@db/generated/enums";
 import { useRouter, useSearchParams } from "next/navigation";
 import { EDITABLE_RIDE_STATUSES, routeStatusLabels } from "@/utils/routeStatus";
 import { useMemo, useState } from "react";
@@ -10,6 +12,7 @@ import EnhancedTable, {
   type TableColumn,
   type TableDataRow,
 } from "@/components/ui/EnhancedTable";
+import RideEntityChip from "@/components/admin/rides/RideEntityChip";
 import RideFilter from "@/components/admin/rides/RideFilter";
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
 import CancelScopeOptions from "@/components/CancelScopeOptions";
@@ -21,17 +24,15 @@ import RideStatusChip from "@/components/admin/rides/RideStatusChip";
 import { useAdminRides } from "@/hooks/admin/useAdminRides";
 import { type RouteEntry } from "@/types/admin";
 
-// Final Sprint 3 column order; space is shared by content length.
 const COLUMNS: TableColumn[] = [
-  { content: "Status", width: "13%" },
-  { content: UserType.Student, width: "14%" },
-  { content: "Student Email", width: "18%" },
-  { content: UserType.Driver, width: "11%" },
-  { content: "Date", width: "9%" },
-  { content: "Pickup", width: "13%" },
-  { content: "Dropoff", width: "13%" },
-  { content: "Vehicle", width: "9%" },
-];
+  "Status",
+  "Student",
+  "Driver",
+  "Vehicle",
+  "Date",
+  "Pickup",
+  "Dropoff",
+].map((content) => ({ content }));
 
 // Cancelling still mirrors what cancelRoute accepts — anything already
 // completed, missing or cancelled would just 409.
@@ -49,6 +50,65 @@ function fullName(
   user: { firstName: string; lastName: string } | null | undefined,
 ) {
   return user ? `${user.firstName} ${user.lastName}` : "—";
+}
+
+type RidePerson = RouteEntry["student"];
+
+function personOptions(people: RidePerson[]) {
+  return [
+    ...new Map(
+      people.map((person) => [
+        person.id,
+        {
+          value: person.id,
+          label: `${fullName(person)} (${person.email})`,
+        },
+      ]),
+    ).values(),
+  ].sort((a, b) => a.label.localeCompare(b.label));
+}
+
+function personCell(
+  kind: "Student" | "Driver",
+  person?: RidePerson,
+  shiftHours?: string,
+) {
+  if (!person) return { content: "—" };
+  const name = fullName(person);
+  const profile = kind === "Student" ? person.studentInfo : null;
+  const eligibleThrough = profile?.eligibilityEndDate
+    ? new Date(profile.eligibilityEndDate).toLocaleDateString("en-US", {
+        timeZone: "UTC",
+        dateStyle: "medium",
+      })
+    : "Not set";
+  const needs = profile?.accessibilityNeeds
+    .map(({ label }) => label)
+    .join(", ");
+
+  return {
+    value: name,
+    searchText: [name, person.email, person.preferredName]
+      .filter(Boolean)
+      .join(" "),
+    content: (
+      <RideEntityChip
+        kind={kind}
+        name={name}
+        details={{
+          "Preferred name": person.preferredName?.trim() || "None",
+          Email: person.email || "Not set",
+          "GT username": person.username || "Not set",
+          ...(kind === "Student"
+            ? {
+                "Eligible through": eligibleThrough,
+                Accommodations: needs || "None",
+              }
+            : { Shift: shiftHours ?? "Not assigned" }),
+        }}
+      />
+    ),
+  };
 }
 
 function timeAt(
@@ -129,6 +189,8 @@ export default function AdminRidesPage() {
   } = useAdminRides();
 
   const [statuses, setStatuses] = useState<string[]>([]);
+  const [studentIds, setStudentIds] = useState<string[]>([]);
+  const [driverIds, setDriverIds] = useState<string[]>([]);
   const [vehicleIds, setVehicleIds] = useState<string[]>(() => {
     const vehicleId = searchParams.get("vehicle");
     return vehicleId ? [vehicleId] : [];
@@ -161,6 +223,10 @@ export default function AdminRidesPage() {
         ]),
       ).values(),
     ].sort((a, b) => a.label.localeCompare(b.label));
+  const studentOptions = personOptions(routes.map((route) => route.student));
+  const driverOptions = personOptions(
+    routes.flatMap((route) => (route.shift ? [route.shift.driver] : [])),
+  );
   const vehicleOptions = vehicles
     .map((vehicle) => ({ value: vehicle.id, label: vehicle.name }))
     .sort((a, b) => a.label.localeCompare(b.label));
@@ -171,6 +237,9 @@ export default function AdminRidesPage() {
         .filter(
           (route) =>
             (!statuses.length || statuses.includes(route.status)) &&
+            (!studentIds.length || studentIds.includes(route.student.id)) &&
+            (!driverIds.length ||
+              (route.shift && driverIds.includes(route.shift.driver.id))) &&
             (!vehicleIds.length ||
               (route.shift?.vehicle?.id &&
                 vehicleIds.includes(route.shift.vehicle.id))) &&
@@ -181,7 +250,16 @@ export default function AdminRidesPage() {
               route.status === RouteStatus.Requested),
         )
         .sort(defaultOrder),
-    [routes, statuses, vehicleIds, pickups, dropoffs, attentionOnly],
+    [
+      routes,
+      statuses,
+      studentIds,
+      driverIds,
+      vehicleIds,
+      pickups,
+      dropoffs,
+      attentionOnly,
+    ],
   );
 
   const handleCancel = async () => {
@@ -217,6 +295,12 @@ export default function AdminRidesPage() {
     const dropoffAt = route.estimatedDropoffTime
       ? withDelay(new Date(route.estimatedDropoffTime), delayMinutes)
       : null;
+
+    const { shift } = route;
+    const vehicle = shift?.vehicle;
+    const shiftHours = shift
+      ? `${formatEstTime(new Date(shift.startsAt))} – ${formatEstTime(new Date(shift.endsAt))}`
+      : undefined;
 
     return {
       key: route.id,
@@ -264,14 +348,37 @@ export default function AdminRidesPage() {
           content: <RideStatusChip status={route.status} />,
           value: routeStatusLabels[route.status],
         },
-        { content: fullName(route.student) },
-        { content: route.student.email },
-        { content: fullName(route.shift?.driver) },
+        personCell("Student", route.student),
+        personCell("Driver", shift?.driver, shiftHours),
+        vehicle
+          ? {
+              value: vehicle.name,
+              searchText: [
+                vehicle.name,
+                vehicle.vehicleId,
+                vehicle.licensePlate,
+              ].join(" "),
+              content: (
+                <RideEntityChip
+                  kind="Vehicle"
+                  name={vehicle.name}
+                  details={{
+                    "Fleet ID": vehicle.vehicleId,
+                    Plate: vehicle.licensePlate,
+                    Seats: vehicle.seatCount,
+                    Ramp: vehicle.accessibility === "Ramp" ? "Yes" : "No",
+                    Shift: shiftHours ?? "Not assigned",
+                  }}
+                />
+              ),
+            }
+          : { content: "—" },
         {
           content: formatEstDate(pickupAt),
           value: pickupAt.getTime(),
         },
         {
+          wrap: true,
           searchText: timeAtText(
             route.scheduledPickupTime,
             route.pickup?.name,
@@ -285,6 +392,7 @@ export default function AdminRidesPage() {
           value: pickupAt.getTime(),
         },
         {
+          wrap: true,
           searchText: timeAtText(
             route.estimatedDropoffTime,
             route.dropoff?.name,
@@ -297,7 +405,6 @@ export default function AdminRidesPage() {
           ),
           value: dropoffAt?.getTime() ?? Number.MAX_SAFE_INTEGER,
         },
-        { content: route.shift?.vehicle?.name ?? "—" },
       ],
     };
   });
@@ -330,35 +437,49 @@ export default function AdminRidesPage() {
           )}
 
           <EnhancedTable
+            appearance="compact"
+            className="[&_td]:align-middle [&_th:first-child]:rounded-tl-[0.8rem] [&_th:last-child]:rounded-tr-[0.8rem]"
             columnControls
             columnHeaders={COLUMNS}
             rows={rows}
             searchPlaceholder="Search for a ride..."
             emptyMessage="No rides found."
-            toolbarActions={
-              <button
-                type="button"
-                className={
-                  actionCount
-                    ? `cursor-pointer border-0 bg-transparent px-[1.2rem] py-[0.8rem] font-paragraph text-[1.6rem] font-semibold
-                        whitespace-nowrap text-status-red-text focus-visible:[outline:2px_solid_var(--color-brand-stroke-strong)]
-                        focus-visible:outline-offset-2 aria-pressed:rounded-[999rem] aria-pressed:bg-status-red-fill`
-                    : "border-0 bg-transparent px-[1.2rem] py-[0.8rem] font-paragraph text-[1.6rem] font-semibold whitespace-nowrap text-grey-text-weak"
-                }
-                aria-pressed={attentionOnly}
-                disabled={!actionCount && !attentionOnly}
-                onClick={() => setAttentionOnly((current) => !current)}
-              >
-                {actionCount} action{actionCount === 1 ? "" : "s"} required
-              </button>
-            }
             filters={
               <>
+                <button
+                  type="button"
+                  aria-pressed={attentionOnly}
+                  disabled={!actionCount && !attentionOnly}
+                  onClick={() => setAttentionOnly((current) => !current)}
+                  className="inline-flex min-h-[3.8rem] cursor-pointer items-center gap-[0.8rem] rounded-[0.4rem] border border-status-red-text bg-solid-bg-base px-[1.2rem] py-[0.8rem] font-paragraph text-(length:--text-mobile-paragraph-2) leading-8 font-semibold text-status-red-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-stroke-strong enabled:hover:bg-status-red-fill disabled:cursor-default disabled:border-grey-stroke-weak disabled:text-grey-text-weak aria-pressed:bg-status-red-text aria-pressed:text-white aria-pressed:enabled:hover:bg-status-red-text"
+                >
+                  {attentionOnly ? (
+                    <CheckIcon size={ICON_SIZES.inline} aria-hidden />
+                  ) : (
+                    <FunnelIcon size={ICON_SIZES.inline} aria-hidden />
+                  )}
+                  Action required
+                  <span className="min-w-[1.8rem] rounded-full bg-white px-[0.4rem] text-[1.2rem] leading-[1.8rem] text-status-red-text">
+                    {actionCount}
+                  </span>
+                </button>
                 <RideFilter
                   label="Status"
                   options={statusOptions}
                   selected={statuses}
                   onChange={setStatuses}
+                />
+                <RideFilter
+                  label="Student"
+                  options={studentOptions}
+                  selected={studentIds}
+                  onChange={setStudentIds}
+                />
+                <RideFilter
+                  label="Driver"
+                  options={driverOptions}
+                  selected={driverIds}
+                  onChange={setDriverIds}
                 />
                 <RideFilter
                   label="Vehicle"
