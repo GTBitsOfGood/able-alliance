@@ -2,7 +2,7 @@
 
 import { useSession } from "next-auth/react";
 import { usePathname } from "next/navigation";
-import AppNavbar from "@/components/AppNavbar";
+import StudentDriverNavbar from "@/components/StudentDriverNavbar";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import RoleSwitcher from "@/components/RoleSwitcher";
 import AdminRidesProvider from "@/components/admin/rides/AdminRidesProvider";
@@ -50,7 +50,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      <AppNavbar />
+      <StudentDriverNavbar />
       {children}
       <RoleSwitcher />
     </>

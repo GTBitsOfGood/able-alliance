@@ -8,7 +8,7 @@ import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { UserType } from "@db/generated/enums";
 
-export default function AppNavbar() {
+export default function StudentDriverNavbar() {
   const pathname = usePathname();
   const { data: session } = useSession();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -46,8 +46,7 @@ export default function AppNavbar() {
   const userType = session.user?.activeType;
   const showRides =
     userType === UserType.Student || userType === UserType.Driver;
-  const showAdmin =
-    userType === UserType.Admin || userType === UserType.SuperAdmin;
+  if (!showRides) return null;
   const fullName =
     [session.user?.firstName, session.user?.lastName]
       .filter(Boolean)
@@ -72,11 +71,7 @@ export default function AppNavbar() {
 
   const ridesPage = pathname === "/rides";
   const avatarClass =
-    userType === UserType.Driver
-      ? "bg-[#70cd87]"
-      : userType === UserType.Admin || userType === UserType.SuperAdmin
-        ? "bg-status-red-text"
-        : "bg-[#ffcb14]";
+    userType === UserType.Driver ? "bg-[#70cd87]" : "bg-[#ffcb14]";
 
   return (
     <header
@@ -104,15 +99,13 @@ export default function AppNavbar() {
                 Your Rides
               </Link>
             )}
-            {showAdmin && (
-              <Link
-                href="/admin"
-                className={linkClass("/admin")}
-                aria-current={isActive("/admin") ? "page" : undefined}
-              >
-                Admin Dashboard
-              </Link>
-            )}
+            <Link
+              href="/contact"
+              className={linkClass("/contact")}
+              aria-current={isActive("/contact") ? "page" : undefined}
+            >
+              Contact Us
+            </Link>
           </nav>
         </div>
 
@@ -171,15 +164,13 @@ export default function AppNavbar() {
               Your Rides
             </Link>
           )}
-          {showAdmin && (
-            <Link
-              href="/admin"
-              className={linkClass("/admin")}
-              aria-current={isActive("/admin") ? "page" : undefined}
-            >
-              Admin Dashboard
-            </Link>
-          )}
+          <Link
+            href="/contact"
+            className={linkClass("/contact")}
+            aria-current={isActive("/contact") ? "page" : undefined}
+          >
+            Contact Us
+          </Link>
         </nav>
       )}
     </header>
