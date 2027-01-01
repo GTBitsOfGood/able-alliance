@@ -24,6 +24,9 @@ import { getNextRide } from "@/utils/nextRide";
 import type { DriverRideAction } from "@/utils/routeStatus";
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
 import type { DriverRouteResponse as DriverRoute } from "@/types/api";
+import RideChat from "@/components/RideChat";
+import { useRideChat } from "@/hooks/useRideChat";
+import { UserType } from "@db/generated/enums";
 
 function formatDayHeading(day: Date) {
   return formatEstDate(day, {
@@ -85,6 +88,17 @@ function confirmationDescription(route: DriverRoute, action: DriverRideAction) {
 export default function DriverRidesView({ userId }: { userId: string }) {
   const [routes, setRoutes] = useState<DriverRoute[]>([]);
   const [upNextRoutes, setUpNextRoutes] = useState<DriverRoute[]>([]);
+  const [selectedChatRoute, setSelectedChatRoute] =
+    useState<DriverRoute | null>(null);
+  const chatRoute = selectedChatRoute
+    ? (routes.find((route) => route.id === selectedChatRoute.id) ??
+      upNextRoutes.find((route) => route.id === selectedChatRoute.id) ??
+      selectedChatRoute)
+    : null;
+  const chat = useRideChat({
+    routeId: chatRoute?.id ?? "",
+    routeStatus: chatRoute?.status,
+  });
   const [upNextError, setUpNextError] = useState<string | null>(null);
   const [shiftError, setShiftError] = useState<string | null>(null);
   const [shifts, setShifts] = useState<Shift[]>([]);
@@ -263,6 +277,10 @@ export default function DriverRidesView({ userId }: { userId: string }) {
         key={route.id}
         route={route}
         isDriverCard
+        onOpenChat={() => {
+          chat.refreshHistory();
+          setSelectedChatRoute(route);
+        }}
         href={`/rides/${route.id}`}
         onDriverAction={(action) => {
           setError(null);
@@ -405,6 +423,27 @@ export default function DriverRidesView({ userId }: { userId: string }) {
           )}
         </div>
       </section>
+      {chatRoute && (
+        <RideChat
+          presentation="dialog"
+          title={`Chat with Student: ${chatRoute.student.preferredName || chatRoute.student.firstName} ${chatRoute.student.lastName}`}
+          subtitle={`${chatRoute.pickup.name} → ${chatRoute.dropoff.name} · ${formatEstTime(new Date(chatRoute.scheduledPickupTime))}`}
+          messages={chat.messages}
+          failedMessages={chat.failedMessages}
+          currentUserId={userId}
+          currentUserType={UserType.Driver}
+          studentId={chatRoute.student.id}
+          driverId={chatRoute.shift?.driver?.id ?? null}
+          input={chat.input}
+          onInputChange={chat.setInput}
+          onSend={chat.sendMessage}
+          onClose={() => setSelectedChatRoute(null)}
+          connected={chat.connected}
+          readOnly={chat.readOnly}
+          loading={chat.loading}
+          error={chat.error}
+        />
+      )}
       <ConfirmActionModal
         open={confirmRoute !== null}
         onOpenChange={(open) => {

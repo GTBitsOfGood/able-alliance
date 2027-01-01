@@ -47,6 +47,7 @@ type RideCardProps = {
   delaying?: boolean;
   onDriverAction?: (action: DriverRideAction) => void;
   onDriverDelayUpdated?: (route: DriverRouteResponse) => void;
+  onOpenChat?: () => void;
   noShowBusy?: boolean;
   driverActionBusy?: boolean;
 };
@@ -99,6 +100,7 @@ export function RideCard({
   delaying = false,
   onDriverAction,
   onDriverDelayUpdated,
+  onOpenChat,
   driverActionBusy = false,
   noShowBusy = false,
 }: RideCardProps) {
@@ -165,11 +167,6 @@ export function RideCard({
               >
                 {routeDisplayLabel(route)}
               </span>
-              {route.shift?.vehicle && route.shift?.vehicle.vehicleId && (
-                <span className="inline-flex items-center justify-center rounded-[9999px] bg-map-location-fill px-[2.4rem] py-[0.8rem] font-paragraph text-[1.8rem] leading-[2.4rem] font-normal whitespace-nowrap text-grey-text-strong tablet-down:px-[1.6rem] tablet-down:py-[0.8rem] tablet-down:text-[1.6rem] tablet-down:leading-8 tablet-down:whitespace-normal">
-                  Assigned vehicle ID {route.shift?.vehicle.vehicleId}
-                </span>
-              )}
             </div>
             {href ? (
               <Link
@@ -194,24 +191,15 @@ export function RideCard({
             tablet-down:w-full tablet-down:basis-auto
             tablet-down:p-[1.6rem_1.6rem_2.4rem]"
         >
-          {href ? (
-            <Link
-              href={`${href}?chat=1`}
-              className="box-border flex min-h-20 w-full min-w-0 items-center justify-center gap-[0.8rem] rounded-[0.4rem] border-none bg-brand-text p-[1.2rem] text-center text-[1.8rem] leading-[2.4rem] font-semibold whitespace-normal text-white no-underline not-disabled:hover:bg-brand-accent focus-visible:[outline:2px_solid_var(--color-brand-accent)] focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-45 tablet-down:h-[4.4rem] tablet-down:text-[1.6rem] tablet-down:leading-8"
-            >
-              <ChatsCircleIcon size={ICON_SIZES.control} aria-hidden="true" />
-              View chat
-            </Link>
-          ) : (
-            <button
-              type="button"
-              disabled
-              className="box-border flex min-h-20 w-full min-w-0 items-center justify-center gap-[0.8rem] rounded-[0.4rem] border-none bg-brand-text p-[1.2rem] text-center text-[1.8rem] leading-[2.4rem] font-semibold whitespace-normal text-white no-underline not-disabled:hover:bg-brand-accent focus-visible:[outline:2px_solid_var(--color-brand-accent)] focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-45"
-            >
-              <ChatsCircleIcon size={ICON_SIZES.control} aria-hidden="true" />
-              View chat
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={onOpenChat}
+            disabled={!onOpenChat}
+            className="box-border flex min-h-20 w-full min-w-0 items-center justify-center gap-[0.8rem] rounded-[0.4rem] border-none bg-brand-text p-[1.2rem] text-center text-[1.8rem] leading-[2.4rem] font-semibold whitespace-normal text-white no-underline not-disabled:hover:bg-brand-accent focus-visible:[outline:2px_solid_var(--color-brand-accent)] focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-45 tablet-down:h-[4.4rem] tablet-down:text-[1.6rem] tablet-down:leading-8"
+          >
+            <ChatsCircleIcon size={ICON_SIZES.control} aria-hidden="true" />
+            View chat
+          </button>
           <DriverDelayButton
             route={route}
             className="flex min-h-20 w-full min-w-0 items-center justify-center rounded-[0.4rem] border border-status-red-text py-[1.2rem] text-center font-paragraph text-[1.8rem] leading-[2.4rem] font-normal wrap-anywhere text-status-red-text not-disabled:cursor-pointer enabled:hover:bg-status-red-fill disabled:cursor-not-allowed disabled:cursor-not-allowed disabled:opacity-50 tablet-down:px-[1.6rem] tablet-down:py-[1.1rem] tablet-down:text-[1.6rem] tablet-down:leading-8 above-tablet:px-[1.6rem]"
