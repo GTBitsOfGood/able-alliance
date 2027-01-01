@@ -3,7 +3,7 @@ import { addDays, differenceInCalendarWeeks, format } from "date-fns";
 import { fromZonedTime, toZonedTime } from "date-fns-tz";
 import { expect } from "./fixtures";
 import { PERSONAS, VEHICLE } from "./seed";
-import { TRIP_WINDOW_MAX_MINUTES } from "@/constants/ridePolicy";
+import { TRIP_WINDOW_DEFAULT_MINUTES } from "@/constants/ridePolicy";
 
 const TZ = "America/New_York";
 const MINUTE = 60 * 1000;
@@ -199,10 +199,10 @@ export async function createRequestedRide(
       dropoffLocation,
       scheduledPickupTime: pickup.toISOString(),
       tripWindowStart: new Date(
-        pickup.getTime() - TRIP_WINDOW_MAX_MINUTES * MINUTE,
+        pickup.getTime() - TRIP_WINDOW_DEFAULT_MINUTES * MINUTE,
       ).toISOString(),
       tripWindowEnd: new Date(
-        pickup.getTime() + TRIP_WINDOW_MAX_MINUTES * MINUTE,
+        pickup.getTime() + TRIP_WINDOW_DEFAULT_MINUTES * MINUTE,
       ).toISOString(),
     },
   });

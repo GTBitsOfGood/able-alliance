@@ -1,6 +1,7 @@
 import { addDays, format } from "date-fns";
 import {
-  TRIP_WINDOW_MAX_MINUTES,
+  TRIP_WINDOW_DEFAULT_MINUTES,
+  RIDE_TIME_INCREMENT_MINUTES,
   SERVICE_END_TIME,
   SERVICE_START_TIME,
 } from "@/constants/ridePolicy";
@@ -89,8 +90,10 @@ export function getTripWindowBounds(pickupTime: string) {
         : value;
 
   return {
-    from: clamp(minutesToTime(Math.max(0, time - TRIP_WINDOW_MAX_MINUTES))),
-    to: clamp(minutesToTime(Math.min(1439, time + TRIP_WINDOW_MAX_MINUTES))),
+    from: clamp(minutesToTime(Math.max(0, time - TRIP_WINDOW_DEFAULT_MINUTES))),
+    to: clamp(
+      minutesToTime(Math.min(1439, time + TRIP_WINDOW_DEFAULT_MINUTES)),
+    ),
   };
 }
 
@@ -103,7 +106,10 @@ export function getEarliestPickupTime(date: Date): string | null {
   }
 
   const nextSlot =
-    Math.ceil((now.getHours() * 60 + now.getMinutes() + 1) / 15) * 15;
+    Math.ceil(
+      (now.getHours() * 60 + now.getMinutes() + 1) /
+        RIDE_TIME_INCREMENT_MINUTES,
+    ) * RIDE_TIME_INCREMENT_MINUTES;
 
   if (nextSlot >= 24 * 60) {
     return null;
@@ -149,19 +155,12 @@ export function getRideTimingError(
     return "Pickup time must fall within the trip window.";
   }
 
-  const limit = TRIP_WINDOW_MAX_MINUTES * 60_000;
-
   if (approvedWindow) {
     if (
       start < approvedWindow.tripWindowStart ||
       end > approvedWindow.tripWindowEnd
     )
       return "The trip must stay within the approved trip window.";
-  } else if (
-    pickup.getTime() - start.getTime() > limit ||
-    end.getTime() - pickup.getTime() > limit
-  ) {
-    return `Trip window must be within ${TRIP_WINDOW_MAX_MINUTES} minutes of the pickup time.`;
   }
 
   if (

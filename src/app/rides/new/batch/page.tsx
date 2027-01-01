@@ -8,7 +8,11 @@ import Link from "next/link";
 import { estDateKey, estNowWallClock, toEstUtc } from "@/utils/dateEst";
 import { useRouter } from "next/navigation";
 import { useLocations } from "@/hooks/useLocations";
-import { SERVICE_END_TIME } from "@/constants/ridePolicy";
+import {
+  SERVICE_END_TIME,
+  SERVICE_START_TIME,
+  RIDE_TIME_INCREMENT_MINUTES,
+} from "@/constants/ridePolicy";
 import { TimeInput } from "@/components/ui/TimeInput";
 import RecurrenceFields from "@/components/RecurrenceFields";
 import Switch from "@/components/ui/Switch";
@@ -281,7 +285,6 @@ export default function BatchRidePage() {
         <form onSubmit={submit}>
           <div className="flex flex-col gap-[1.6rem]">
             {rides.map((ride, index) => {
-              const bounds = getTripWindowBounds(ride.pickupTime);
               const [year, month, day] = ride.date.split("-").map(Number);
               const earliest = getEarliestPickupTime(
                 new Date(year, month - 1, day),
@@ -327,6 +330,7 @@ export default function BatchRidePage() {
                     <label className={fieldLabel}>
                       Pickup Time
                       <TimeInput
+                        minuteIncrement={RIDE_TIME_INCREMENT_MINUTES}
                         inputClassName={fieldInput}
                         value={ride.pickupTime}
                         onChange={(value) =>
@@ -344,19 +348,21 @@ export default function BatchRidePage() {
                       Trip Window
                       <span className="flex items-center gap-[0.8rem]">
                         <TimeInput
+                          minuteIncrement={RIDE_TIME_INCREMENT_MINUTES}
                           className="min-w-0 flex-1"
                           inputClassName={fieldInput}
                           value={ride.windowFrom}
                           onChange={(value) =>
                             updateRide(index, { windowFrom: value })
                           }
-                          min={bounds.from}
+                          min={SERVICE_START_TIME}
                           max={ride.pickupTime}
                           disabled={!ride.pickupTime}
                           aria-label={`Ride ${index + 1} earliest pickup`}
                         />
                         <span>—</span>
                         <TimeInput
+                          minuteIncrement={RIDE_TIME_INCREMENT_MINUTES}
                           className="min-w-0 flex-1"
                           inputClassName={fieldInput}
                           value={ride.windowTo}
@@ -364,7 +370,7 @@ export default function BatchRidePage() {
                             updateRide(index, { windowTo: value })
                           }
                           min={ride.pickupTime}
-                          max={bounds.to}
+                          max={SERVICE_END_TIME}
                           disabled={!ride.pickupTime}
                           aria-label={`Ride ${index + 1} latest drop-off`}
                         />

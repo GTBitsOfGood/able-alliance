@@ -23,7 +23,7 @@ import {
   SERVICE_END_TIME,
   SERVICE_START_TIME,
   STUDENT_EDIT_MIN_NOTICE_HOURS,
-  TRIP_WINDOW_MAX_MINUTES,
+  RIDE_TIME_INCREMENT_MINUTES,
 } from "@/constants/ridePolicy";
 import React, { useState, useEffect, useRef } from "react";
 import { useWindowSize } from "react-use";
@@ -565,7 +565,6 @@ export function RideForm({
 
   const earliestPickupTime =
     (selectedDate && getEarliestPickupTime(selectedDate)) ?? SERVICE_START_TIME;
-  const tripWindowBounds = getTripWindowBounds(pickupTime);
 
   // Reset the trip window around the new requested pickup
   // time (within service hours) whenever the pickup time changes.
@@ -719,21 +718,6 @@ export function RideForm({
 
     if (scheduledPickupDate <= new Date()) {
       setError("Pickup time cannot be in the past.");
-
-      return;
-    }
-
-    const windowLimitMs = TRIP_WINDOW_MAX_MINUTES * 60 * 1000;
-
-    if (
-      !admin &&
-      (scheduledPickupDate.getTime() - tripWindowStart.getTime() >
-        windowLimitMs ||
-        tripWindowEnd.getTime() - scheduledPickupDate.getTime() > windowLimitMs)
-    ) {
-      setError(
-        `Trip window must be within ${TRIP_WINDOW_MAX_MINUTES} minutes of the pickup time.`,
-      );
 
       return;
     }
@@ -984,6 +968,7 @@ export function RideForm({
                     onFocusCapture={scrollFieldIntoView}
                   >
                     <TimeInput
+                      minuteIncrement={RIDE_TIME_INCREMENT_MINUTES}
                       value={pickupTime}
                       onChange={updatePickupTime}
                       min={
@@ -1004,18 +989,12 @@ export function RideForm({
                 {/* Trip window */}
                 <div className={styles.formGroup}>
                   <h2 className={styles.formGroupTitle}>Trip Window</h2>
-                  <p
-                    className={`${styles.fieldDescription} ${tripWindowErrorField ? "compact-form:text-status-red-text" : ""}`}
-                  >
-                    {admin ? (
-                      "Pickup and drop-off must stay within the student's trip window."
-                    ) : (
-                      <>
-                        Must be ±{TRIP_WINDOW_MAX_MINUTES} mins from requested
-                        pickup time.
-                      </>
-                    )}
-                  </p>
+                  {admin && (
+                    <p className={styles.fieldDescription}>
+                      Pickup and drop-off must stay within the student&apos;s
+                      trip window.
+                    </p>
+                  )}
                   <div className="flex w-full items-center gap-4">
                     <div className={styles.tripWindowField}>
                       <label
@@ -1029,11 +1008,12 @@ export function RideForm({
                         onFocusCapture={scrollFieldIntoView}
                       >
                         <TimeInput
+                          minuteIncrement={RIDE_TIME_INCREMENT_MINUTES}
                           id="trip-window-from"
                           value={tripWindowFromTime}
                           disabled={admin}
                           onChange={setTripWindowFromTime}
-                          min={tripWindowBounds.from}
+                          min={SERVICE_START_TIME}
                           max={pickupTime}
                           inputClassName={styles.tripWindowInput}
                           className="static! w-full"
@@ -1060,12 +1040,13 @@ export function RideForm({
                         onFocusCapture={scrollFieldIntoView}
                       >
                         <TimeInput
+                          minuteIncrement={RIDE_TIME_INCREMENT_MINUTES}
                           id="trip-window-to"
                           value={tripWindowToTime}
                           disabled={admin}
                           onChange={setTripWindowToTime}
                           min={pickupTime}
-                          max={tripWindowBounds.to}
+                          max={SERVICE_END_TIME}
                           inputClassName={styles.tripWindowInput}
                           className="static! w-full"
                         />

@@ -1,6 +1,12 @@
 "use client";
 
-import React, { useState, useRef, useEffect, useCallback } from "react";
+import React, {
+  useState,
+  useRef,
+  useEffect,
+  useCallback,
+  useMemo,
+} from "react";
 
 function makeSlots(step: number): { value: string; label: string }[] {
   const slots = [];
@@ -36,9 +42,10 @@ function filterSlots(
   query: string,
   min?: string,
   max?: string,
+  incrementSlots?: { value: string; label: string }[],
 ): { value: string; label: string }[] {
   const q = query.trim().toLowerCase();
-  const source = (q ? MINUTE_SLOTS : QUARTER_SLOTS).filter(
+  const source = (incrementSlots ?? (q ? MINUTE_SLOTS : QUARTER_SLOTS)).filter(
     (slot) => (!min || slot.value >= min) && (!max || slot.value <= max),
   );
   if (!q) return source;
@@ -63,6 +70,8 @@ type TimeInputProps = {
   min?: string;
   /** Latest selectable time, inclusive, in HH:MM format. */
   max?: string;
+  /** Minute spacing for both dropdown options and search results. */
+  minuteIncrement?: number;
   disabled?: boolean;
   "aria-label"?: string;
 };
@@ -76,6 +85,7 @@ export function TimeInput({
   id,
   min,
   max,
+  minuteIncrement,
   disabled,
   "aria-label": ariaLabel,
 }: TimeInputProps) {
@@ -86,7 +96,11 @@ export function TimeInput({
   const wrapperRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
-  const slots = filterSlots(draft, min, max);
+  const incrementSlots = useMemo(
+    () => (minuteIncrement ? makeSlots(minuteIncrement) : undefined),
+    [minuteIncrement],
+  );
+  const slots = filterSlots(draft, min, max, incrementSlots);
 
   const commit = useCallback(
     (slot: { value: string; label: string }) => {
