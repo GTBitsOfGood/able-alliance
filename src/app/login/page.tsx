@@ -85,7 +85,7 @@ export default async function LoginPage({
           </div>
 
           <h1 className="m-0 w-full text-center font-['Visby_Light'] text-[4rem] leading-[4.8rem] text-black not-italic compact-login:text-5xl compact-login:leading-[3.8rem]">
-            Student Paratransit Service
+            GT Paratransit
           </h1>
 
           <Link

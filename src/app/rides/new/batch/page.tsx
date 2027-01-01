@@ -2,7 +2,7 @@
 
 import { apiRequest } from "@/lib/apiClient";
 import { ICON_SIZES } from "@/styles/iconSizes";
-import { ArrowLeftIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, TrashIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { estDateKey, estNowWallClock, toEstUtc } from "@/utils/dateEst";
@@ -301,7 +301,8 @@ export default function BatchRidePage() {
                     {rides.length > 1 && (
                       <Button
                         type="button"
-                        className="cursor-pointer border-0 bg-transparent text-[#d82c32] [font:1.6rem_var(--font-paragraph)]"
+                        className="m-[0.4rem_0.8rem_0.4rem_0]! inline-flex items-center gap-[0.8rem] rounded-[0.4rem]! border! border-status-red-text! bg-status-red-fill! px-[1.2rem]! py-[0.8rem]! text-[1.4rem]! font-semibold text-status-red-text! hover:bg-status-red-stroke-weak!"
+                        aria-label={`Remove ride ${index + 1}`}
                         onClick={() =>
                           setRides((current) =>
                             current.filter(
@@ -310,6 +311,10 @@ export default function BatchRidePage() {
                           )
                         }
                       >
+                        <TrashIcon
+                          size={ICON_SIZES.inline}
+                          aria-hidden="true"
+                        />
                         Remove
                       </Button>
                     )}

@@ -6,12 +6,9 @@ import { SignOutIcon } from "@phosphor-icons/react";
 import { hasUserType, isAdmin, userTypeLabel } from "@/utils/userTypes";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { formatEstDate, formatEstTime } from "@/utils/dateEst";
 import Button from "@/components/ui/Button";
 import TextInput from "@/components/ui/TextInput";
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
-import { ProfileRidesTab } from "./ProfileRidesTab";
 import { UserType } from "@db/generated/enums";
 import Switch from "@/components/ui/Switch";
 import { type DriverProfileResponse } from "@/services/users";
@@ -19,8 +16,6 @@ import { type UserResponse } from "@/types/api";
 
 enum ProfileTab {
   Profile = "profile",
-  Rides = "rides",
-  Shifts = "shifts",
   Settings = "settings",
 }
 type ProfileUserResponse = UserResponse | DriverProfileResponse;
@@ -235,12 +230,6 @@ export function ProfileView({
     canEdit &&
     (hasUserType(displayUser, UserType.Student) ||
       hasUserType(displayUser, UserType.Driver));
-  const showShiftsTab = canEdit && hasUserType(displayUser, UserType.Driver);
-  const showRidesTab =
-    (hasUserType(displayUser, UserType.Student) ||
-      hasUserType(displayUser, UserType.Driver)) &&
-    (viewerType === UserType.Admin || viewerType === UserType.SuperAdmin);
-
   return (
     <div className="box-border min-h-screen bg-solid-bg-base px-(--layout-content-pad-x) py-(--layout-content-pad-y)">
       <div className="mx-auto w-full max-w-(--layout-content-max)">
@@ -270,24 +259,6 @@ export function ProfileView({
           >
             Profile
           </button>
-          {showRidesTab && (
-            <button
-              type="button"
-              className={`relative -mb-px cursor-pointer border-b-[3px] border-b-transparent bg-transparent px-[2.4rem] py-[1.2rem] font-paragraph text-[1.6rem] font-normal text-grey-text-weak [transition:color_0.15s] hover:text-grey-text-strong ${activeTab === ProfileTab.Rides ? "border-b-2! border-b-grey-text-strong! font-semibold text-grey-text-strong!" : ""}`}
-              onClick={() => setActiveTab(ProfileTab.Rides)}
-            >
-              Rides
-            </button>
-          )}
-          {showShiftsTab && (
-            <button
-              type="button"
-              className={`relative -mb-px cursor-pointer border-b-[3px] border-b-transparent bg-transparent px-[2.4rem] py-[1.2rem] font-paragraph text-[1.6rem] font-normal text-grey-text-weak [transition:color_0.15s] hover:text-grey-text-strong ${activeTab === ProfileTab.Shifts ? "border-b-2! border-b-grey-text-strong! font-semibold text-grey-text-strong!" : ""}`}
-              onClick={() => setActiveTab(ProfileTab.Shifts)}
-            >
-              Shifts
-            </button>
-          )}
           {showSettingsTab && (
             <button
               type="button"
@@ -298,18 +269,6 @@ export function ProfileView({
             </button>
           )}
         </div>
-
-        {/* Rides tab */}
-        {activeTab === ProfileTab.Rides && showRidesTab && (
-          <ProfileRidesTab
-            userId={displayUser.id}
-            userType={
-              hasUserType(displayUser, UserType.Student)
-                ? UserType.Student
-                : UserType.Driver
-            }
-          />
-        )}
 
         {/* Card */}
         {activeTab === ProfileTab.Profile && (
@@ -723,16 +682,6 @@ export function ProfileView({
           </section>
         )}
 
-        {activeTab === ProfileTab.Shifts &&
-          showShiftsTab &&
-          "shifts" in displayUser && (
-            <Shifts
-              user={displayUser}
-              canEdit={canEdit}
-              viewerType={viewerType}
-            />
-          )}
-
         {isOwnProfile && (
           // eslint-disable-next-line @next/next/no-html-link-for-pages
           <a
@@ -783,54 +732,5 @@ export function ProfileView({
         )}
       </div>
     </div>
-  );
-}
-
-function Shifts({
-  user,
-  canEdit,
-  viewerType,
-}: {
-  user: UserResponse;
-  canEdit: boolean;
-  viewerType: UserType;
-}) {
-  if (!hasUserType(user, UserType.Driver)) return null;
-
-  const shifts = user.shifts.filter((s) => new Date(s.endsAt) > new Date());
-
-  return (
-    <section className="max-w-6xl rounded-[0.8rem] border border-grey-off-state bg-solid-bg-base p-[3.2rem]">
-      <div className="mb-[2.8rem] flex items-center justify-between gap-4">
-        <h2 className="m-0 font-heading text-desktop-heading-4 text-grey-text-strong">
-          Driver Shifts
-        </h2>
-        {canEdit &&
-          (viewerType === UserType.Admin ||
-            viewerType === UserType.SuperAdmin) && (
-            <Link href="/admin/shifts">Manage shifts</Link>
-          )}
-      </div>
-      <div className="flex flex-col gap-8">
-        {!shifts.length && <p>No upcoming shifts scheduled.</p>}
-        {shifts.map((s) => (
-          <div key={s.id} className="mt-6 flex flex-row items-center">
-            <div className="flex-4">
-              {formatEstDate(new Date(s.startsAt), {
-                weekday: "short",
-                month: "short",
-                day: "numeric",
-              })}
-            </div>
-            <div className="flex flex-6 flex-row">
-              <span className="mr-4 w-fit rounded-lg bg-grey-stroke-weak px-4 py-2">
-                {formatEstTime(new Date(s.startsAt))} –{" "}
-                {formatEstTime(new Date(s.endsAt))} ET · {s.vehicle.name}
-              </span>
-            </div>
-          </div>
-        ))}
-      </div>
-    </section>
   );
 }

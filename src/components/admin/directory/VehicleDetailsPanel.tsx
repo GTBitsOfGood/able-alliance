@@ -7,7 +7,6 @@ import { useEffect, useState } from "react";
 import Button from "@/components/ui/Button";
 import TextInput from "@/components/ui/TextInput";
 import Dropdown from "@/components/ui/Dropdown";
-import { ProfileRidesTab } from "@/components/profile/ProfileRidesTab";
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
 import { type Vehicle, VehicleAccessibility } from "@db/generated/browser";
 
@@ -309,14 +308,6 @@ export default function VehicleDetailsPanel({
             </div>
           </>
         )}
-      </div>
-
-      {/* Assigned Rides */}
-      <div className="flex flex-col gap-[0.8rem]">
-        <h2 className="font-heading text-(length:--text-desktop-heading-3) font-bold">
-          Assigned Rides
-        </h2>
-        <ProfileRidesTab userId={vehicleId} userType="Vehicle" />
       </div>
 
       <ConfirmActionModal

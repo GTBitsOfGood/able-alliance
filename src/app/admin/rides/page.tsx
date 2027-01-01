@@ -3,7 +3,7 @@
 import { apiRequest } from "@/lib/apiClient";
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
 import { RouteStatus, UserType } from "@db/generated/enums";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { EDITABLE_RIDE_STATUSES, routeStatusLabels } from "@/utils/routeStatus";
 import { useMemo, useState } from "react";
 import EnhancedTable, {
@@ -115,9 +115,11 @@ function defaultOrder(a: RouteEntry, b: RouteEntry) {
 
 export default function AdminRidesPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   const {
     routes,
+    vehicles,
     actionRequiredCount: actionCount,
     loading,
     error,
@@ -127,6 +129,10 @@ export default function AdminRidesPage() {
   } = useAdminRides();
 
   const [statuses, setStatuses] = useState<string[]>([]);
+  const [vehicleIds, setVehicleIds] = useState<string[]>(() => {
+    const vehicleId = searchParams.get("vehicle");
+    return vehicleId ? [vehicleId] : [];
+  });
   const [pickups, setPickups] = useState<string[]>([]);
   const [dropoffs, setDropoffs] = useState<string[]>([]);
   const [attentionOnly, setAttentionOnly] = useState(false);
@@ -155,6 +161,9 @@ export default function AdminRidesPage() {
         ]),
       ).values(),
     ].sort((a, b) => a.label.localeCompare(b.label));
+  const vehicleOptions = vehicles
+    .map((vehicle) => ({ value: vehicle.id, label: vehicle.name }))
+    .sort((a, b) => a.label.localeCompare(b.label));
 
   const visibleRoutes = useMemo(
     () =>
@@ -162,6 +171,9 @@ export default function AdminRidesPage() {
         .filter(
           (route) =>
             (!statuses.length || statuses.includes(route.status)) &&
+            (!vehicleIds.length ||
+              (route.shift?.vehicle?.id &&
+                vehicleIds.includes(route.shift.vehicle.id))) &&
             (!pickups.length || pickups.includes(route.pickup.id)) &&
             (!dropoffs.length || dropoffs.includes(route.dropoff.id)) &&
             (!attentionOnly ||
@@ -169,7 +181,7 @@ export default function AdminRidesPage() {
               route.status === RouteStatus.Requested),
         )
         .sort(defaultOrder),
-    [routes, statuses, pickups, dropoffs, attentionOnly],
+    [routes, statuses, vehicleIds, pickups, dropoffs, attentionOnly],
   );
 
   const handleCancel = async () => {
@@ -347,6 +359,12 @@ export default function AdminRidesPage() {
                   options={statusOptions}
                   selected={statuses}
                   onChange={setStatuses}
+                />
+                <RideFilter
+                  label="Vehicle"
+                  options={vehicleOptions}
+                  selected={vehicleIds}
+                  onChange={setVehicleIds}
                 />
                 <RideFilter
                   label="Pickup"

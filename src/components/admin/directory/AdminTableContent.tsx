@@ -304,13 +304,8 @@ export default function AdminTableContent({
         <>
           <div className="mb-[2.4rem]">
             <h1 className="font-heading text-mobile-display desktop:text-desktop-display">
-              {table === AdminTableType.Locations ? "Configurations" : table}
+              {table}
             </h1>
-            {table === AdminTableType.Locations && (
-              <h2 className="mt-[1.6rem] font-heading text-mobile-heading-3 text-grey-text-strong desktop:text-desktop-heading-3">
-                Pickup &amp; Dropoff Locations
-              </h2>
-            )}
           </div>
           {deleteError && (
             <p className="mb-4 text-sm text-amber-700" role="alert">

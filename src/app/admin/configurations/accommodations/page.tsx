@@ -118,18 +118,13 @@ export default function AccommodationsPage() {
 
   return (
     <div className="relative flex w-full min-w-0 flex-1 flex-col px-(--layout-admin-pad-x) py-(--layout-content-pad-y)">
-      <h1 className="mb-[2.4rem] font-heading text-mobile-display desktop:text-desktop-display">
-        Configurations
-      </h1>
+      <h1 className={pageHeadingStyle}>Accommodations</h1>
       {loading ? (
         <p className="text-2xl text-grey-text-weak">Loading…</p>
       ) : (
         <div>
-          <h2 className={subheadingStyle}>Accommodations</h2>
-
           {editing ? (
             <div className="flex flex-col gap-[1.2rem]">
-              {/* Existing items — editable */}
               {draft.map((item) => (
                 <div key={item.id} className={rowStyle}>
                   <input
@@ -147,7 +142,6 @@ export default function AccommodationsPage() {
                 </div>
               ))}
 
-              {/* Pending new items */}
               {pendingNew.map((label, idx) => (
                 <div key={idx} className={rowStyle}>
                   <div className={itemBoxStyle}>{label}</div>
@@ -161,7 +155,6 @@ export default function AccommodationsPage() {
                 </div>
               ))}
 
-              {/* New input row */}
               <div className={rowStyle}>
                 <input
                   className={newInputStyle}
@@ -227,6 +220,9 @@ export default function AccommodationsPage() {
     </div>
   );
 }
+
+const pageHeadingStyle =
+  "m-[0_0_2.4rem] font-heading text-mobile-display text-grey-text-strong desktop:text-desktop-display";
 
 const subheadingStyle =
   "font-heading text-[2.4rem] font-bold text-grey-text-strong mb-8";
