@@ -356,79 +356,82 @@ export function RideCard({
           tablet-down:basis-auto
           tablet-down:gap-[1.2rem] tablet-down:p-[1.6rem_1.6rem_2.4rem]"
       >
-        {chatEligible && href ? (
+        {route.status === RouteStatus.ActionRequiredByStudent ? (
           <Link
-            href={`${href}?chat=1`}
-            className={`${studentAction} gap-[0.8rem] bg-brand-text font-semibold text-white no-underline not-disabled:hover:bg-brand-accent disabled:cursor-not-allowed disabled:opacity-45`}
+            href={`/rides/${route.id}/review`}
+            className={`${studentAction} bg-brand-text font-semibold text-white no-underline hover:bg-brand-accent`}
           >
-            <ChatsCircleIcon size={ICON_SIZES.control} aria-hidden="true" />
-            View chat
+            Review changes
           </Link>
         ) : (
-          <button
-            type="button"
-            className={`${studentAction} gap-[0.8rem] bg-brand-text font-semibold text-white not-disabled:hover:bg-brand-accent disabled:cursor-not-allowed disabled:opacity-45`}
-            disabled
-            title={chatDisabledReason}
-          >
-            <ChatsCircleIcon size={ICON_SIZES.control} aria-hidden="true" />
-            View chat
-          </button>
-        )}
-        {isRideChatOpen(route.status) && (
-          <div className="flex w-full flex-col gap-[2.2rem] tablet-down:gap-[1.2rem]">
-            {canStudentEditRide(route) ? (
+          <>
+            {chatEligible && href ? (
               <Link
-                href={`/rides/${route.id}/edit`}
-                className={`${studentAction} border border-brand-text font-semibold text-brand-text hover:bg-brand-fill`}
+                href={`${href}?chat=1`}
+                className={`${studentAction} gap-[0.8rem] bg-brand-text font-semibold text-white no-underline not-disabled:hover:bg-brand-accent disabled:cursor-not-allowed disabled:opacity-45`}
               >
-                Edit ride
+                <ChatsCircleIcon size={ICON_SIZES.control} aria-hidden="true" />
+                View chat
               </Link>
             ) : (
               <button
                 type="button"
+                className={`${studentAction} gap-[0.8rem] bg-brand-text font-semibold text-white not-disabled:hover:bg-brand-accent disabled:cursor-not-allowed disabled:opacity-45`}
                 disabled
-                className={`${studentAction} border border-grey-stroke-weak font-semibold text-grey-off-state`}
-                title={studentEditDisabledReason(route)}
+                title={chatDisabledReason}
               >
-                Edit ride
+                <ChatsCircleIcon size={ICON_SIZES.control} aria-hidden="true" />
+                View chat
               </button>
             )}
-            {route.status === RouteStatus.ActionRequiredByStudent && (
-              <Link
-                href={`/rides/${route.id}/review`}
-                className={`${studentAction} border border-brand-text font-semibold text-brand-text hover:bg-brand-fill`}
-              >
-                Review changes
-              </Link>
+            {isRideChatOpen(route.status) && (
+              <div className="flex w-full flex-col gap-[2.2rem] tablet-down:gap-[1.2rem]">
+                {canStudentEditRide(route) ? (
+                  <Link
+                    href={`/rides/${route.id}/edit`}
+                    className={`${studentAction} border border-brand-text font-semibold text-brand-text hover:bg-brand-fill`}
+                  >
+                    Edit ride
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    disabled
+                    className={`${studentAction} border border-grey-stroke-weak font-semibold text-grey-off-state`}
+                    title={studentEditDisabledReason(route)}
+                  >
+                    Edit ride
+                  </button>
+                )}
+                {(route.status === RouteStatus.Scheduled ||
+                  route.status === RouteStatus.EnRoute) &&
+                  onDelay && (
+                    <button
+                      type="button"
+                      className={`${studentAction} border border-status-red-text font-normal text-status-red-text enabled:hover:bg-status-red-fill disabled:cursor-not-allowed disabled:opacity-50`}
+                      onClick={() => onDelay(route.id)}
+                      disabled={delaying || cancelling}
+                    >
+                      {delaying ? "Delaying…" : "Delay ride"}
+                    </button>
+                  )}
+                {canCancel && onCancel && (
+                  <button
+                    type="button"
+                    className={`${studentAction} border border-status-red-text font-normal text-status-red-text enabled:hover:bg-status-red-fill disabled:cursor-not-allowed disabled:opacity-50`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onCancel(route.id);
+                    }}
+                    disabled={cancelling || delaying}
+                  >
+                    {cancelling ? "Cancelling…" : "Cancel ride"}
+                  </button>
+                )}
+              </div>
             )}
-            {(route.status === RouteStatus.Scheduled ||
-              route.status === RouteStatus.EnRoute) &&
-              onDelay && (
-                <button
-                  type="button"
-                  className={`${studentAction} border border-status-red-text font-normal text-status-red-text enabled:hover:bg-status-red-fill disabled:cursor-not-allowed disabled:opacity-50`}
-                  onClick={() => onDelay(route.id)}
-                  disabled={delaying || cancelling}
-                >
-                  {delaying ? "Delaying…" : "Delay ride"}
-                </button>
-              )}
-            {canCancel && onCancel && (
-              <button
-                type="button"
-                className={`${studentAction} border border-status-red-text font-normal text-status-red-text enabled:hover:bg-status-red-fill disabled:cursor-not-allowed disabled:opacity-50`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onCancel(route.id);
-                }}
-                disabled={cancelling || delaying}
-              >
-                {cancelling ? "Cancelling…" : "Cancel ride"}
-              </button>
-            )}
-          </div>
+          </>
         )}
       </div>
     </div>

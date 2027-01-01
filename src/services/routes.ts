@@ -1034,7 +1034,7 @@ export async function declineRideChange(
   return route;
 }
 
-/** Administrators may reject a proposal while preserving the approved itinerary. */
+/** Reject a proposal while preserving the approved itinerary. */
 export async function declineRideChangeKeepingOriginal(
   routeId: string,
   actor: RideActor,
@@ -1043,16 +1043,12 @@ export async function declineRideChangeKeepingOriginal(
   routeId = routeId.toLowerCase();
   const route = await db.$transaction(
     async (tx) => {
-      const { before, pending, admin } = await lockRideForReview(
+      const { before, pending } = await lockRideForReview(
         tx,
         routeId,
         actor,
         changeId,
       );
-      if (!admin)
-        throw new ForbiddenError(
-          "Only administrators can keep the original ride when declining.",
-        );
       const status = before.shiftId
         ? RouteStatus.Scheduled
         : RouteStatus.Requested;

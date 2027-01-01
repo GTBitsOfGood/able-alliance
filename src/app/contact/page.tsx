@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { PTS_CONTACT } from "@/constants/contact";
 import { ICON_SIZES } from "@/styles/iconSizes";
 import {

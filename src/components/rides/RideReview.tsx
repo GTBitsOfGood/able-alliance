@@ -2,12 +2,13 @@
 
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
 import { ICON_SIZES } from "@/styles/iconSizes";
-import { ArrowLeftIcon, InfoIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { RouteStatus } from "@db/generated/enums";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
+import InfoNote from "@/components/ui/InfoNote";
 import { useRouteUpdates } from "@/hooks/useRouteUpdates";
 import { useLatestRequest } from "@/hooks/useLatestRequest";
 import { formatEstDate, formatEstTime, isEstToday } from "@/utils/dateEst";
@@ -209,7 +210,7 @@ export default function RideReview({
             <p role="status">This ride is no longer awaiting your review.</p>
           )}
           {awaitingReview && (
-            <footer className="mt-auto max-w-full self-end pt-[4.8rem] tablet-down:w-full">
+            <footer className="mt-[2.4rem] max-w-full self-end tablet-down:w-full">
               <div className="flex flex-wrap justify-end gap-[1.6rem] [&_button]:font-bold">
                 <Button
                   variant="secondary"
@@ -218,36 +219,28 @@ export default function RideReview({
                   disabled={!!busy}
                   onClick={() => void decide(RideReviewAction.Decline)}
                 >
-                  {admin
-                    ? busy === RideReviewAction.Decline
-                      ? "Cancelling…"
-                      : "Decline & Cancel"
-                    : busy === RideReviewAction.Decline
-                      ? "Declining…"
-                      : "Decline"}
+                  {busy === RideReviewAction.Decline
+                    ? "Cancelling…"
+                    : "Decline & Cancel"}
                 </Button>
-                {admin && (
-                  <>
-                    <Button
-                      variant="secondary"
-                      size="large"
-                      disabled={!!busy}
-                      onClick={() => void decide(RideReviewAction.DeclineKeep)}
-                    >
-                      {busy === RideReviewAction.DeclineKeep
-                        ? "Keeping original…"
-                        : "Keep Original Time"}
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="large"
-                      disabled={!!busy}
-                      onClick={() => router.push(`/rides/${routeId}/edit`)}
-                    >
-                      Propose New Time
-                    </Button>
-                  </>
-                )}
+                <Button
+                  variant="secondary"
+                  size="large"
+                  disabled={!!busy}
+                  onClick={() => void decide(RideReviewAction.DeclineKeep)}
+                >
+                  {busy === RideReviewAction.DeclineKeep
+                    ? "Keeping original…"
+                    : "Keep Original Time"}
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="large"
+                  disabled={!!busy}
+                  onClick={() => router.push(`/rides/${routeId}/edit`)}
+                >
+                  Propose New Time
+                </Button>
                 <Button
                   variant="primary"
                   size="large"
@@ -257,16 +250,13 @@ export default function RideReview({
                   {busy === RideReviewAction.Accept ? "Accepting…" : "Accept"}
                 </Button>
               </div>
-              <p className="m-[1.6rem_0_0] flex items-center gap-[0.8rem] text-[1.6rem] leading-8 text-grey-text-weak [&_svg]:shrink-0">
-                <InfoIcon
-                  size={ICON_SIZES.control}
-                  weight="fill"
-                  aria-hidden="true"
-                />
-                {admin
-                  ? "Decline & Cancel will cancel the student’s ride. Keeping the original time or proposing a new time leaves the ride active."
-                  : "Declining will cancel your ride."}
-              </p>
+              <InfoNote className="mt-[1.6rem]">
+                <p>
+                  Decline &amp; Cancel will cancel{" "}
+                  {admin ? "the student’s" : "your"} ride. Keeping the original
+                  time or proposing a new time leaves the ride active.
+                </p>
+              </InfoNote>
             </footer>
           )}
         </>
