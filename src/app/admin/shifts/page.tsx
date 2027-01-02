@@ -19,6 +19,7 @@ import { TimeInput } from "@/components/ui/TimeInput";
 import Button from "@/components/ui/Button";
 import Dropdown from "@/components/ui/Dropdown";
 import DatePicker from "@/components/ui/DatePicker";
+import Filter from "@/components/ui/Filter";
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
 import WeekCalendar from "@/components/admin/WeekCalendar";
 import { estDateKey, parseCalendarDate } from "@/utils/dateEst";
@@ -44,6 +45,7 @@ import {
 
 const toolbarButton =
   "inline-flex min-h-[4.4rem] items-center justify-center gap-[0.6rem]";
+const shiftFilter = "min-h-[4.4rem]! px-[1.6rem]! text-desktop-paragraph-2!";
 const fieldLabel = "flex min-w-0 flex-1 flex-col gap-[0.6rem]";
 const fieldInput =
   "w-full min-w-0 rounded-[0.4rem] border border-grey-stroke-weak bg-solid-bg-base p-[0.8rem] text-grey-text-strong";
@@ -121,7 +123,8 @@ export default function ShiftsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [editor, setEditor] = useState<Editor | null>(null);
-  const [driverFilter, setDriverFilter] = useState("");
+  const [driverFilter, setDriverFilter] = useState<string[]>([]);
+  const [vehicleFilter, setVehicleFilter] = useState<string[]>([]);
   const [expanded, setExpanded] = useState<ShiftCoverage | null>(null);
   const [copyOpen, setCopyOpen] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -130,7 +133,7 @@ export default function ShiftsPage() {
   const savingRef = useRef(false);
   const current = data?.week === week ? data : null;
   const selectedDriver = data?.drivers.find(
-    (driver) => driver.id === driverFilter,
+    (driver) => driverFilter.length === 1 && driver.id === driverFilter[0],
   );
 
   const driverId = selectedDriver?.id ?? "";
@@ -279,7 +282,7 @@ export default function ShiftsPage() {
   }
 
   const copyCandidates = (current?.previous ?? []).filter((s) => {
-    if (driverId && s.driverId !== driverId) return false;
+    if (driverFilter.length && !driverFilter.includes(s.driverId)) return false;
 
     const startDay = estDateKey(new Date(s.startsAt));
     const copied = copyShift(s);
@@ -414,7 +417,7 @@ export default function ShiftsPage() {
       )}
 
       <div
-        className="flex flex-wrap items-center justify-end gap-4 [&>nav]:w-[min(35rem,100%)] [@container(max-width:49rem)]:justify-between
+        className="flex flex-wrap items-center justify-end gap-4 [&>nav]:w-[min(39rem,100%)] [@container(max-width:49rem)]:justify-between
           [@container(max-width:49rem)]:gap-2 [@container(max-width:78rem)]:[&>nav]:w-full"
         role="group"
         aria-label="Shift actions"
@@ -428,19 +431,28 @@ export default function ShiftsPage() {
           allowPastWeeks
           disabled={saving}
         />
-        <Dropdown
-          name="driverFilter"
-          className="mr-auto h-[4.4rem] w-[clamp(16rem,19cqi,23rem)] min-w-0! [&>button]:rounded-[0.4rem] [&>button]:px-[1.2rem] [&>button]:text-grey-text-strong [@container(max-width:49rem)]:w-full"
-          aria-label="Filter by driver"
-          placeholder="All drivers"
-          disabled={busy}
-          value={driverId}
-          options={["", ...(data?.drivers.map((d) => d.id) ?? [])]}
-          renderOption={driverOption}
-          onSelectionChange={(value) => {
-            if (typeof value === "string") setDriverFilter(value);
-          }}
-        />
+        <div className="mr-auto flex flex-wrap items-center gap-4">
+          <Filter
+            className={shiftFilter}
+            label="Drivers"
+            options={(data?.drivers ?? []).map((driver) => ({
+              value: driver.id,
+              label: `${driver.firstName} ${driver.lastName}`,
+            }))}
+            selected={driverFilter}
+            onChange={setDriverFilter}
+          />
+          <Filter
+            className={shiftFilter}
+            label="Vehicles"
+            options={(data?.vehicles ?? []).map((vehicle) => ({
+              value: vehicle.id,
+              label: `${vehicle.name} · ${vehicle.vehicleId}`,
+            }))}
+            selected={vehicleFilter}
+            onChange={setVehicleFilter}
+          />
+        </div>
         <button
           className={`cursor-pointer rounded-[0.4rem] border border-brand-stroke-strong bg-solid-bg-base px-[1.6rem] py-[0.9rem] font-paragraph text-desktop-paragraph-2 font-semibold whitespace-nowrap text-brand-text enabled:hover:bg-brand-fill disabled:cursor-not-allowed disabled:opacity-50 ${toolbarButton ?? ""} [@container(max-width:98rem)]:px-[0.8rem]`}
           aria-label="Copy previous week"
@@ -513,6 +525,8 @@ export default function ShiftsPage() {
               days={days}
               colors={current.colors}
               driverId={driverId}
+              driverIds={driverFilter}
+              vehicleIds={vehicleFilter}
               disabled={busy}
               onCreate={(range) => edit(undefined, range)}
               onEdit={edit}

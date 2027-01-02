@@ -5,16 +5,18 @@ import { CaretDownIcon, CheckIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { DropdownMenu } from "radix-ui";
 
-export default function RideFilter({
+export default function Filter({
   label,
   options,
   selected,
   onChange,
+  className = "",
 }: {
   label: string;
   options: { value: string; label: string }[];
   selected: string[];
   onChange: (values: string[]) => void;
+  className?: string;
 }) {
   const [query, setQuery] = useState("");
   const filteredOptions = options.filter((option) =>
@@ -31,10 +33,10 @@ export default function RideFilter({
       <DropdownMenu.Trigger asChild>
         <button
           type="button"
-          className="inline-flex min-h-[3.8rem] cursor-pointer items-center justify-center gap-[0.8rem] rounded-[0.4rem] border
+          className={`inline-flex min-h-[3.8rem] cursor-pointer items-center justify-center gap-[0.8rem] rounded-[0.4rem] border
             border-grey-text-strong bg-solid-bg-base px-4 py-[0.8rem] font-paragraph text-(length:--text-mobile-paragraph-2) leading-8
             font-semibold text-grey-text-strong focus-visible:[outline:2px_solid_var(--color-brand-stroke-strong)]
-            focus-visible:outline-offset-2 data-[active='true']:border-transparent data-[active='true']:bg-[#dedbdb]"
+            focus-visible:outline-offset-2 data-[active='true']:border-transparent data-[active='true']:bg-[#dedbdb] ${className}`}
           data-active={selected.length > 0}
           aria-label={`${label} filter${selected.length ? `, ${selected.length} selected` : ""}`}
         >

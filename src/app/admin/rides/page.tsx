@@ -13,7 +13,7 @@ import EnhancedTable, {
   type TableDataRow,
 } from "@/components/ui/EnhancedTable";
 import RideEntityChip from "@/components/admin/rides/RideEntityChip";
-import RideFilter from "@/components/admin/rides/RideFilter";
+import Filter from "@/components/ui/Filter";
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
 import CancelScopeOptions from "@/components/CancelScopeOptions";
 import { CancelScope } from "@/types/rideSeries";
@@ -455,37 +455,37 @@ export default function AdminRidesPage() {
                   active={attentionOnly}
                   onChange={setAttentionOnly}
                 />
-                <RideFilter
+                <Filter
                   label="Status"
                   options={statusOptions}
                   selected={statuses}
                   onChange={setStatuses}
                 />
-                <RideFilter
+                <Filter
                   label="Student"
                   options={studentOptions}
                   selected={studentIds}
                   onChange={setStudentIds}
                 />
-                <RideFilter
+                <Filter
                   label="Driver"
                   options={driverOptions}
                   selected={driverIds}
                   onChange={setDriverIds}
                 />
-                <RideFilter
+                <Filter
                   label="Vehicle"
                   options={vehicleOptions}
                   selected={vehicleIds}
                   onChange={setVehicleIds}
                 />
-                <RideFilter
+                <Filter
                   label="Pickup"
                   options={locationOptions("pickup")}
                   selected={pickups}
                   onChange={setPickups}
                 />
-                <RideFilter
+                <Filter
                   label="Dropoff"
                   options={locationOptions("dropoff")}
                   selected={dropoffs}

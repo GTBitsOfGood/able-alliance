@@ -185,6 +185,8 @@ export default function WeekCalendar({
   days,
   colors,
   driverId,
+  driverIds,
+  vehicleIds,
   disabled,
   onCreate,
   onEdit,
@@ -197,6 +199,8 @@ export default function WeekCalendar({
   }[];
   colors: ReadonlyMap<string, string>;
   driverId: string;
+  driverIds: string[];
+  vehicleIds: string[];
   disabled: boolean;
   onCreate: (range: Pick<ShiftInput, "startsAt" | "endsAt">) => void;
   onEdit: (shift: CalendarShift) => void;
@@ -212,9 +216,11 @@ export default function WeekCalendar({
   const calendarDays = useMemo(
     () =>
       days.map(({ day, shifts, gaps }) => {
-        const visible = driverId
-          ? shifts.filter((s) => s.driverId === driverId)
-          : shifts;
+        const visible = shifts.filter(
+          (shift) =>
+            (!driverIds.length || driverIds.includes(shift.driverId)) &&
+            (!vehicleIds.length || vehicleIds.includes(shift.vehicleId)),
+        );
 
         return {
           day,
@@ -227,7 +233,7 @@ export default function WeekCalendar({
           })),
         };
       }),
-    [days, driverId],
+    [days, driverIds, vehicleIds],
   );
 
   function cancel() {
@@ -476,7 +482,9 @@ export default function WeekCalendar({
                   )}
                 </span>
                 <small className="font-normal text-grey-text-weak">
-                  {driverId && count > 0 ? `${blocks.length} of ` : null}
+                  {(driverIds.length > 0 || vehicleIds.length > 0) && count > 0
+                    ? `${blocks.length} of `
+                    : null}
                   {count} {count === 1 ? "shift" : "shifts"}
                 </small>
               </div>

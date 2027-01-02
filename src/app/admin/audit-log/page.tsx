@@ -8,7 +8,7 @@ import EnhancedTable, {
   type TableColumn,
   type TableDataRow,
 } from "@/components/ui/EnhancedTable";
-import RideFilter from "@/components/admin/rides/RideFilter";
+import Filter from "@/components/ui/Filter";
 import AuditHistoryModal from "@/components/admin/AuditHistoryModal";
 import {
   actorName,
@@ -191,7 +191,7 @@ export default function AuditLogPage() {
         }
         filters={
           <>
-            <RideFilter
+            <Filter
               label="Entity"
               options={(data?.entityTypes ?? []).map((type) => ({
                 value: type,
@@ -200,7 +200,7 @@ export default function AuditLogPage() {
               selected={entityTypes}
               onChange={(values) => changeFilters(setEntityTypes, values)}
             />
-            <RideFilter
+            <Filter
               label="Action"
               options={[
                 AuditAction.Create,
