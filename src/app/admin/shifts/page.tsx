@@ -357,9 +357,9 @@ export default function ShiftsPage() {
   if (status === "loading" || !isAdmin) return null;
 
   return (
-    <div className="@container flex min-w-0 flex-1 flex-col gap-[1.8rem]! px-(--layout-admin-pad-x) pt-(--layout-content-pad-y) pb-[2.4rem] font-paragraph text-mobile-paragraph-2 text-grey-text-strong max-tablet:gap-8 [&_:is(button,input,select,a):focus-visible]:[outline:0.2rem_solid_var(--color-brand-text)] [&_:is(button,input,select,a):focus-visible]:outline-offset-2 [&_button:disabled]:cursor-not-allowed [&_button:disabled]:opacity-50 [@media(max-width:700px)]:px-[1.6rem]">
+    <div className="@container flex min-w-0 flex-1 flex-col gap-[1.8rem]! px-(--layout-admin-pad-x) pt-(--layout-content-pad-y) pb-[2.4rem] font-paragraph text-mobile-paragraph-2 text-grey-text-strong max-tablet:gap-8 [&_:is(button,input,select,a):focus-visible]:[outline:0.2rem_solid_var(--color-brand-text)] [&_:is(button,input,select,a):focus-visible]:outline-offset-2 [&_button:disabled]:cursor-not-allowed [&_button:disabled]:opacity-50">
       <header className="flex flex-wrap items-center justify-between gap-[1.2rem]">
-        <h1 className="m-0 font-heading text-mobile-heading-1 desktop:text-desktop-heading-1">
+        <h1 className="m-0 font-heading text-mobile-display desktop:text-desktop-display">
           Shifts
         </h1>
         {notices.length > 0 && (

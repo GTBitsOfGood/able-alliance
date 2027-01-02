@@ -163,7 +163,7 @@ export default function AuditLogPage() {
   }
 
   return (
-    <div className="flex min-h-full min-w-0 flex-1 flex-col gap-6 px-(--layout-admin-pad-x) py-(--layout-content-pad-y) lg:pt-[6.4rem] lg:pr-[2.6rem] lg:pl-[5.6rem]">
+    <div className="flex min-h-full min-w-0 flex-1 flex-col gap-6 px-(--layout-admin-pad-x) py-(--layout-content-pad-y)">
       <h1 className="font-heading text-mobile-display desktop:text-desktop-display">
         Audit Log
       </h1>

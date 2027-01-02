@@ -96,7 +96,7 @@ export default function AdminChatsPage() {
       aria-label="Ride chats"
     >
       <div
-        className={`flex min-w-0 flex-col gap-[5.4rem] overflow-y-auto px-8 py-[2.4rem] desktop:px-[clamp(2rem,4.1vw,5.9rem)] desktop:py-18 ${selected ? "max-desktop:hidden" : ""}`}
+        className={`flex min-w-0 flex-col gap-[5.4rem] overflow-y-auto px-(--layout-admin-pad-x) py-(--layout-content-pad-y) ${selected ? "max-desktop:hidden" : ""}`}
       >
         {error && (
           <div

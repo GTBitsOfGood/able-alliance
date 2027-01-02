@@ -412,7 +412,7 @@ export default function AdminRidesPage() {
   });
 
   return (
-    <div className="relative flex w-full min-w-0 flex-1 flex-col px-(--layout-admin-pad-x) py-(--layout-content-pad-y) lg:pt-[6.4rem] lg:pr-[2.6rem] lg:pl-[5.6rem]">
+    <div className="relative flex w-full min-w-0 flex-1 flex-col px-(--layout-admin-pad-x) py-(--layout-content-pad-y)">
       <h1 className="mb-[2.4rem] font-heading text-mobile-display desktop:text-desktop-display">
         Rides
       </h1>

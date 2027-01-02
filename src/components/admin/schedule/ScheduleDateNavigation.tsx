@@ -30,7 +30,7 @@ export default function ScheduleDateNavigation({
   return (
     <>
       <header className="flex items-center justify-between gap-[1.6rem] max-tablet:flex-wrap max-tablet:items-start">
-        <h1 className="font-heading text-mobile-display tablet:text-mobile-heading-1 desktop:text-desktop-heading-1">
+        <h1 className="font-heading text-mobile-display desktop:text-desktop-display">
           Schedule
         </h1>
         <DatePicker
