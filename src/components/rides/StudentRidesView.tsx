@@ -251,7 +251,7 @@ export default function StudentRidesView({ userId }: { userId: string }) {
   }
 
   const requestRideButton = (
-    <div className="relative flex h-[4.8rem] w-64.25 flex-nowrap gap-0 tablet-down:w-full tablet-down:flex-row tablet-down:gap-0">
+    <div className="relative flex h-[4.8rem] w-[25.7rem] shrink-0 flex-nowrap gap-0 tablet-down:w-full tablet-down:flex-row tablet-down:gap-0">
       <Link
         href="/rides/new"
         className="flex min-w-0 flex-1 items-center justify-center gap-[0.8rem] rounded-[0.4rem_0_0_0.4rem] bg-brand-text
