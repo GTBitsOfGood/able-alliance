@@ -8,7 +8,9 @@ import {
 } from "@phosphor-icons/react";
 import { useEffect, useRef, type ReactNode } from "react";
 import ChatSystemMessage from "@/components/ChatSystemMessage";
-import type { ChatMessageResponse } from "@/types/api";
+import type { useRideChat } from "@/hooks/useRideChat";
+import { formatEstTime } from "@/utils/dateEst";
+import type { ChatMessageResponse, RouteResponse } from "@/types/api";
 import { getChatSenderType, isOwnChatMessage } from "@/utils/chat";
 import { UserType } from "@db/generated/enums";
 
@@ -275,3 +277,47 @@ const styles = {
   noMessages:
     "flex items-center justify-center min-h-100 text-grey-text-weak text-(length:--text-mobile-paragraph-2) [&_p]:m-0",
 };
+
+export function RideChatDialog({
+  route,
+  chat,
+  currentUserId,
+  currentUserType,
+  onClose,
+}: Pick<RideChatProps, "currentUserId" | "onClose"> & {
+  route: RouteResponse;
+  chat: ReturnType<typeof useRideChat>;
+  currentUserType: typeof UserType.Driver | typeof UserType.Student;
+}) {
+  const isDriver = currentUserType === UserType.Driver;
+  const recipient = isDriver ? route.student : route.shift?.driver;
+  const name =
+    recipient &&
+    `${recipient.preferredName || recipient.firstName} ${recipient.lastName}`.trim();
+
+  return (
+    <RideChat
+      presentation="dialog"
+      title={
+        name
+          ? `Chat with ${isDriver ? "Student" : "Driver"}: ${name}`
+          : "Ride chat"
+      }
+      subtitle={`${route.pickup.name} → ${route.dropoff.name} · ${formatEstTime(new Date(route.scheduledPickupTime))}`}
+      messages={chat.messages}
+      failedMessages={chat.failedMessages}
+      currentUserId={currentUserId}
+      currentUserType={currentUserType}
+      studentId={route.student.id}
+      driverId={route.shift?.driver?.id ?? null}
+      input={chat.input}
+      onInputChange={chat.setInput}
+      onSend={chat.sendMessage}
+      onClose={onClose}
+      connected={chat.connected}
+      readOnly={chat.readOnly}
+      loading={chat.loading}
+      error={chat.error}
+    />
+  );
+}

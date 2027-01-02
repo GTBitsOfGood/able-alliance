@@ -2,10 +2,22 @@
 
 import { apiRequest } from "@/lib/apiClient";
 import { ICON_SIZES } from "@/styles/iconSizes";
-import { ArrowLeftIcon, TrashIcon } from "@phosphor-icons/react";
+import {
+  ArrowLeftIcon,
+  CalendarDotsIcon,
+  TrashIcon,
+} from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
+import { format } from "date-fns";
+import { Popover } from "radix-ui";
+import DatePickerModal from "@/components/ui/DatePickerModal";
 import Link from "next/link";
-import { estDateKey, estNowWallClock, toEstUtc } from "@/utils/dateEst";
+import {
+  estDateKey,
+  estNowWallClock,
+  parseCalendarDate,
+  toEstUtc,
+} from "@/utils/dateEst";
 import { useRouter } from "next/navigation";
 import { useLocations } from "@/hooks/useLocations";
 import {
@@ -39,12 +51,6 @@ type RideDraft = {
   ends: string;
 };
 
-function toDateKey(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${date.getFullYear()}-${month}-${day}`;
-}
-
 // Ride dates are New York days (see toEstUtc), so "today" follows the
 // New York clock, not the browser's.
 function todayKey(): string {
@@ -61,7 +67,7 @@ function defaultRideDate(): string {
   ) {
     date.setDate(date.getDate() + 1);
   }
-  return toDateKey(date);
+  return format(date, "yyyy-MM-dd");
 }
 
 const newRide = (): RideDraft => ({
@@ -78,8 +84,7 @@ const newRide = (): RideDraft => ({
 });
 
 function weekdayOf(date: string) {
-  const [year, month, day] = date.split("-").map(Number);
-  return new Date(year, month - 1, day).getDay();
+  return parseCalendarDate(date).getDay();
 }
 
 function isWeekday(date: string) {
@@ -90,7 +95,9 @@ function isWeekday(date: string) {
 export default function BatchRidePage() {
   const router = useRouter();
   const { locations, loading, error: locationsError } = useLocations();
-  const [rides, setRides] = useState<RideDraft[]>([newRide()]);
+  const [rides, setRides] = useState<RideDraft[]>(() => [newRide()]);
+  const [openCalendar, setOpenCalendar] = useState<number | null>(null);
+  const firstRideDate = parseCalendarDate(defaultRideDate());
   const [submitting, setSubmitting] = useState(false);
   const errorRef = useRef<HTMLDivElement>(null);
   const locationOptions = locations
@@ -138,8 +145,7 @@ export default function BatchRidePage() {
         if (patch.recurring && !next.repeatsOn.length)
           next.repeatsOn = [weekdayOf(next.date)];
         if (patch.date && next.pickupTime) {
-          const [y, m, d] = patch.date.split("-").map(Number);
-          const earliest = getEarliestPickupTime(new Date(y, m - 1, d));
+          const earliest = getEarliestPickupTime(parseCalendarDate(patch.date));
           if (earliest && next.pickupTime < earliest)
             next.pickupTime = earliest;
         }
@@ -285,10 +291,9 @@ export default function BatchRidePage() {
         <form onSubmit={submit}>
           <div className="flex flex-col gap-[1.6rem]">
             {rides.map((ride, index) => {
-              const [year, month, day] = ride.date.split("-").map(Number);
-              const earliest = getEarliestPickupTime(
-                new Date(year, month - 1, day),
-              );
+              const selectedDate = parseCalendarDate(ride.date);
+              const earliest = getEarliestPickupTime(selectedDate);
+
               return (
                 <section
                   className="border-b border-b-[#dedbdd] pb-[1.6rem]"
@@ -319,19 +324,46 @@ export default function BatchRidePage() {
                       </Button>
                     )}
                   </div>
-                  <div className="grid grid-cols-[10.6rem_10.7rem_24.4rem_19.1rem_19.1rem_7.5rem] items-end gap-[3.2rem] pt-[1.2rem] compact-form:grid-cols-2">
-                    <label className={fieldLabel}>
+                  <div className="grid grid-cols-[10.6rem_10.7rem_24.4rem_minmax(0,1fr)_minmax(0,1fr)_7.5rem] items-end gap-[clamp(1.6rem,2.8vw,3.2rem)] pt-[1.2rem] compact-form:grid-cols-2">
+                    <div className={fieldLabel}>
                       Ride Date
-                      <input
-                        className={fieldInput}
-                        type="date"
-                        value={ride.date}
-                        min={todayKey()}
-                        onChange={(event) =>
-                          updateRide(index, { date: event.target.value })
+                      <Popover.Root
+                        open={openCalendar === index}
+                        onOpenChange={(open) =>
+                          setOpenCalendar(open ? index : null)
                         }
-                      />
-                    </label>
+                      >
+                        <Popover.Trigger asChild>
+                          <button
+                            type="button"
+                            className={`${fieldInput} flex cursor-pointer items-center justify-between gap-[0.4rem] hover:bg-grey-fill-weak`}
+                            aria-label={`Ride ${index + 1} date, ${format(selectedDate, "MMMM d, yyyy")}`}
+                          >
+                            {format(selectedDate, "MM/dd/yy")}
+                            <CalendarDotsIcon
+                              size={ICON_SIZES.inline}
+                              aria-hidden="true"
+                            />
+                          </button>
+                        </Popover.Trigger>
+                        <Popover.Portal>
+                          <DatePickerModal
+                            mode="date"
+                            selectedDate={selectedDate}
+                            minDate={firstRideDate}
+                            onSelect={(date) =>
+                              updateRide(index, {
+                                date: format(date, "yyyy-MM-dd"),
+                              })
+                            }
+                            onClose={() => setOpenCalendar(null)}
+                            shortcuts={[]}
+                            align="start"
+                            ariaLabel={`Choose ride ${index + 1} date`}
+                          />
+                        </Popover.Portal>
+                      </Popover.Root>
+                    </div>
                     <label className={fieldLabel}>
                       Pickup Time
                       <TimeInput
@@ -410,6 +442,7 @@ export default function BatchRidePage() {
                     <label className={`${fieldLabel} items-start`}>
                       Recurring
                       <Switch
+                        className="h-[3.2rem] compact-form:h-[4.4rem]"
                         checked={ride.recurring}
                         onCheckedChange={(checked) =>
                           updateRide(index, { recurring: checked })
@@ -470,7 +503,9 @@ const styles = {
   main: "max-w-[107.4rem] my-0 mx-auto p-[6.4rem_0_8rem] compact-form:p-[2.4rem_1.6rem_6rem]",
 };
 
-const fieldLabel =
-  "flex flex-col gap-[0.8rem] text-[1.6rem] leading-8 text-[#30191e]";
-const fieldInput =
-  "min-h-[4.4rem] w-full rounded-[0.4rem] border border-[#dedbdd] bg-[#fafafa] px-[0.8rem] text-[#7d7072]";
+const fieldText =
+  "font-paragraph text-[1.2rem] leading-[1.6rem] font-normal text-grey-text-strong compact-form:text-[1.6rem] compact-form:leading-8";
+
+const fieldLabel = `flex min-w-0 flex-col gap-[0.8rem] ${fieldText}`;
+const fieldInput = `h-[3.2rem] w-full min-w-0 rounded-[0.4rem] border border-grey-stroke-weak bg-solid-bg-sunken px-[0.8rem]
+  placeholder:text-grey-text-weak focus-visible:outline-2 focus-visible:outline-brand-text compact-form:h-[4.4rem] ${fieldText}`;

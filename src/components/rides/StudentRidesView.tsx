@@ -4,7 +4,10 @@ import { apiRequest, apiRequestJson } from "@/lib/apiClient";
 import { ICON_SIZES } from "@/styles/iconSizes";
 import { CaretDownIcon, PlusIcon } from "@phosphor-icons/react";
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
-import { RouteStatus } from "@db/generated/enums";
+import { RideChatDialog } from "@/components/RideChat";
+import { useRideChat } from "@/hooks/useRideChat";
+import { studentDriverChatDisabledReason } from "@/utils/routeStatus";
+import { RouteStatus, UserType } from "@db/generated/enums";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { DropdownMenu } from "radix-ui";
 import DatePicker from "@/components/ui/DatePicker";
@@ -70,6 +73,16 @@ function groupRoutesByDate(routes: Route[]): Record<string, Route[]> {
 
 export default function StudentRidesView({ userId }: { userId: string }) {
   const [routes, setRoutes] = useState<Route[]>([]);
+  const [chatRouteId, setChatRouteId] = useState<string | null>(null);
+  const chatRoute = routes.find(
+    (route) =>
+      route.id === chatRouteId && !studentDriverChatDisabledReason(route),
+  );
+  const chat = useRideChat({
+    routeId: chatRoute?.id ?? "",
+    routeStatus: chatRoute?.status,
+  });
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
@@ -184,6 +197,10 @@ export default function StudentRidesView({ userId }: { userId: string }) {
         key={route.id}
         route={route}
         href={`/rides/${route.id}`}
+        onOpenChat={() => {
+          chat.refreshHistory();
+          setChatRouteId(route.id);
+        }}
         onCancel={openCancel}
         cancelling={cancellingId === route.id}
         onDelay={(id) => {
@@ -395,6 +412,15 @@ export default function StudentRidesView({ userId }: { userId: string }) {
           </div>
         </section>
       </main>
+      {chatRoute && (
+        <RideChatDialog
+          route={chatRoute}
+          chat={chat}
+          currentUserId={userId}
+          currentUserType={UserType.Student}
+          onClose={() => setChatRouteId(null)}
+        />
+      )}
     </>
   );
 }

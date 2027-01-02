@@ -353,25 +353,16 @@ export function RideCard({
           </Link>
         ) : (
           <>
-            {chatEligible && href ? (
-              <Link
-                href={`${href}?chat=1`}
-                className={`${studentAction} gap-[0.8rem] bg-brand-text font-semibold text-white no-underline not-disabled:hover:bg-brand-accent disabled:cursor-not-allowed disabled:opacity-45`}
-              >
-                <ChatsCircleIcon size={ICON_SIZES.control} aria-hidden="true" />
-                View chat
-              </Link>
-            ) : (
-              <button
-                type="button"
-                className={`${studentAction} gap-[0.8rem] bg-brand-text font-semibold text-white not-disabled:hover:bg-brand-accent disabled:cursor-not-allowed disabled:opacity-45`}
-                disabled
-                title={chatDisabledReason}
-              >
-                <ChatsCircleIcon size={ICON_SIZES.control} aria-hidden="true" />
-                View chat
-              </button>
-            )}
+            <button
+              type="button"
+              className={`${studentAction} gap-[0.8rem] bg-brand-text font-semibold text-white not-disabled:hover:bg-brand-accent disabled:cursor-not-allowed disabled:opacity-45`}
+              disabled={!chatEligible || !onOpenChat}
+              onClick={onOpenChat}
+              title={chatDisabledReason}
+            >
+              <ChatsCircleIcon size={ICON_SIZES.control} aria-hidden="true" />
+              View chat
+            </button>
             {isRideChatOpen(route.status) && (
               <div className="flex w-full flex-col gap-[2.2rem] tablet-down:gap-[1.2rem]">
                 {canStudentEditRide(route) ? (
