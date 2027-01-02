@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "react-toast";
 import { apiRequestJson } from "@/lib/apiClient";
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
 import React, {
@@ -104,6 +105,8 @@ export default function DriverRidesView({ userId }: { userId: string }) {
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
   const [busyRoutes, setBusyRoutes] = useState<
     Map<string, DriverRideAction["endpoint"]>
   >(new Map());
@@ -138,11 +141,12 @@ export default function DriverRidesView({ userId }: { userId: string }) {
       setUpNextError(null);
     } catch (error) {
       if (!isLatest()) return;
-      setUpNextError(
+      const failureMessage =
         error instanceof Error
           ? error.message
-          : "Failed to fetch upcoming rides",
-      );
+          : "Failed to fetch upcoming rides";
+      toast.error(failureMessage);
+      setUpNextError(failureMessage);
     }
   }, [userId, todayKey, beginUpNextRequest]);
 
@@ -177,7 +181,10 @@ export default function DriverRidesView({ userId }: { userId: string }) {
         setShiftError(null);
       } else {
         setShifts([]);
-        setShiftError("Unable to load shifts. Assigned rides are still shown.");
+        const failureMessage =
+          "Unable to load shifts. Assigned rides are still shown.";
+        toast.error(failureMessage);
+        setShiftError(failureMessage);
       }
       if (routesResult.status === "rejected") throw routesResult.reason;
       const routesData = routesResult.value;
@@ -190,7 +197,10 @@ export default function DriverRidesView({ userId }: { userId: string }) {
       setError(null);
     } catch (e) {
       if (!isLatest()) return;
-      setError(e instanceof Error ? e.message : "Something went wrong");
+      const failureMessage =
+        e instanceof Error ? e.message : "Something went wrong";
+      toast.error(failureMessage);
+      setError(failureMessage);
     } finally {
       if (isLatest()) setLoading(false);
     }
@@ -237,8 +247,9 @@ export default function DriverRidesView({ userId }: { userId: string }) {
       const routeId = route.id;
       if (pendingActions.current.has(routeId)) return;
       pendingActions.current.add(routeId);
+      setActionError(null);
       setBusyRoutes((prev) => new Map(prev).set(routeId, action.endpoint));
-      setError(null);
+
       try {
         const updated = await apiRequestJson<DriverRoute>(
           `/api/routes/${action.endpoint}`,
@@ -249,6 +260,7 @@ export default function DriverRidesView({ userId }: { userId: string }) {
           },
         );
 
+        toast.success(action.successMessage);
         handleRouteUpdated(updated);
         setConfirmRoute(null);
         // The action may have started on a different week. Use the current
@@ -256,9 +268,10 @@ export default function DriverRidesView({ userId }: { userId: string }) {
         void refreshRoutes.current();
         void refreshUpNextRoutes.current();
       } catch (error) {
-        setError(
-          error instanceof Error ? error.message : "Failed to update ride",
-        );
+        const message =
+          error instanceof Error ? error.message : "Failed to update ride";
+        setActionError(message);
+        toast.error(message);
       } finally {
         pendingActions.current.delete(routeId);
         setBusyRoutes((prev) => {
@@ -283,7 +296,6 @@ export default function DriverRidesView({ userId }: { userId: string }) {
         }}
         href={`/rides/${route.id}`}
         onDriverAction={(action) => {
-          setError(null);
           if (action.endpoint === "start")
             void handleDriverAction(route, action);
           else setConfirmRoute({ route, action });
@@ -314,6 +326,8 @@ export default function DriverRidesView({ userId }: { userId: string }) {
       .filter(({ groups }) => groups.length > 0);
 
     if (days.length === 0) {
+      if (error || shiftError) return null;
+
       return (
         <p className="text-grey-text-weak">No shifts or rides this week.</p>
       );
@@ -334,7 +348,7 @@ export default function DriverRidesView({ userId }: { userId: string }) {
               </h4>
             )}
             <div className="flex flex-col gap-[2.4rem] tablet-down:gap-4">
-              {shiftGroup.rides.length === 0 && (
+              {!error && shiftGroup.rides.length === 0 && (
                 <p className="text-grey-text-weak">No rides yet.</p>
               )}
               {shiftGroup.rides.map(renderRideCard)}
@@ -450,14 +464,13 @@ export default function DriverRidesView({ userId }: { userId: string }) {
         confirming={
           confirmRoute ? busyRoutes.has(confirmRoute.route.id) : false
         }
+        error={actionError}
         onConfirm={() =>
           confirmRoute
             ? handleDriverAction(confirmRoute.route, confirmRoute.action)
             : undefined
         }
-      >
-        {error && <p role="alert">{error}</p>}
-      </ConfirmActionModal>
+      />
     </main>
   );
 }

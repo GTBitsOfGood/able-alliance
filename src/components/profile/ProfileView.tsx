@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "react-toast";
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
 import { ICON_SIZES } from "@/styles/iconSizes";
 import { SignOutIcon } from "@phosphor-icons/react";
@@ -51,10 +52,8 @@ export function ProfileView({
   const [activeTab, setActiveTab] = useState<ProfileTab>(ProfileTab.Profile);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const [draftPreferredName, setDraftPreferredName] = useState(
     user.preferredName ?? "",
@@ -84,9 +83,6 @@ export function ProfileView({
   const [draftNotifications, setDraftNotifications] = useState(notifications);
   const [editingNotifications, setEditingNotifications] = useState(false);
   const [savingNotifications, setSavingNotifications] = useState(false);
-  const [notificationSaveError, setNotificationSaveError] = useState<
-    string | null
-  >(null);
 
   const fetchAccommodations = useCallback(() => {
     if (hasUserType(user, UserType.Student)) {
@@ -94,7 +90,7 @@ export function ProfileView({
         .then((data: { label: string }[]) =>
           setAccommodationOptions(data.map((d) => d.label)),
         )
-        .catch(() => {});
+        .catch(() => toast.error("Unable to load accommodations."));
     }
   }, [user]);
 
@@ -121,26 +117,20 @@ export function ProfileView({
       displayUser.studentInfo?.accessibilityNeeds.map(({ label }) => label) ??
         [],
     );
-    setSaveError(null);
     fetchAccommodations();
     setEditing(true);
   }
 
-  function handleCancel() {
-    setEditing(false);
-    setSaveError(null);
-  }
-
   async function handleDelete() {
     setDeleting(true);
-    setDeleteError(null);
     try {
       await apiRequest(`/api/users/${displayUser.id}`, {
         method: "DELETE",
       });
+      toast.success("User archived.");
       router.push("/admin/directory/students");
     } catch (e) {
-      setDeleteError(e instanceof Error ? e.message : "Failed to delete user");
+      toast.error(e instanceof Error ? e.message : "Failed to delete user");
       setDeleting(false);
       setShowDeleteModal(false);
     }
@@ -148,7 +138,6 @@ export function ProfileView({
 
   async function handleSave() {
     setSaving(true);
-    setSaveError(null);
     try {
       const patchBody: Record<string, unknown> = {
         preferredName: draftPreferredName.trim() || null,
@@ -170,9 +159,10 @@ export function ProfileView({
         },
       );
       setDisplayUser(updated);
+      toast.success("Profile saved.");
       setEditing(false);
     } catch (e) {
-      setSaveError(e instanceof Error ? e.message : "Failed to save changes");
+      toast.error(e instanceof Error ? e.message : "Failed to save changes");
     } finally {
       setSaving(false);
     }
@@ -187,19 +177,16 @@ export function ProfileView({
 
   function handleEditNotifications() {
     setDraftNotifications(notifications);
-    setNotificationSaveError(null);
     setEditingNotifications(true);
   }
 
   function handleCancelNotifications() {
     setDraftNotifications(notifications);
-    setNotificationSaveError(null);
     setEditingNotifications(false);
   }
 
   async function handleSaveNotifications() {
     setSavingNotifications(true);
-    setNotificationSaveError(null);
 
     try {
       const updated = await apiRequestJson<UserResponse>(
@@ -214,9 +201,10 @@ export function ProfileView({
       );
       setDisplayUser(updated);
       setNotifications(draftNotifications);
+      toast.success("Notification preferences saved.");
       setEditingNotifications(false);
     } catch (e) {
-      setNotificationSaveError(
+      toast.error(
         e instanceof Error
           ? e.message
           : "Failed to update notification settings",
@@ -283,7 +271,7 @@ export function ProfileView({
                   <Button
                     variant="secondary"
                     size="medium"
-                    onClick={handleCancel}
+                    onClick={() => setEditing(false)}
                     disabled={saving}
                   >
                     Cancel
@@ -309,15 +297,6 @@ export function ProfileView({
                 )
               )}
             </div>
-
-            {saveError && (
-              <p
-                className="mb-[1.6rem] text-[1.3rem] text-status-red-text"
-                role="alert"
-              >
-                {saveError}
-              </p>
-            )}
 
             {/* Personal info fields */}
             <div className="flex flex-col gap-[2.4rem]">
@@ -592,15 +571,6 @@ export function ProfileView({
               )}
             </div>
 
-            {notificationSaveError && (
-              <p
-                className="mb-[1.6rem] text-[1.3rem] text-status-red-text"
-                role="alert"
-              >
-                {notificationSaveError}
-              </p>
-            )}
-
             <div className="grid gap-[1.2rem]">
               {hasUserType(displayUser, UserType.Student) && (
                 <>
@@ -697,14 +667,6 @@ export function ProfileView({
 
         {activeTab === ProfileTab.Profile && canDelete && (
           <div className="mt-8 flex flex-col items-start gap-[0.8rem]">
-            {deleteError && (
-              <p
-                className="mb-[1.6rem] text-[1.3rem] text-status-red-text"
-                role="alert"
-              >
-                {deleteError}
-              </p>
-            )}
             <button
               type="button"
               className="inline-flex cursor-pointer items-center gap-[0.6rem] rounded-[0.6rem] border border-status-red-text

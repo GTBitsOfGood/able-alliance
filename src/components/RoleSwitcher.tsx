@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "react-toast";
 import { ICON_SIZES } from "@/styles/iconSizes";
 import { CheckIcon, UserSwitchIcon } from "@phosphor-icons/react";
 import { useRef, useState } from "react";
@@ -12,7 +13,6 @@ export default function RoleSwitcher() {
   const { data: session, status, update } = useSession();
   const [switching, setSwitching] = useState(false);
   const switchingRef = useRef(false);
-  const [error, setError] = useState("");
   const sessionLoading = status === "loading";
   if (!session?.user) return null;
   const { activeType, types } = session.user;
@@ -22,7 +22,6 @@ export default function RoleSwitcher() {
     if (role === activeType || switchingRef.current) return;
     switchingRef.current = true;
     setSwitching(true);
-    setError("");
     try {
       const updated = await update({ activeType: role });
       if (!updated?.user || updated.user.activeType !== role) {
@@ -31,7 +30,7 @@ export default function RoleSwitcher() {
       // A full navigation clears role-specific cached data and chat connections.
       window.location.assign(userTypeHome(updated.user.activeType));
     } catch (cause) {
-      setError(
+      toast.error(
         cause instanceof Error ? cause.message : "Unable to switch roles",
       );
       setSwitching(false);
@@ -111,15 +110,6 @@ export default function RoleSwitcher() {
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
       </DropdownMenu.Root>
-      {error && (
-        <span
-          className="absolute right-0 bottom-[calc(100%+1.6rem)] w-max max-w-[min(24rem,calc(100vw-4rem))] rounded-[0.4rem]
-                      border border-grey-stroke-weak bg-solid-bg-sunken px-[1.2rem] py-[0.8rem] text-grey-text-strong"
-          role="alert"
-        >
-          {error}
-        </span>
-      )}
     </div>
   );
 }

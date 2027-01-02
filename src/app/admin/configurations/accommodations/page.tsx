@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "react-toast";
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
 import React, { useEffect, useState } from "react";
 import type { Accommodation } from "@db/generated/browser";
@@ -7,33 +8,25 @@ import type { Accommodation } from "@db/generated/browser";
 export default function AccommodationsPage() {
   const [items, setItems] = useState<Accommodation[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Accommodation[]>([]);
   const [pendingNew, setPendingNew] = useState<string[]>([]);
   const [newLabel, setNewLabel] = useState("");
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     apiRequestJson<Accommodation[]>("/api/accommodations")
-      .then((data) => {
-        setItems(data);
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
+      .then(setItems)
+      .catch(() => setLoadFailed(true))
+      .finally(() => setLoading(false));
   }, []);
 
   function startEdit() {
     setDraft(items.map((i) => ({ ...i })));
     setPendingNew([]);
     setNewLabel("");
-    setError(null);
     setEditing(true);
-  }
-
-  function cancelEdit() {
-    setEditing(false);
-    setError(null);
   }
 
   function addPending() {
@@ -51,7 +44,6 @@ export default function AccommodationsPage() {
 
   async function saveChanges() {
     setSaving(true);
-    setError(null);
     try {
       const originalMap = new Map(items.map((i) => [i.id, i.label]));
       const draftIds = new Set(draft.map((d) => d.id));
@@ -100,9 +92,10 @@ export default function AccommodationsPage() {
           .map((d) => ({ ...d, label: d.label.trim() })),
         ...created,
       ]);
+      toast.success("Accommodations saved.");
       setEditing(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to save");
+      toast.error(e instanceof Error ? e.message : "Failed to save");
     } finally {
       setSaving(false);
     }
@@ -121,6 +114,10 @@ export default function AccommodationsPage() {
       <h1 className={pageHeadingStyle}>Accommodations</h1>
       {loading ? (
         <p className="text-2xl text-grey-text-weak">Loading…</p>
+      ) : loadFailed ? (
+        <p role="alert" className="text-2xl text-status-red-text">
+          Unable to load accommodations.
+        </p>
       ) : (
         <div>
           {editing ? (
@@ -175,13 +172,9 @@ export default function AccommodationsPage() {
                 </button>
               </div>
 
-              {error && (
-                <p className="text-[1.4rem] text-status-red-text">{error}</p>
-              )}
-
               <div className="mt-[0.4rem] flex gap-[0.8rem]">
                 <button
-                  onClick={cancelEdit}
+                  onClick={() => setEditing(false)}
                   className={cancelBtnStyle}
                   disabled={saving}
                 >

@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "react-toast";
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
 import { ICON_SIZES } from "@/styles/iconSizes";
 import { XIcon } from "@phosphor-icons/react";
@@ -25,7 +26,7 @@ export default function AssignRideModal({
 }) {
   const [shiftId, setShiftId] = useState(route.shiftId ?? "");
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [availability, setAvailability] = useState<{
     routeId: string;
     shifts: AvailableShiftsResponse["shifts"];
@@ -56,14 +57,12 @@ export default function AssignRideModal({
       })
       .catch((availabilityIssue: unknown) => {
         if (controller.signal.aborted) return;
-        setAvailability({
-          routeId: route.id,
-          shifts: [],
-          error:
-            availabilityIssue instanceof Error
-              ? availabilityIssue.message
-              : "Unable to check shift availability.",
-        });
+        const message =
+          availabilityIssue instanceof Error
+            ? availabilityIssue.message
+            : "Unable to check shift availability.";
+        toast.error(message);
+        setAvailability({ routeId: route.id, shifts: [], error: message });
       });
     return () => controller.abort();
   }, [route.id, route.shiftId]);
@@ -71,6 +70,7 @@ export default function AssignRideModal({
   const availabilityReady = availability.routeId === route.id;
   const checkingAvailability = !availabilityReady;
   const availabilityError = availabilityReady ? availability.error : null;
+
   const availableShifts = availabilityReady ? availability.shifts : [];
   const selectedShift = availableShifts.find(
     (candidate) => candidate.id === shiftId,
@@ -81,8 +81,9 @@ export default function AssignRideModal({
   const handleConfirm = async () => {
     if (!selectedShift) return;
 
+    setSaveError(null);
     setSubmitting(true);
-    setError(null);
+
     try {
       await apiRequest("/api/routes/schedule", {
         method: "POST",
@@ -92,9 +93,12 @@ export default function AssignRideModal({
           shiftId: selectedShift.id,
         }),
       });
+      toast.success("Ride assigned.");
       onAssigned(route.id);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Assignment failed.");
+      const message = e instanceof Error ? e.message : "Assignment failed.";
+      setSaveError(message);
+      toast.error(message);
     } finally {
       setSubmitting(false);
     }
@@ -167,10 +171,9 @@ export default function AssignRideModal({
             {availabilityError}
           </p>
         )}
-
-        {error && (
+        {saveError && (
           <p className={styles.error} role="alert">
-            {error}
+            {saveError}
           </p>
         )}
 

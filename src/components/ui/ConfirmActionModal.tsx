@@ -33,6 +33,7 @@ type ConfirmActionModalProps = {
   variant?: "destructive" | "primary";
   /** Disable confirm without the in-flight state, e.g. until input is valid. */
   confirmDisabled?: boolean;
+  error?: string | null;
 };
 
 /**
@@ -55,6 +56,7 @@ export default function ConfirmActionModal({
   confirming = false,
   variant = "destructive",
   confirmDisabled = false,
+  error,
 }: ConfirmActionModalProps) {
   // While the request is in flight, don't let the modal be dismissed
   // (Escape, outside click, or the close button).
@@ -91,6 +93,11 @@ export default function ConfirmActionModal({
         )}
         {children && (
           <div className="flex flex-col gap-[1.6rem]">{children}</div>
+        )}
+        {error && (
+          <p role="alert" className="m-0 text-status-red-text">
+            {error}
+          </p>
         )}
         <div className="flex flex-wrap justify-end gap-[1.6rem]">
           {leadingAction && <div className="mr-auto">{leadingAction}</div>}

@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "react-toast";
 import { apiRequestJson } from "@/lib/apiClient";
 import { type AuditEntry, type AuditResponse } from "@/types/audit";
 import { useEffect, useRef, useState } from "react";
@@ -46,11 +47,12 @@ export default function AuditLogPage() {
       })
       .catch((loadError: unknown) => {
         if (cancelled) return;
-        setError(
+        const failureMessage =
           loadError instanceof Error
             ? loadError.message
-            : "Unable to load the audit log.",
-        );
+            : "Unable to load the audit log.";
+        toast.error(failureMessage);
+        setError(failureMessage);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);

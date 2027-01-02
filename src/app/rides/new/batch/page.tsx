@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "react-toast";
 import { apiRequest } from "@/lib/apiClient";
 import { ICON_SIZES } from "@/styles/iconSizes";
 import {
@@ -104,6 +105,11 @@ export default function BatchRidePage() {
     .map(({ name }) => ({ value: name, label: name }))
     .toSorted((a, b) => a.label.localeCompare(b.label));
   const [error, setError] = useState<string | null>(null);
+  function showError(message: string) {
+    setError(message);
+    toast.error(message);
+  }
+
   const displayedError = error ?? locationsError;
 
   useEffect(() => {
@@ -171,19 +177,21 @@ export default function BatchRidePage() {
         !ride.windowFrom ||
         !ride.windowTo
       ) {
-        setError(`Please complete Ride #${index + 1}.`);
+        showError(`Please complete Ride #${index + 1}.`);
         return;
       }
       if (!isWeekday(ride.date)) {
-        setError(`Ride #${index + 1} must be scheduled Monday through Friday.`);
+        showError(
+          `Ride #${index + 1} must be scheduled Monday through Friday.`,
+        );
         return;
       }
       if (ride.date < todayKey()) {
-        setError(`Ride #${index + 1} cannot be scheduled in the past.`);
+        showError(`Ride #${index + 1} cannot be scheduled in the past.`);
         return;
       }
       if (ride.pickup === ride.dropoff) {
-        setError(
+        showError(
           `Ride #${index + 1} must have different pickup and drop-off locations.`,
         );
         return;
@@ -197,18 +205,18 @@ export default function BatchRidePage() {
         tripWindowEnd: end,
       });
       if (timingError) {
-        setError(`Ride #${index + 1}: ${timingError}`);
+        showError(`Ride #${index + 1}: ${timingError}`);
         return;
       }
       if (ride.recurring) {
         if (!ride.repeatsOn.includes(weekdayOf(ride.date))) {
-          setError(
+          showError(
             `Ride #${index + 1} must repeat on the day of its first ride.`,
           );
           return;
         }
         if (ride.ends && ride.ends < ride.date) {
-          setError(`Ride #${index + 1} must end on or after its first ride.`);
+          showError(`Ride #${index + 1} must end on or after its first ride.`);
           return;
         }
       }
@@ -248,9 +256,10 @@ export default function BatchRidePage() {
           }),
         }),
       });
+      toast.success("Ride requests submitted.");
       router.push("/rides");
     } catch (reason) {
-      setError(
+      toast.error(
         reason instanceof Error ? reason.message : "Failed to request rides.",
       );
       setSubmitting(false);

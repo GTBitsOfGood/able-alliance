@@ -109,7 +109,8 @@ export function useRideChat({
       callbacks.current.onLocation?.(location),
     );
     socket.on("chatError", (message: string, text?: string) => {
-      if (!text) return toast.error(message);
+      toast.error(message);
+      if (!text) return;
 
       const failure = { key, text, id: nextFailureId.current++ };
       setFailures((current) => [...current, failure]);

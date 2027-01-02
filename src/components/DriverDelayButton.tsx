@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "react-toast";
 import { apiRequestJson } from "@/lib/apiClient";
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
 import { useRef, useState } from "react";
@@ -22,8 +23,8 @@ export default function DriverDelayButton({
 }: Props) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const pending = useRef(false);
-  const [error, setError] = useState<string>();
 
   if (
     route.status !== RouteStatus.Scheduled &&
@@ -34,8 +35,8 @@ export default function DriverDelayButton({
   async function submit(minutes: number) {
     if (pending.current) return;
     pending.current = true;
+    setErrorMessage(null);
     setBusy(true);
-    setError(undefined);
     try {
       const data = await apiRequestJson<DriverRouteResponse>(
         "/api/routes/delay",
@@ -45,12 +46,14 @@ export default function DriverDelayButton({
           body: JSON.stringify({ routeId: route.id, delayMinutes: minutes }),
         },
       );
+      toast.success("Delay reported.");
       onUpdated?.(data);
       setOpen(false);
     } catch (error) {
-      setError(
-        error instanceof Error ? error.message : "Failed to update delay",
-      );
+      const message =
+        error instanceof Error ? error.message : "Failed to update delay";
+      setErrorMessage(message);
+      toast.error(message);
     } finally {
       pending.current = false;
       setBusy(false);
@@ -64,7 +67,6 @@ export default function DriverDelayButton({
         className={className}
         disabled={disabled || busy}
         onClick={() => {
-          setError(undefined);
           setOpen(true);
         }}
       >
@@ -77,7 +79,7 @@ export default function DriverDelayButton({
         currentDelayMinutes={getTotalDelayMinutes(route)}
         onConfirm={submit}
         confirming={busy}
-        delayActionError={error}
+        error={errorMessage}
       />
     </>
   );

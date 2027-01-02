@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "react-toast";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
 import { HttpError } from "@/utils/errors";
@@ -8,6 +9,9 @@ import { ArrowLeftIcon, ChatsCircleIcon } from "@phosphor-icons/react";
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
 import { RouteStatus, UserType } from "@db/generated/enums";
 import {
+  driverRideActions,
+  driverNoShowAction,
+  type DriverRideAction,
   canStudentEditRide,
   studentEditDisabledReason,
   studentDriverChatDisabledReason,
@@ -98,8 +102,16 @@ export default function RideDetailPage({
   const [error, setError] = useState<string | null>(null);
   // A failed background refresh keeps the ride visible and only shows this.
   const [refreshError, setRefreshError] = useState<string | null>(null);
+
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [cancellingRide, setCancellingRide] = useState(false);
+  const [cancelActionError, setCancelActionError] = useState<string | null>(
+    null,
+  );
+  const [delayActionError, setDelayActionError] = useState<string | null>(null);
+  const [driverActionError, setDriverActionError] = useState<string | null>(
+    null,
+  );
   const [cancelScope, setCancelScope] = useState<CancelScope>(
     CancelScope.Single,
   );
@@ -159,11 +171,7 @@ export default function RideDetailPage({
 
   // Driver actions
   const [markingMissing, setMarkingMissing] = useState(false);
-  const [missingError, setMissingError] = useState<string | null>(null);
   const [driverActionBusy, setDriverActionBusy] = useState(false);
-  const [driverActionError, setDriverActionError] = useState<string | null>(
-    null,
-  );
   const [showArrivalModal, setShowArrivalModal] = useState(false);
   const [showDropoffModal, setShowDropoffModal] = useState(false);
   const [showPickupModal, setShowPickupModal] = useState(false);
@@ -172,7 +180,6 @@ export default function RideDetailPage({
   // Student delay reporting
   const [delayActionBusy, setDelayActionBusy] = useState(false);
   const delayRequestPending = useRef(false);
-  const [delayActionError, setDelayActionError] = useState<string | null>(null);
   const [showDelayModal, setShowDelayModal] = useState(false);
 
   // Extract ID from params
@@ -236,7 +243,10 @@ export default function RideDetailPage({
           );
           return;
         }
-        setError(e instanceof Error ? e.message : "Failed to fetch route");
+        const failureMessage =
+          e instanceof Error ? e.message : "Failed to fetch route";
+        toast.error(failureMessage);
+        setError(failureMessage);
         setRoute(null);
       } finally {
         if (isLatest()) setLoading(false);
@@ -534,6 +544,7 @@ export default function RideDetailPage({
 
   const handleCancelRide = useCallback(async () => {
     if (!routeId) return;
+    setCancelActionError(null);
     setCancellingRide(true);
     try {
       await apiRequest("/api/routes/cancel", {
@@ -542,96 +553,63 @@ export default function RideDetailPage({
         body: JSON.stringify({ routeId, scope: cancelScope }),
       });
       socketRef.current?.emit("closeRouteRoom");
+      toast.success(
+        cancelScope === CancelScope.Series
+          ? "Ride series cancelled."
+          : "Ride cancelled.",
+      );
       setShowCancelModal(false);
       router.push("/rides");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Cancellation failed.");
+      const message = e instanceof Error ? e.message : "Cancellation failed.";
+      setCancelActionError(message);
+      toast.error(message);
     } finally {
       setCancellingRide(false);
     }
   }, [routeId, router, cancelScope, socketRef]);
 
   const handleDriverAction = useCallback(
-    async (endpoint: string, errorMsg: string, terminal = false) => {
+    async (action: DriverRideAction) => {
       if (!routeId) return false;
-      setDriverActionBusy(true);
       setDriverActionError(null);
+      const setBusy =
+        action.endpoint === "missing" ? setMarkingMissing : setDriverActionBusy;
+      setBusy(true);
       try {
-        const updated = await apiRequestJson<RouteData>(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ routeId }),
-        });
+        const updated = await apiRequestJson<RouteData>(
+          `/api/routes/${action.endpoint}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ routeId }),
+          },
+        );
         beginRequest();
         setRoute(updated);
-        if (terminal) socketRef.current?.emit("closeRouteRoom");
+        toast.success(action.successMessage);
+        if (action.endpoint === "complete" || action.endpoint === "missing")
+          socketRef.current?.emit("closeRouteRoom");
         return true;
       } catch (e) {
-        setDriverActionError(e instanceof Error ? e.message : errorMsg);
+        const message =
+          e instanceof Error ? e.message : "Failed to update ride.";
+        setDriverActionError(message);
+        toast.error(message);
         return false;
       } finally {
-        setDriverActionBusy(false);
+        setBusy(false);
       }
     },
     [routeId, beginRequest, socketRef],
   );
 
-  const handleStartRide = useCallback(
-    () => handleDriverAction("/api/routes/start", "Failed to start ride."),
-    [handleDriverAction],
-  );
-
-  const handlePickupStudent = useCallback(
-    () =>
-      handleDriverAction("/api/routes/pickup", "Failed to mark as picked up."),
-    [handleDriverAction],
-  );
-
-  const handleArrive = useCallback(
-    () => handleDriverAction("/api/routes/arrive", "Failed to mark arrival."),
-    [handleDriverAction],
-  );
-
-  const handleDropoffStudent = useCallback(
-    () =>
-      handleDriverAction(
-        "/api/routes/complete",
-        "Failed to complete ride.",
-        true,
-      ),
-    [handleDriverAction],
-  );
-
-  const handleMarkMissing = useCallback(async () => {
-    if (!routeId) return false;
-    setMarkingMissing(true);
-    setMissingError(null);
-    try {
-      const updated = await apiRequestJson<RouteData>("/api/routes/missing", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ routeId }),
-      });
-      beginRequest();
-      setRoute(updated);
-      socketRef.current?.emit("closeRouteRoom");
-      return true;
-    } catch (e) {
-      setMissingError(
-        e instanceof Error ? e.message : "Failed to mark as missing.",
-      );
-      return false;
-    } finally {
-      setMarkingMissing(false);
-    }
-  }, [routeId, beginRequest, socketRef]);
-
   const handleMarkDelay = useCallback(
     async (minutes: number) => {
-      if (!routeId || delayRequestPending.current) return false;
+      if (!routeId || delayRequestPending.current) return;
       delayRequestPending.current = true;
-      setDelayActionBusy(true);
       setDelayActionError(null);
+      setDelayActionBusy(true);
       try {
         const updated = await apiRequestJson<RouteData>("/api/routes/delay", {
           method: "POST",
@@ -639,13 +617,14 @@ export default function RideDetailPage({
           body: JSON.stringify({ routeId, delayMinutes: minutes }),
         });
         beginRequest();
+        toast.success("Delay reported.");
         setRoute(updated);
-        return true;
+        setShowDelayModal(false);
       } catch (e) {
-        setDelayActionError(
-          e instanceof Error ? e.message : "Failed to mark as delayed.",
-        );
-        return false;
+        const message =
+          e instanceof Error ? e.message : "Failed to mark as delayed.";
+        setDelayActionError(message);
+        toast.error(message);
       } finally {
         delayRequestPending.current = false;
         setDelayActionBusy(false);
@@ -784,25 +763,15 @@ export default function RideDetailPage({
   const delayModal = (
     <DelayRideModal
       open={showDelayModal}
-      onOpenChange={(open) => {
-        setShowDelayModal(open);
-        if (!open) {
-          setDelayActionError(null);
-        }
-      }}
-      onConfirm={async (minutes) => {
-        const ok = await handleMarkDelay(minutes);
-        if (ok) {
-          setShowDelayModal(false);
-        }
-      }}
+      onOpenChange={setShowDelayModal}
+      onConfirm={handleMarkDelay}
       currentDelayMinutes={getTotalDelayMinutes(route)}
       onCancelRide={() => {
         setShowDelayModal(false);
         setShowCancelModal(true);
       }}
       confirming={delayActionBusy}
-      delayActionError={delayActionError ?? undefined}
+      error={delayActionError}
     />
   );
 
@@ -824,7 +793,8 @@ export default function RideDetailPage({
           open={showArrivalModal}
           onOpenChange={setShowArrivalModal}
           onConfirm={async () => {
-            if (await handleArrive()) setShowArrivalModal(false);
+            if (await handleDriverAction(driverRideActions.EnRoute))
+              setShowArrivalModal(false);
           }}
           variant="primary"
           title="Arrived at Pickup"
@@ -833,14 +803,14 @@ export default function RideDetailPage({
           confirmingLabel="Confirming…"
           cancelLabel="Cancel"
           confirming={driverActionBusy}
-        >
-          {driverActionError && <p role="alert">{driverActionError}</p>}
-        </ConfirmActionModal>
+          error={driverActionError}
+        />
         <ConfirmActionModal
           open={showDropoffModal}
           onOpenChange={setShowDropoffModal}
           onConfirm={async () => {
-            if (await handleDropoffStudent()) setShowDropoffModal(false);
+            if (await handleDriverAction(driverRideActions.Pickedup))
+              setShowDropoffModal(false);
           }}
           variant="primary"
           title="Student Dropped Off"
@@ -849,14 +819,14 @@ export default function RideDetailPage({
           confirmingLabel="Completing…"
           cancelLabel="Cancel"
           confirming={driverActionBusy}
-        >
-          {driverActionError && <p role="alert">{driverActionError}</p>}
-        </ConfirmActionModal>
+          error={driverActionError}
+        />
         <ConfirmActionModal
           open={showPickupModal}
           onOpenChange={setShowPickupModal}
           onConfirm={async () => {
-            if (await handlePickupStudent()) setShowPickupModal(false);
+            if (await handleDriverAction(driverRideActions.Arrived))
+              setShowPickupModal(false);
           }}
           variant="primary"
           title="Student Picked Up"
@@ -865,14 +835,14 @@ export default function RideDetailPage({
           confirmingLabel="Confirming…"
           cancelLabel="Cancel"
           confirming={driverActionBusy}
-        >
-          {driverActionError && <p role="alert">{driverActionError}</p>}
-        </ConfirmActionModal>
+          error={driverActionError}
+        />
         <ConfirmActionModal
           open={showNoShowModal}
           onOpenChange={setShowNoShowModal}
           onConfirm={async () => {
-            if (await handleMarkMissing()) setShowNoShowModal(false);
+            if (await handleDriverAction(driverNoShowAction))
+              setShowNoShowModal(false);
           }}
           variant="destructive"
           title="Student No-Show"
@@ -881,9 +851,8 @@ export default function RideDetailPage({
           confirmingLabel="Marking…"
           cancelLabel="Cancel"
           confirming={markingMissing}
-        >
-          {missingError && <p role="alert">{missingError}</p>}
-        </ConfirmActionModal>
+          error={driverActionError}
+        />
 
         <main className="mx-auto flex min-h-0 w-full max-w-(--layout-content-max) flex-1 flex-col gap-8 overflow-visible px-(--layout-content-pad-x) py-(--layout-content-pad-y) tablet-down:max-w-full tablet-down:gap-[1.2rem] tablet-down:overflow-visible tablet-down:p-6">
           <header className="flex items-center">
@@ -1009,26 +978,17 @@ export default function RideDetailPage({
                 busy={driverActionBusy}
                 missingBusy={markingMissing}
                 onAction={(action) => {
-                  if (action.endpoint === "missing") {
-                    setMissingError(null);
+                  if (action.endpoint === "start")
+                    void handleDriverAction(action);
+                  else if (action.endpoint === "missing")
                     setShowNoShowModal(true);
-                  } else {
-                    setDriverActionError(null);
-                    if (action.endpoint === "start") void handleStartRide();
-                    else if (action.endpoint === "arrive")
-                      setShowArrivalModal(true);
-                    else if (action.endpoint === "pickup")
-                      setShowPickupModal(true);
-                    else setShowDropoffModal(true);
-                  }
+                  else if (action.endpoint === "arrive")
+                    setShowArrivalModal(true);
+                  else if (action.endpoint === "pickup")
+                    setShowPickupModal(true);
+                  else setShowDropoffModal(true);
                 }}
               />
-
-              {(missingError || delayActionError || driverActionError) && (
-                <p className="m-0 text-[1.4rem] text-status-red-text">
-                  {missingError || delayActionError || driverActionError}
-                </p>
-              )}
             </div>
 
             {/* Right column — map */}
@@ -1071,6 +1031,7 @@ export default function RideDetailPage({
         confirmingLabel="Cancelling…"
         cancelLabel="Nevermind"
         confirming={cancellingRide}
+        error={cancelActionError}
       >
         {route?.seriesId && (
           <CancelScopeOptions

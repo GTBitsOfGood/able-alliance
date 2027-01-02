@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "react-toast";
 import { apiRequestJson } from "@/lib/apiClient";
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -20,7 +21,7 @@ export default function InviteUserPage() {
   const [accessibilityNeeds, setAccessibilityNeeds] = useState<string[]>([]);
   const [accommodations, setAccommodations] = useState<string[]>([]);
   const [accommodationError, setAccommodationError] = useState("");
-  const [error, setError] = useState("");
+
   const [submitting, setSubmitting] = useState(false);
   const isStudent = types.includes(UserType.Student);
 
@@ -36,7 +37,9 @@ export default function InviteUserPage() {
         setAccommodationError("");
       })
       .catch((cause) => {
-        if (!controller.signal.aborted) setAccommodationError(cause.message);
+        if (controller.signal.aborted) return;
+        toast.error(cause.message);
+        setAccommodationError(cause.message);
       });
     return () => controller.abort();
   }, [isStudent]);
@@ -44,7 +47,6 @@ export default function InviteUserPage() {
   async function invite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting) return;
-    setError("");
     const form = new FormData(event.currentTarget);
     const value = (name: string) => String(form.get(name) ?? "").trim();
     const payload = {
@@ -68,7 +70,7 @@ export default function InviteUserPage() {
       payload,
     );
     if (!parsed.success) {
-      setError(parsed.error.issues[0].message);
+      toast.error(parsed.error.issues[0].message);
       return;
     }
     setSubmitting(true);
@@ -79,10 +81,11 @@ export default function InviteUserPage() {
         body: JSON.stringify(parsed.data),
       });
 
+      toast.success("User invited.");
       router.push(`/profile/${result.id}`);
       router.refresh();
     } catch (cause) {
-      setError(
+      toast.error(
         cause instanceof Error ? cause.message : "Unable to invite this user.",
       );
       setSubmitting(false);
@@ -184,11 +187,6 @@ export default function InviteUserPage() {
             </section>
           )}
         </fieldset>
-        {error && (
-          <p className="mt-8 text-status-red-text" role="alert">
-            {error}
-          </p>
-        )}
         <div className="mt-[2.4rem] flex items-center gap-[2.4rem]">
           <Button type="submit" disabled={submitting || types.length === 0}>
             {submitting ? "Inviting…" : "Invite user"}

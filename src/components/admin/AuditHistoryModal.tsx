@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "react-toast";
 import { apiRequestJson } from "@/lib/apiClient";
 import type { AuditEntry, AuditResponse } from "@/types/audit";
 import { useEffect, useState } from "react";
@@ -28,6 +29,7 @@ export default function AuditHistoryModal({
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+
   const [page, setPage] = useState(1);
   const [attempt, setAttempt] = useState(0);
 
@@ -50,7 +52,9 @@ export default function AuditHistoryModal({
         setTotal(response.total);
       })
       .catch(() => {
-        if (!controller.signal.aborted) setError(true);
+        if (controller.signal.aborted) return;
+        toast.error("Unable to load history.");
+        setError(true);
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);

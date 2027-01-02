@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "react-toast";
 import { apiRequestJson } from "@/lib/apiClient";
 import { HttpError } from "@/utils/errors";
 import { RouteStatus } from "@db/generated/enums";
@@ -129,6 +130,7 @@ export function useAdminRidesData() {
           `Couldn't refresh rides (${message}). Showing the last loaded data.`,
         );
       } else {
+        toast.error(message);
         setError(message);
       }
       return false;

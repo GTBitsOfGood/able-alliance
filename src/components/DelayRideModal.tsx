@@ -17,8 +17,7 @@ type DelayRideModalProps = {
   onConfirm: (minutes: number) => void | Promise<void>;
   /** True while the delay request is running. */
   confirming?: boolean;
-  /** Error message to display if the delay request fails. */
-  delayActionError?: string;
+  error?: string | null;
   /** Combined student and driver delay already applied to the ride. */
   currentDelayMinutes: number;
   onCancelRide?: () => void;
@@ -33,7 +32,7 @@ export default function DelayRideModal({
   onOpenChange,
   onConfirm,
   confirming = false,
-  delayActionError,
+  error,
   currentDelayMinutes,
   onCancelRide,
   role = UserType.Student,
@@ -120,6 +119,7 @@ export default function DelayRideModal({
       cancelLabel="Nevermind"
       confirming={confirming}
       confirmDisabled={minutes === null}
+      error={error}
     >
       <div
         role="group"
@@ -175,11 +175,6 @@ export default function DelayRideModal({
             ? `Enter ${increment}-minute increments up to ${remainingMinutes}.`
             : null}
         </p>
-        {delayActionError && (
-          <span role="alert" aria-live="polite">
-            {delayActionError}
-          </span>
-        )}
       </div>
     </ConfirmActionModal>
   );
