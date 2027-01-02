@@ -731,11 +731,11 @@ function ProfileLocations() {
   }
 
   return (
-    <section className="max-w-6xl rounded-[0.8rem] border border-grey-off-state bg-solid-bg-base p-6 font-paragraph text-[1.6rem] text-grey-text-strong sm:p-[3.2rem]">
+    <section className="max-w-6xl rounded-xl border border-grey-off-state bg-solid-bg-base p-6 font-paragraph text-mobile-paragraph-1 text-grey-text-strong sm:p-13">
       <h2 className="m-0 font-heading text-desktop-heading-4">
         Favorite Locations
       </h2>
-      <div className="my-[2.4rem] flex flex-col items-stretch gap-4 sm:flex-row sm:items-center">
+      <div className="flex flex-col items-stretch gap-4 py-9.5 sm:flex-row sm:items-center">
         <TableSearch
           compact
           label="Search locations"

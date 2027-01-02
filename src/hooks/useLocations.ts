@@ -48,6 +48,8 @@ export function useLocations() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ locationId, favorite }),
     });
+    // Start a fresh read after commit so pre-save refreshes cannot overwrite the star.
+    void fetchLocations();
     setLocations((current) =>
       current.map((location) =>
         location.id === locationId ? { ...location, favorite } : location,
