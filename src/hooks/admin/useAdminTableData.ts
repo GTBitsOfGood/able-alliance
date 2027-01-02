@@ -7,7 +7,7 @@ import { type Location, type Vehicle } from "@db/generated/browser";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useLocationUpdates } from "@/hooks/useLocationUpdates";
 import { useSession } from "next-auth/react";
-import { hasUserType, isAdmin } from "@/utils/userTypes";
+import { hasAdminType, hasUserType, isAdmin } from "@/utils/userTypes";
 import { type TableColumn } from "@/types/table";
 import {
   STUDENT_COLUMNS,
@@ -131,7 +131,7 @@ export function useAdminTableData(tableType: AdminTableType) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Rows that cannot be archived (super admins).
+  // Match the user archive endpoint permissions, including multi-role users.
   const [protectedIds, setProtectedIds] = useState<Set<string>>(new Set());
   const [locations, setLocations] = useState<Location[]>([]);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -165,11 +165,15 @@ export function useAdminTableData(tableType: AdminTableType) {
         setError(null);
       }
 
-      const protectSuperAdmins = (data: UserResponse[]) => {
+      const protectUsers = (data: UserResponse[]) => {
         setProtectedIds(
           new Set(
             data
-              .filter((u) => hasUserType(u, UserType.SuperAdmin))
+              .filter(
+                (u) =>
+                  hasUserType(u, UserType.SuperAdmin) ||
+                  (activeType !== UserType.SuperAdmin && hasAdminType(u)),
+              )
               .map((u) => u.id),
           ),
         );
@@ -183,7 +187,7 @@ export function useAdminTableData(tableType: AdminTableType) {
           if (cancelled) return;
 
           const raw = adaptUsersToStudentRows(data);
-          protectSuperAdmins(data);
+          protectUsers(data);
           setColumns(STUDENT_COLUMNS);
           setRows(raw);
           setError(null);
@@ -195,7 +199,7 @@ export function useAdminTableData(tableType: AdminTableType) {
           if (cancelled) return;
 
           const raw = adaptUsersToDriverRows(data);
-          protectSuperAdmins(data);
+          protectUsers(data);
           setColumns(DRIVER_COLUMNS);
           setRows(raw);
           setError(null);
@@ -213,7 +217,7 @@ export function useAdminTableData(tableType: AdminTableType) {
           setColumns(ADMIN_COLUMNS);
           setRows(raw);
           setError(null);
-          protectSuperAdmins(data);
+          protectUsers(data);
           setLoading(false);
         } else if (tableType === AdminTableType.Locations) {
           const data = await apiRequestJson<Location[]>("/api/locations");
@@ -284,7 +288,7 @@ export function useAdminTableData(tableType: AdminTableType) {
       if (!currentIds.has(id)) continue;
       if (protectedIds.has(id)) {
         failedIds.add(id);
-        deleteError ??= "Super admins cannot be archived";
+        deleteError ??= "This user cannot be archived with your active role";
         continue;
       }
       try {
@@ -314,5 +318,9 @@ export function useAdminTableData(tableType: AdminTableType) {
     error,
     deleteRows,
     refetch: refresh,
+    refetchSilently: () => {
+      silentRefreshRef.current = true;
+      refresh();
+    },
   };
 }

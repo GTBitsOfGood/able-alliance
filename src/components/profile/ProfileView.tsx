@@ -2,16 +2,14 @@
 
 import { TableSearch, FilterToggle } from "@/components/ui/TableControls";
 import { toast } from "react-toast";
-import { apiRequest, apiRequestJson } from "@/lib/apiClient";
+import { apiRequestJson } from "@/lib/apiClient";
 import { ICON_SIZES } from "@/styles/iconSizes";
 import { useLocations } from "@/hooks/useLocations";
 import { SignOutIcon, StarIcon } from "@phosphor-icons/react";
-import { hasUserType, isAdmin, userTypeLabel } from "@/utils/userTypes";
-import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { hasUserType, userTypeLabel } from "@/utils/userTypes";
+import { useState } from "react";
 import Button from "@/components/ui/Button";
-import TextInput from "@/components/ui/TextInput";
-import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
+import Dropdown from "@/components/ui/Dropdown";
 import { UserType } from "@db/generated/enums";
 import Switch from "@/components/ui/Switch";
 import { type DriverProfileResponse } from "@/services/users";
@@ -40,29 +38,23 @@ function avatarClass(type: UserType): string {
 
 export function ProfileView({
   user,
-  canEdit = false,
   viewerType = UserType.Student,
   isOwnProfile = false,
-  canDelete = false,
 }: {
   user: ProfileUserResponse;
-  canEdit?: boolean;
   viewerType?: UserType;
   isOwnProfile?: boolean;
-  canDelete?: boolean;
 }) {
-  const router = useRouter();
   const [activeTab, setActiveTab] = useState<ProfileTab>(ProfileTab.Profile);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [deleting, setDeleting] = useState(false);
 
+  const [draftFirstName, setDraftFirstName] = useState(user.firstName);
+  const [draftLastName, setDraftLastName] = useState(user.lastName);
   const [draftPreferredName, setDraftPreferredName] = useState(
     user.preferredName ?? "",
   );
   const [draftNotes, setDraftNotes] = useState(user.studentInfo?.notes ?? "");
-  const [draftEligibilityEndDate, setDraftEligibilityEndDate] = useState("");
   const [draftAccessibility, setDraftAccessibility] = useState<string[]>(
     user.studentInfo?.accessibilityNeeds.map(({ label }) => label) ?? [],
   );
@@ -87,35 +79,36 @@ export function ProfileView({
   const [editingNotifications, setEditingNotifications] = useState(false);
   const [savingNotifications, setSavingNotifications] = useState(false);
 
-  const fetchAccommodations = useCallback(() => {
-    if (hasUserType(user, UserType.Student)) {
-      apiRequestJson<{ label: string }[]>("/api/accommodations")
-        .then((data: { label: string }[]) =>
-          setAccommodationOptions(data.map((d) => d.label)),
-        )
-        .catch(() => toast.error("Unable to load accommodations."));
-    }
-  }, [user]);
+  function fetchAccommodations() {
+    if (!isOwnProfile || viewerType !== UserType.Student) return;
 
-  useEffect(() => {
-    fetchAccommodations();
-  }, [fetchAccommodations]);
+    apiRequestJson<{ label: string }[]>("/api/accommodations")
+      .then((data) => setAccommodationOptions(data.map(({ label }) => label)))
+      .catch(() => toast.error("Unable to load accommodations."));
+  }
 
   const avatarLetter =
     displayUser.firstName.trim().charAt(0).toUpperCase() || "?";
   const displayName = [displayUser.firstName, displayUser.lastName]
     .filter(Boolean)
     .join(" ");
-  const showAccommodations = hasUserType(displayUser, UserType.Student);
+  const showStudentProfile = isOwnProfile
+    ? viewerType === UserType.Student
+    : hasUserType(displayUser, UserType.Student);
+  const showDriverProfile = isOwnProfile
+    ? viewerType === UserType.Driver
+    : hasUserType(displayUser, UserType.Driver);
+  const showAccommodations = showStudentProfile;
   const studentInfo = "email" in displayUser ? displayUser.studentInfo : null;
   const eligibilityEndDate = studentInfo?.eligibilityEndDate
     ? new Date(studentInfo.eligibilityEndDate).toISOString().slice(0, 10)
     : "";
 
   function handleEdit() {
+    setDraftFirstName(displayUser.firstName);
+    setDraftLastName(displayUser.lastName);
     setDraftPreferredName(displayUser.preferredName ?? "");
     setDraftNotes(displayUser.studentInfo?.notes ?? "");
-    setDraftEligibilityEndDate(eligibilityEndDate);
     setDraftAccessibility(
       displayUser.studentInfo?.accessibilityNeeds.map(({ label }) => label) ??
         [],
@@ -124,31 +117,15 @@ export function ProfileView({
     setEditing(true);
   }
 
-  async function handleDelete() {
-    setDeleting(true);
-    try {
-      await apiRequest(`/api/users/${displayUser.id}`, {
-        method: "DELETE",
-      });
-      toast.success("User archived.");
-      router.push("/admin/directory/students");
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to delete user");
-      setDeleting(false);
-      setShowDeleteModal(false);
-    }
-  }
-
   async function handleSave() {
     setSaving(true);
     try {
       const patchBody: Record<string, unknown> = {
+        firstName: draftFirstName.trim(),
+        lastName: draftLastName.trim(),
         preferredName: draftPreferredName.trim() || null,
       };
       if (showAccommodations) {
-        if (isAdmin(viewerType)) {
-          patchBody.eligibilityEndDate = draftEligibilityEndDate || null;
-        }
         patchBody.notes = draftNotes.trim() || null;
         patchBody.accessibilityNeeds =
           draftAccessibility.length > 0 ? draftAccessibility : null;
@@ -219,9 +196,7 @@ export function ProfileView({
 
   const showLocationsTab = isOwnProfile && viewerType === UserType.Student;
   const showSettingsTab =
-    canEdit &&
-    (hasUserType(displayUser, UserType.Student) ||
-      hasUserType(displayUser, UserType.Driver));
+    isOwnProfile && (showStudentProfile || showDriverProfile);
   return (
     <div className="box-border min-h-screen bg-solid-bg-base px-(--layout-content-pad-x) py-(--layout-content-pad-y)">
       <div className="mx-auto w-full max-w-(--layout-content-max)">
@@ -237,7 +212,9 @@ export function ProfileView({
               {displayName}
             </h1>
             <span className="font-paragraph text-desktop-paragraph-1 font-semibold text-grey-stroke-strong">
-              {displayUser.types.map(userTypeLabel).join(" · ")}
+              {isOwnProfile
+                ? userTypeLabel(viewerType)
+                : displayUser.types.map(userTypeLabel).join(" · ")}
             </span>
           </div>
           {isOwnProfile && (
@@ -305,7 +282,7 @@ export function ProfileView({
                   </Button>
                 </div>
               ) : (
-                canEdit && (
+                isOwnProfile && (
                   <Button
                     variant="secondary"
                     size="medium"
@@ -319,18 +296,21 @@ export function ProfileView({
 
             {/* Personal info fields */}
             <div className="flex flex-col gap-[2.4rem]">
-              {/* Row 1: First + Last name */}
-              <div className="flex gap-12">
-                <div className="flex flex-1 flex-col gap-[0.4rem]">
+              {/* Names */}
+              <div className="grid gap-8 sm:grid-cols-3 sm:gap-12">
+                <div className="flex min-w-0 flex-col gap-[0.4rem]">
                   <span className="font-paragraph text-desktop-paragraph-1 text-grey-text-weak">
                     First Name
                   </span>
                   {editing ? (
                     <input
-                      className="box-border w-full cursor-not-allowed rounded-[0.4rem] border border-grey-stroke-weak bg-solid-bg-sunken px-4 py-3 font-paragraph text-(length:--text-desktop-paragraph-2) text-grey-text-weak outline-none"
-                      value={displayUser.firstName || ""}
-                      disabled
-                      readOnly
+                      className="box-border w-full rounded-[0.4rem] border border-grey-stroke-weak bg-solid-bg-base px-4 py-3 font-paragraph text-(length:--text-desktop-paragraph-2) text-grey-text-strong outline-none focus:border-brand-accent"
+                      value={draftFirstName}
+                      onChange={(event) =>
+                        setDraftFirstName(event.target.value)
+                      }
+                      disabled={saving}
+                      required
                     />
                   ) : (
                     <span className="font-paragraph text-desktop-paragraph-1 text-grey-text-strong">
@@ -338,16 +318,17 @@ export function ProfileView({
                     </span>
                   )}
                 </div>
-                <div className="flex flex-1 flex-col gap-[0.4rem]">
+                <div className="flex min-w-0 flex-col gap-[0.4rem]">
                   <span className="font-paragraph text-desktop-paragraph-1 text-grey-text-weak">
                     Last Name
                   </span>
                   {editing ? (
                     <input
-                      className="box-border w-full cursor-not-allowed rounded-[0.4rem] border border-grey-stroke-weak bg-solid-bg-sunken px-4 py-3 font-paragraph text-(length:--text-desktop-paragraph-2) text-grey-text-weak outline-none"
-                      value={displayUser.lastName || ""}
-                      disabled
-                      readOnly
+                      className="box-border w-full rounded-[0.4rem] border border-grey-stroke-weak bg-solid-bg-base px-4 py-3 font-paragraph text-(length:--text-desktop-paragraph-2) text-grey-text-strong outline-none focus:border-brand-accent"
+                      value={draftLastName}
+                      onChange={(event) => setDraftLastName(event.target.value)}
+                      disabled={saving}
+                      required
                     />
                   ) : (
                     <span className="font-paragraph text-desktop-paragraph-1 text-grey-text-strong">
@@ -355,11 +336,7 @@ export function ProfileView({
                     </span>
                   )}
                 </div>
-              </div>
-
-              {/* Row 2: Preferred name */}
-              <div className="flex gap-12">
-                <div className="flex max-w-[calc(50%-1.5rem)] flex-[0_0_calc(50%-1.5rem)] flex-col gap-[0.4rem]">
+                <div className="flex min-w-0 flex-col gap-[0.4rem]">
                   <span className="font-paragraph text-desktop-paragraph-1 text-grey-text-weak">
                     Preferred Name
                   </span>
@@ -379,9 +356,30 @@ export function ProfileView({
                 </div>
               </div>
 
-              {"email" in displayUser && (
-                <div className="flex gap-12">
-                  <div className="flex max-w-[calc(50%-1.5rem)] flex-[0_0_calc(50%-1.5rem)] flex-col gap-[0.4rem]">
+              {/* GT account */}
+              <div className="grid gap-8 sm:grid-cols-2 sm:gap-12">
+                {"username" in displayUser && (
+                  <div className="flex min-w-0 flex-col gap-[0.4rem]">
+                    <span className="font-paragraph text-desktop-paragraph-1 text-grey-text-weak">
+                      GT Username
+                    </span>
+                    {editing ? (
+                      <input
+                        className="box-border w-full cursor-not-allowed rounded-[0.4rem] border border-grey-stroke-weak bg-solid-bg-sunken px-4 py-3 font-paragraph text-(length:--text-desktop-paragraph-2) text-grey-text-weak outline-none"
+                        value={displayUser.username}
+                        disabled
+                        readOnly
+                      />
+                    ) : (
+                      <span className="font-paragraph text-desktop-paragraph-1 wrap-break-word text-grey-text-strong">
+                        {displayUser.username || "-"}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {"email" in displayUser && (
+                  <div className="flex min-w-0 flex-col gap-[0.4rem]">
                     <span className="font-paragraph text-desktop-paragraph-1 text-grey-text-weak">
                       GT Email
                     </span>
@@ -393,46 +391,29 @@ export function ProfileView({
                         readOnly
                       />
                     ) : (
-                      <span className="font-paragraph text-desktop-paragraph-1 text-grey-text-strong">
+                      <span className="font-paragraph text-desktop-paragraph-1 wrap-break-word text-grey-text-strong">
                         {displayUser.email}
                       </span>
                     )}
                   </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
             {showAccommodations && "email" in displayUser && (
               <div className="mt-8 flex max-w-[38.4rem] flex-col gap-[0.4rem]">
-                {editing && isAdmin(viewerType) ? (
-                  <TextInput
-                    name="eligibilityEndDate"
-                    type="date"
-                    label="Eligibility end date (optional)"
-                    value={draftEligibilityEndDate}
-                    onChange={(event) =>
-                      setDraftEligibilityEndDate(event.target.value)
-                    }
-                  />
-                ) : (
-                  <>
-                    <span className="font-paragraph text-desktop-paragraph-1 text-grey-text-weak">
-                      Eligibility end date
-                    </span>
-                    <span className="font-paragraph text-desktop-paragraph-1 text-grey-text-strong">
-                      {eligibilityEndDate
-                        ? new Date(eligibilityEndDate).toLocaleDateString(
-                            "en-US",
-                            {
-                              timeZone: "UTC",
-                              month: "long",
-                              day: "numeric",
-                              year: "numeric",
-                            },
-                          )
-                        : "Not set"}
-                    </span>
-                  </>
-                )}
+                <span className="font-paragraph text-desktop-paragraph-1 text-grey-text-weak">
+                  Eligibility End Date
+                </span>
+                <span className="font-paragraph text-desktop-paragraph-1 text-grey-text-strong">
+                  {eligibilityEndDate
+                    ? new Date(eligibilityEndDate).toLocaleDateString("en-US", {
+                        timeZone: "UTC",
+                        month: "long",
+                        day: "numeric",
+                        year: "numeric",
+                      })
+                    : "Not set"}
+                </span>
               </div>
             )}
             {/* Accommodations section */}
@@ -448,62 +429,26 @@ export function ProfileView({
                       Accommodations
                     </span>
                     {editing ? (
-                      <div className="flex max-w-[38.4rem] flex-col gap-[0.8rem]">
-                        <div className="relative">
-                          <select
-                            value=""
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              if (val && !draftAccessibility.includes(val)) {
-                                setDraftAccessibility([
-                                  ...draftAccessibility,
-                                  val,
-                                ]);
-                              }
-                            }}
-                            className="w-full cursor-pointer appearance-none rounded-[0.4rem] border border-grey-stroke-weak bg-solid-bg-sunken px-4 py-3 pr-[2.4rem] font-paragraph text-[1.4rem] text-grey-text-weak outline-none"
-                          >
-                            <option value="" disabled>
-                              Select from list
-                            </option>
-                            {accommodationOptions
-                              .filter(
-                                (opt) => !draftAccessibility.includes(opt),
-                              )
-                              .map((opt) => (
-                                <option key={opt} value={opt}>
-                                  {opt}
-                                </option>
-                              ))}
-                          </select>
-                          <span className="pointer-events-none absolute top-1/2 right-4 inline-block size-[1.2rem] transform-[translateY(-50%)] bg-grey-text-weak [clip-path:polygon(20%_35%,50%_65%,80%_35%,90%_45%,50%_80%,10%_45%)]" />
-                        </div>
-                        {draftAccessibility.length > 0 && (
-                          <div className="flex flex-wrap gap-[0.8rem]">
-                            {draftAccessibility.map((opt) => (
-                              <span
-                                key={opt}
-                                className="inline-flex items-center gap-[0.6rem] rounded-[0.4rem] border border-grey-stroke-weak bg-solid-bg-sunken px-4 py-2 font-paragraph text-[1.4rem] text-grey-text-strong"
-                              >
-                                {opt}
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setDraftAccessibility(
-                                      draftAccessibility.filter(
-                                        (v) => v !== opt,
-                                      ),
-                                    )
-                                  }
-                                  className="cursor-pointer border-none bg-transparent p-0 text-2xl leading-none text-grey-text-strong"
-                                >
-                                  ×
-                                </button>
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </div>
+                      <Dropdown
+                        name="accessibilityNeeds"
+                        type="checkbox"
+                        placeholder="None"
+                        aria-label="Accommodations"
+                        options={[
+                          ...new Set([
+                            ...accommodationOptions,
+                            ...draftAccessibility,
+                          ]),
+                        ]}
+                        value={draftAccessibility}
+                        onSelectionChange={(value) =>
+                          setDraftAccessibility(
+                            typeof value === "string" ? [value] : value,
+                          )
+                        }
+                        disabled={saving}
+                        className="max-w-[38.4rem]"
+                      />
                     ) : (
                       <div className="flex flex-col gap-[0.2rem]">
                         {(displayUser.studentInfo?.accessibilityNeeds ?? [])
@@ -591,7 +536,7 @@ export function ProfileView({
             </div>
 
             <div className="grid gap-[1.2rem]">
-              {hasUserType(displayUser, UserType.Student) && (
+              {showStudentProfile && (
                 <>
                   <Switch
                     checked={draftNotifications.driverAssigned}
@@ -636,7 +581,7 @@ export function ProfileView({
                 </>
               )}
 
-              {hasUserType(displayUser, UserType.Driver) && (
+              {showDriverProfile && (
                 <>
                   <Switch
                     checked={draftNotifications.rideAssigned}
@@ -656,8 +601,7 @@ export function ProfileView({
                   />
                 </>
               )}
-              {(hasUserType(displayUser, UserType.Student) ||
-                hasUserType(displayUser, UserType.Driver)) && (
+              {(showStudentProfile || showDriverProfile) && (
                 <Switch
                   checked={draftNotifications.rideDelayed}
                   onCheckedChange={(value) =>
@@ -669,34 +613,6 @@ export function ProfileView({
               )}
             </div>
           </section>
-        )}
-
-        {activeTab === ProfileTab.Profile && canDelete && (
-          <div className="mt-8 flex flex-col items-start gap-[0.8rem]">
-            <button
-              type="button"
-              className="inline-flex cursor-pointer items-center gap-[0.6rem] rounded-[0.6rem] border border-status-red-text
-                bg-transparent px-[1.6rem] py-[0.8rem] font-paragraph text-[1.4rem] font-semibold text-status-red-text
-                [transition:background_0.15s] hover:bg-status-red-fill"
-              onClick={() => setShowDeleteModal(true)}
-            >
-              Delete user
-            </button>
-            <ConfirmActionModal
-              open={showDeleteModal}
-              onOpenChange={(open) => {
-                if (!open) setShowDeleteModal(false);
-              }}
-              onConfirm={() => void handleDelete()}
-              variant="destructive"
-              title="Delete User?"
-              description="Are you sure you want to delete this user? This action cannot be undone."
-              confirmLabel="Delete user"
-              confirmingLabel="Deleting…"
-              cancelLabel="Nevermind"
-              confirming={deleting}
-            />
-          </div>
         )}
       </div>
     </div>

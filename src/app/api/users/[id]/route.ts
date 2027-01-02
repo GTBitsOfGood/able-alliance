@@ -11,6 +11,7 @@ import { z } from "zod";
 import {
   eligibilityEndDateSchema,
   notificationSettingsSchema,
+  userProfilePatchSchema,
 } from "@/schemas/user";
 import { UserType } from "@db/generated/enums";
 
@@ -49,22 +50,11 @@ export async function GET(
   }
 }
 
-const studentInfoPatchSchema = z
-  .object({
-    preferredName: z.string().max(100).nullable().optional(),
-    notes: z.string().max(2000).nullable().optional(),
-    eligibilityEndDate: eligibilityEndDateSchema,
-    accessibilityNeeds: z.array(z.string().min(1)).nullable().optional(),
-    settings: notificationSettingsSchema.optional(),
-  })
-  .strict();
-
-const driverShiftsPatchSchema = z
-  .object({
-    shifts: z.never().optional(),
-    settings: notificationSettingsSchema.optional(),
-  })
-  .strict();
+const studentInfoPatchSchema = userProfilePatchSchema.extend({
+  notes: z.string().max(2000).nullable().optional(),
+  eligibilityEndDate: eligibilityEndDateSchema,
+  accessibilityNeeds: z.array(z.string().min(1)).nullable().optional(),
+});
 
 const settingsPatchSchema = z
   .object({ settings: notificationSettingsSchema.optional() })
@@ -114,12 +104,9 @@ export async function PATCH(
       return NextResponse.json(updated, { status: HTTP_STATUS_CODE.OK });
     }
 
-    const profileRole =
-      typeof body === "object" && body !== null && "shifts" in body
-        ? UserType.Driver
-        : hasUserType(user, UserType.Student)
-          ? UserType.Student
-          : user.types[0];
+    const profileRole = hasUserType(user, UserType.Student)
+      ? UserType.Student
+      : user.types[0];
     if (!hasUserType(user, profileRole)) {
       return errorResponse(new ArgumentError("User does not have this type"));
     }
@@ -150,38 +137,13 @@ export async function PATCH(
         viewerId,
       );
       return NextResponse.json(updated, { status: HTTP_STATUS_CODE.OK });
-    } else if (profileRole === UserType.Driver) {
-      // For drivers, only admins can update shifts
-      if (
-        !viewerIsAdmin &&
-        typeof body === "object" &&
-        body !== null &&
-        "shifts" in body
-      ) {
-        return errorResponse(
-          new ForbiddenError("Only admins can update driver shifts"),
-        );
-      }
-      parsed = driverShiftsPatchSchema.safeParse(body);
-      if (!parsed.success) {
-        return errorResponse(parsed.error);
-      }
-      const updated = await updateUser(
-        id,
-        UserType.Driver,
-        parsed.data,
-        viewerId,
-      );
-      return NextResponse.json(updated, { status: HTTP_STATUS_CODE.OK });
     } else {
-      if (!viewerIsAdmin)
-        return errorResponse(new ArgumentError("Cannot update this user type"));
-      const adminParsed = settingsPatchSchema.safeParse(body);
-      if (!adminParsed.success) return errorResponse(adminParsed.error);
+      const profileParsed = userProfilePatchSchema.safeParse(body);
+      if (!profileParsed.success) return errorResponse(profileParsed.error);
       const updated = await updateUser(
         id,
         profileRole,
-        adminParsed.data,
+        profileParsed.data,
         viewerId,
       );
       return NextResponse.json(updated, { status: HTTP_STATUS_CODE.OK });

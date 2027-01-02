@@ -8,6 +8,12 @@ export const locationSchema = z.object({
 
 export type LocationInput = z.infer<typeof locationSchema>;
 
+export const locationUpdateSchema = locationSchema
+  .pick({ name: true })
+  .strict();
+
+export type LocationUpdateInput = z.infer<typeof locationUpdateSchema>;
+
 export const favoriteLocationSchema = z
   .object({
     locationId: z.uuid(),

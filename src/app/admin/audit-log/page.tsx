@@ -4,10 +4,10 @@ import { toast } from "react-toast";
 import { apiRequestJson } from "@/lib/apiClient";
 import { type AuditEntry, type AuditResponse } from "@/types/audit";
 import { useEffect, useRef, useState } from "react";
-import EnhancedTable, {
+import Table, {
   type TableColumn,
   type TableDataRow,
-} from "@/components/ui/EnhancedTable";
+} from "@/components/ui/Table";
 import Filter from "@/components/ui/Filter";
 import AuditHistoryModal from "@/components/admin/AuditHistoryModal";
 import {
@@ -179,7 +179,7 @@ export default function AuditLogPage() {
         />
       )}
 
-      <EnhancedTable
+      <Table
         columnHeaders={COLUMNS}
         rows={loading || error ? [] : rows}
         searchPlaceholder="Search for an audit entry..."

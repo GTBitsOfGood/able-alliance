@@ -3,6 +3,7 @@ import { Prisma, RouteStatus } from "@db/generated/client";
 import {
   type FavoriteLocationInput,
   type LocationInput,
+  type LocationUpdateInput,
 } from "@/schemas/location";
 import { ConflictError, NotFoundError } from "@/utils/errors";
 import { recordAudit } from "@db/audit";
@@ -78,10 +79,55 @@ export async function getLocationById(id: string) {
   if (!location) throw new NotFoundError("Location not found");
   return location;
 }
+export async function updateLocation(
+  id: string,
+  data: LocationUpdateInput,
+  actorId: string,
+) {
+  try {
+    return await db.$transaction(async (tx) => {
+      const locationId = id.toLowerCase();
+      await tx.$queryRaw(Prisma.sql`
+        SELECT "id" FROM "Location" WHERE "id" = ${locationId}::uuid FOR UPDATE
+      `);
+      const before = await tx.location.findUnique({
+        where: { id: locationId },
+      });
+      if (!before || before.status !== Status.active)
+        throw new NotFoundError("Location not found");
+
+      const updated = await tx.location.update({
+        where: { id: locationId },
+        data: { name: data.name },
+      });
+      await recordAudit(tx, {
+        actorId,
+        entityType: "Location",
+        entityId: updated.id,
+        action: "Update",
+        before,
+        after: updated,
+      });
+      return updated;
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === "P2025") throw new NotFoundError("Location not found");
+      if (error.code === "P2002")
+        throw new ConflictError("Location already exists");
+    }
+    throw error;
+  }
+}
+
 export async function archiveLocation(id: string, actorId: string) {
   return db.$transaction(async (tx) => {
+    const locationId = id.toLowerCase();
+    await tx.$queryRaw(Prisma.sql`
+      SELECT "id" FROM "Location" WHERE "id" = ${locationId}::uuid FOR UPDATE
+    `);
     const before = await tx.location.findUnique({
-      where: { id: id.toLowerCase() },
+      where: { id: locationId },
     });
     if (!before) throw new NotFoundError("Location not found");
     const activeRide = await tx.route.findFirst({
