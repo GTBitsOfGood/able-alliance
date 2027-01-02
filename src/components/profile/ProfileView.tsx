@@ -226,13 +226,13 @@ export function ProfileView({
     <div className="box-border min-h-screen bg-solid-bg-base px-(--layout-content-pad-x) py-(--layout-content-pad-y)">
       <div className="mx-auto w-full max-w-(--layout-content-max)">
         {/* Header */}
-        <header className="mb-8 flex max-w-6xl items-center gap-8">
+        <header className="mb-8 flex max-w-6xl flex-wrap items-center gap-8">
           <div
             className={`flex size-40 shrink-0 items-center justify-center rounded-[9999px] text-(length:--text-desktop-display) font-medium text-solid-bg-base ${avatarClass(isOwnProfile ? viewerType : displayUser.types[0]) ?? ""}`}
           >
             {avatarLetter}
           </div>
-          <div className="flex flex-col gap-[0.3rem]">
+          <div className="flex min-w-0 flex-col gap-[0.3rem]">
             <h1 className="m-0 text-desktop-heading-2 text-grey-text-strong">
               {displayName}
             </h1>
@@ -240,6 +240,18 @@ export function ProfileView({
               {displayUser.types.map(userTypeLabel).join(" · ")}
             </span>
           </div>
+          {isOwnProfile && (
+            // eslint-disable-next-line @next/next/no-html-link-for-pages
+            <a
+              href="/api/auth/cas/logout"
+              className="ml-auto inline-flex shrink-0 cursor-pointer items-center gap-[0.6rem] rounded-[0.6rem] border border-status-red-text
+              bg-transparent px-[1.6rem] py-[0.8rem] font-paragraph text-[1.4rem] font-semibold text-status-red-text
+              no-underline [transition:background_0.15s] hover:bg-status-red-fill"
+            >
+              <SignOutIcon size={ICON_SIZES.control} aria-hidden="true" />
+              Log out
+            </a>
+          )}
         </header>
 
         {/* Tabs */}
@@ -657,19 +669,6 @@ export function ProfileView({
               )}
             </div>
           </section>
-        )}
-
-        {isOwnProfile && (
-          // eslint-disable-next-line @next/next/no-html-link-for-pages
-          <a
-            href="/api/auth/cas/logout"
-            className="mt-8 inline-flex cursor-pointer items-center gap-[0.6rem] rounded-[0.6rem] border border-status-red-text
-              bg-transparent px-[1.6rem] py-[0.8rem] font-paragraph text-[1.4rem] font-semibold text-status-red-text
-              no-underline [transition:background_0.15s] hover:bg-status-red-fill"
-          >
-            <SignOutIcon size={ICON_SIZES.control} aria-hidden="true" />
-            Log out
-          </a>
         )}
 
         {activeTab === ProfileTab.Profile && canDelete && (
