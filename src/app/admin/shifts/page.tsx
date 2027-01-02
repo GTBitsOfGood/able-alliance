@@ -45,7 +45,7 @@ import {
 
 const toolbarButton =
   "inline-flex min-h-[4.4rem] items-center justify-center gap-[0.6rem]";
-const shiftFilter = "min-h-[4.4rem]! px-[1.6rem]! text-desktop-paragraph-2!";
+const shiftFilter = "min-h-[4.4rem]! px-[1.6rem]!";
 const fieldLabel = "flex min-w-0 flex-1 flex-col gap-[0.6rem]";
 const fieldInput =
   "w-full min-w-0 rounded-[0.4rem] border border-grey-stroke-weak bg-solid-bg-base p-[0.8rem] text-grey-text-strong";

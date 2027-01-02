@@ -148,7 +148,7 @@ function EnhancedTable({
                   <DropdownMenu.Trigger asChild>
                     <button
                       type="button"
-                      className="inline-flex min-h-[3.8rem] cursor-pointer items-center justify-center gap-[0.8rem] rounded-[0.4rem] border border-grey-text-strong bg-solid-bg-base px-[1.2rem] py-[0.8rem] font-paragraph text-desktop-paragraph-2 font-semibold text-grey-text-strong focus-visible:[outline:0.2rem_solid_var(--color-brand-stroke-strong)] focus-visible:outline-offset-2"
+                      className="inline-flex min-h-[3.8rem] cursor-pointer items-center justify-center gap-[0.8rem] rounded-[0.4rem] border border-grey-text-strong bg-solid-bg-base px-[1.2rem] py-[0.8rem] font-paragraph text-desktop-paragraph-2 leading-8 font-semibold text-grey-text-strong focus-visible:[outline:0.2rem_solid_var(--color-brand-stroke-strong)] focus-visible:outline-offset-2"
                     >
                       Columns{" "}
                       <CaretDownIcon
@@ -207,7 +207,7 @@ function EnhancedTable({
                 </DropdownMenu.Root>
                 <button
                   type="button"
-                  className="inline-flex min-h-[3.8rem] cursor-pointer items-center justify-center gap-[0.8rem] rounded-[0.4rem] border border-grey-text-strong bg-solid-bg-base px-[1.2rem] py-[0.8rem] font-paragraph text-desktop-paragraph-2 font-semibold text-grey-text-strong focus-visible:[outline:0.2rem_solid_var(--color-brand-stroke-strong)] focus-visible:outline-offset-2"
+                  className="inline-flex min-h-[3.8rem] cursor-pointer items-center justify-center gap-[0.8rem] rounded-[0.4rem] border border-grey-text-strong bg-solid-bg-base px-[1.2rem] py-[0.8rem] font-paragraph text-desktop-paragraph-2 leading-8 font-semibold text-grey-text-strong focus-visible:[outline:0.2rem_solid_var(--color-brand-stroke-strong)] focus-visible:outline-offset-2"
                   onClick={() => autofit()}
                 >
                   Autofit
