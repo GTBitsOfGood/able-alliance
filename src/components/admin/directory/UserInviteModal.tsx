@@ -116,7 +116,7 @@ export default function UserInviteModal({
       }
       title={<h2>Invite User</h2>}
       contentProps={{
-        className: "w-[80rem]! max-h-[90dvh] overflow-y-auto py-8!",
+        className: "max-h-[90dvh] overflow-y-auto py-8!",
         "aria-describedby": undefined,
       }}
     >

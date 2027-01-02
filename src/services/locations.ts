@@ -3,6 +3,7 @@ import { Prisma, RouteStatus } from "@db/generated/client";
 import {
   type FavoriteLocationInput,
   type LocationInput,
+  type LocationUpdateInput,
 } from "@/schemas/location";
 import { ConflictError, NotFoundError } from "@/utils/errors";
 import { recordAudit } from "@db/audit";
@@ -80,7 +81,7 @@ export async function getLocationById(id: string) {
 }
 export async function updateLocation(
   id: string,
-  data: Partial<LocationInput>,
+  data: LocationUpdateInput,
   actorId: string,
 ) {
   try {
@@ -97,7 +98,7 @@ export async function updateLocation(
 
       const updated = await tx.location.update({
         where: { id: locationId },
-        data,
+        data: { name: data.name },
       });
       await recordAudit(tx, {
         actorId,

@@ -1,4 +1,4 @@
-import { locationSchema } from "@/schemas/location";
+import { locationUpdateSchema } from "@/schemas/location";
 import { ArgumentError } from "@/utils/errors";
 import { NextRequest, NextResponse } from "next/server";
 import {
@@ -70,7 +70,7 @@ export async function PATCH(
 
   try {
     const body = await readJsonBody(req);
-    const parsed = locationSchema.partial().safeParse(body);
+    const parsed = locationUpdateSchema.safeParse(body);
     if (!parsed.success) return errorResponse(parsed.error);
 
     const updated = await updateLocation(id, parsed.data, user.userId);

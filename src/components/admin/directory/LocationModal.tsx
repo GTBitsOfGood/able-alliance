@@ -7,7 +7,7 @@ import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
 import TextInput from "@/components/ui/TextInput";
 import { apiRequestJson } from "@/lib/apiClient";
-import { locationSchema } from "@/schemas/location";
+import { locationSchema, locationUpdateSchema } from "@/schemas/location";
 import type { Location } from "@db/generated/browser";
 
 export default function LocationModal({
@@ -62,16 +62,18 @@ export default function LocationModal({
   async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving || !loaded) return;
-    if (!coordinates.success) {
+    if (!locationId && !coordinates.success) {
       setError(
         "Choose a point on the map or enter valid latitude and longitude.",
       );
       return;
     }
-    const parsed = locationSchema.safeParse({
-      name: name.trim(),
-      ...coordinates.data,
-    });
+    const parsed = locationId
+      ? locationUpdateSchema.safeParse({ name: name.trim() })
+      : locationSchema.safeParse({
+          name: name.trim(),
+          ...(coordinates.success ? coordinates.data : {}),
+        });
     if (!parsed.success) {
       setError("Location name is required.");
       return;
@@ -115,7 +117,7 @@ export default function LocationModal({
       }
       title={<h2>{locationId ? "Edit Location" : "Add Location"}</h2>}
       contentProps={{
-        className: "w-[80rem]! max-h-[90dvh] overflow-y-auto py-8!",
+        className: "max-h-[90dvh] overflow-y-auto py-8!",
         "aria-describedby": undefined,
       }}
     >
@@ -146,6 +148,7 @@ export default function LocationModal({
                 label="Latitude"
                 placeholder="e.g. 33.776095"
                 value={latitude}
+                disabled={!!locationId}
                 onChange={(event) => setLatitude(event.target.value)}
                 required
               />
@@ -154,13 +157,15 @@ export default function LocationModal({
                 label="Longitude"
                 placeholder="e.g. -84.398808"
                 value={longitude}
+                disabled={!!locationId}
                 onChange={(event) => setLongitude(event.target.value)}
                 required
               />
             </div>
             <div className="flex flex-col gap-3">
               <p className="m-0 font-paragraph text-mobile-paragraph-2 text-grey-text-weak">
-                Click the map to choose a point, or enter coordinates above.
+                {!locationId &&
+                  "Click the map to choose a point, or enter coordinates above."}
               </p>
               <LocationsMap
                 locations={locations}
@@ -169,7 +174,7 @@ export default function LocationModal({
                   locationId ? "Selected location" : "New location"
                 }
                 onSelect={
-                  saving
+                  saving || !!locationId
                     ? undefined
                     : (point) => {
                         setLatitude(String(point.latitude));

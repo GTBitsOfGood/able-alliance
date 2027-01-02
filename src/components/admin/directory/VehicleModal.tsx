@@ -114,7 +114,7 @@ export default function VehicleModal({
       }
       title={<h2>{vehicleId ? "Edit Vehicle" : "Add Vehicle"}</h2>}
       contentProps={{
-        className: "w-[80rem]! max-h-[90dvh] overflow-y-auto py-8!",
+        className: "max-h-[90dvh] overflow-y-auto py-8!",
         "aria-describedby": undefined,
       }}
     >

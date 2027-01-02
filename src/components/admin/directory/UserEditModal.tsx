@@ -125,7 +125,7 @@ export default function UserEditModal({
       }
       title={<h2>Edit {userTypeLabel(userType).toLowerCase()}</h2>}
       contentProps={{
-        className: "w-[80rem]! max-h-[90dvh] overflow-y-auto py-8!",
+        className: "max-h-[90dvh] overflow-y-auto py-8!",
         "aria-describedby": undefined,
       }}
     >
