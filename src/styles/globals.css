@@ -119,10 +119,9 @@ body::-webkit-scrollbar {
   display: none;
 }
 
-/* Keep react-toast notifications below the sticky navbar (~89px tall). */
-.toastContainer.top-right {
-  top: 10.4rem;
-  z-index: 1100;
+/* Keep notifications above dialogs (1000) and their menus (1001). */
+.toastContainer {
+  z-index: 1010;
 }
 
 @keyframes slideInFromRight {

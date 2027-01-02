@@ -155,6 +155,8 @@ export async function updateUser(
   id: string,
   type: UserType,
   patch: {
+    firstName?: string;
+    lastName?: string;
     preferredName?: string | null;
     notes?: string | null;
     eligibilityEndDate?: string | null;
@@ -164,6 +166,8 @@ export async function updateUser(
   actorId: string,
 ) {
   const data: Prisma.UserUpdateInput = {};
+  if (patch.firstName !== undefined) data.firstName = patch.firstName;
+  if (patch.lastName !== undefined) data.lastName = patch.lastName;
   if (patch.preferredName !== undefined)
     data.preferredName = patch.preferredName;
   if (patch.settings !== undefined) {

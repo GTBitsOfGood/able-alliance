@@ -1,4 +1,4 @@
-import { hasAdminType, isAdmin } from "@/utils/userTypes";
+import { isAdmin } from "@/utils/userTypes";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { driverProfileResponse, getUserById } from "@/services/users";
@@ -25,8 +25,6 @@ export default async function ProfilePage({
     viewerType === UserType.Driver ||
     isAdmin(viewerType);
 
-  const canEdit = viewerId === targetId || isAdmin(viewerType);
-
   if (!canView) {
     redirect("/"); // default redirect to home if not allowed
   }
@@ -43,19 +41,13 @@ export default async function ProfilePage({
     viewerType === UserType.Driver && !isOwnProfile
       ? driverProfileResponse(data)
       : data;
-  const targetIsAdmin = hasAdminType(data);
-  const canDelete =
-    !isOwnProfile &&
-    (viewerType === UserType.SuperAdmin ||
-      (isAdmin(viewerType) && !targetIsAdmin));
 
   return (
     <ProfileView
+      key={`${targetId}:${viewerType}`}
       user={user}
-      canEdit={canEdit}
       viewerType={viewerType}
       isOwnProfile={isOwnProfile}
-      canDelete={canDelete}
     />
   );
 }

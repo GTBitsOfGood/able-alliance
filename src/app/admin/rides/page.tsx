@@ -8,10 +8,10 @@ import { RouteStatus } from "@db/generated/enums";
 import { useRouter, useSearchParams } from "next/navigation";
 import { EDITABLE_RIDE_STATUSES, routeStatusLabels } from "@/utils/routeStatus";
 import { useMemo, useState } from "react";
-import EnhancedTable, {
+import Table, {
   type TableColumn,
   type TableDataRow,
-} from "@/components/ui/EnhancedTable";
+} from "@/components/ui/Table";
 import RideEntityChip from "@/components/admin/rides/RideEntityChip";
 import Filter from "@/components/ui/Filter";
 import ConfirmActionModal from "@/components/ui/ConfirmActionModal";
@@ -438,7 +438,7 @@ export default function AdminRidesPage() {
             </p>
           )}
 
-          <EnhancedTable
+          <Table
             appearance="compact"
             className="[&_td]:align-middle [&_th:first-child]:rounded-tl-[0.8rem] [&_th:last-child]:rounded-tr-[0.8rem]"
             columnControls

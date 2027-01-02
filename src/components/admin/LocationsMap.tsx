@@ -22,6 +22,7 @@ interface LocationsMapProps {
   showLabels?: boolean;
   /** Point to mark with a pin, e.g. the location being created. */
   selected?: LngLat | null;
+  selectedLabel?: string;
   /** When provided, clicking the map reports the clicked coordinates. */
   onSelect?: (point: LngLat) => void;
   className?: string;
@@ -82,6 +83,7 @@ function createPin(labelText: string): HTMLDivElement {
 export default function LocationsMap({
   locations,
   selected,
+  selectedLabel = "New location",
   scaleByActivity = false,
   showLabels = true,
   onSelect,
@@ -209,13 +211,13 @@ export default function LocationsMap({
       pinMarkerRef.current.setLngLat(lngLat);
     } else {
       pinMarkerRef.current = new mapboxgl.Marker({
-        element: createPin("New location"),
+        element: createPin(selectedLabel),
         anchor: "bottom",
       })
         .setLngLat(lngLat)
         .addTo(map);
     }
-  }, [mapLoaded, selected]);
+  }, [mapLoaded, selected, selectedLabel]);
 
   if (!token || mapError) {
     return (

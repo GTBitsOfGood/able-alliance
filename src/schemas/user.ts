@@ -44,6 +44,21 @@ export const baseUserSchema = z
   })
   .strict();
 
+export const userProfilePatchSchema = baseUserSchema
+  .pick({ firstName: true, lastName: true, settings: true })
+  .partial()
+  .extend({
+    firstName: baseUserSchema.shape.firstName
+      .trim()
+      .min(1, "First name is required")
+      .optional(),
+    lastName: baseUserSchema.shape.lastName
+      .trim()
+      .min(1, "Last name is required")
+      .optional(),
+    preferredName: z.string().max(100).nullable().optional(),
+  });
+
 export const studentSchema = baseUserSchema.extend({
   studentInfo: z
     .object({
