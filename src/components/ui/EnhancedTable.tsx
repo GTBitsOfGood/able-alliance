@@ -6,11 +6,10 @@ import {
   CaretUpIcon,
   CheckIcon,
   DotsThreeVerticalIcon,
-  MagnifyingGlassIcon,
 } from "@phosphor-icons/react";
 import { ContextMenu, DropdownMenu } from "radix-ui";
 import { useState, type ReactNode } from "react";
-import TextInput from "@/components/ui/TextInput";
+import { TableSearch } from "@/components/ui/TableControls";
 import Checkbox from "@/components/ui/Checkbox";
 import {
   Table,
@@ -121,29 +120,16 @@ function EnhancedTable({
       <div
         className={`flex items-center justify-between ${columnControls ? actionGutter : ""} ${compact ? "gap-4" : "gap-[3.2rem] max-mobile:flex-wrap max-mobile:gap-[1.6rem]"}`}
       >
-        <div
-          className={`relative flex-1 ${compact ? "after:pointer-events-none after:absolute after:inset-y-0 after:right-[3.8rem] after:border-l after:border-grey-stroke-weak" : "max-mobile:min-w-xs"}`}
-        >
-          <TextInput
-            aria-label="Search table"
-            name="search"
-            placeholder={searchPlaceholder}
-            value={query}
-            onChange={(event) => {
-              setQuery(event.currentTarget.value);
-              if (selectedSet.size) setSelected(new Set());
-            }}
-            inputClassName={`${compact ? "rounded-[0.4rem]!" : "h-[3.6rem]! rounded-[0.6rem]!"} border! border-[#d1d5db]!
-                bg-solid-bg-base! pr-[2.6rem]! font-paragraph!
-                text-(length:--text-mobile-paragraph-2)! focus:border-[#6b7280]!
-                focus:outline-none! enabled:hover:border-[#9ca3af]!`}
-          />
-          <MagnifyingGlassIcon
-            size={ICON_SIZES.inline}
-            className="pointer-events-none absolute top-1/2 right-[1.2rem] transform-[translateY(-50%)] text-grey-stroke-strong"
-            aria-hidden="true"
-          />
-        </div>
+        <TableSearch
+          compact={compact}
+          label="Search table"
+          placeholder={searchPlaceholder}
+          query={query}
+          onChange={(value) => {
+            setQuery(value);
+            if (selectedSet.size) setSelected(new Set());
+          }}
+        />
         {toolbarActions && (
           <div className="flex shrink-0 items-center gap-[2.4rem]">
             {toolbarActions}

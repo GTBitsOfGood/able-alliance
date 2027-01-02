@@ -1,6 +1,9 @@
 import { db } from "@db";
 import { Prisma, RouteStatus } from "@db/generated/client";
-import { type LocationInput } from "@/schemas/location";
+import {
+  type FavoriteLocationInput,
+  type LocationInput,
+} from "@/schemas/location";
 import { ConflictError, NotFoundError } from "@/utils/errors";
 import { recordAudit } from "@db/audit";
 import { Status } from "@db/generated/enums";
@@ -27,8 +30,47 @@ export async function createLocation(data: LocationInput, actorId: string) {
     throw error;
   }
 }
-export const getLocations = () =>
-  db.location.findMany({ where: { status: Status.active } });
+export async function getLocations(studentId?: string) {
+  const where = { status: Status.active };
+  if (!studentId) return db.location.findMany({ where });
+
+  const locations = await db.location.findMany({
+    where,
+    include: {
+      _count: { select: { favoritedBy: { where: { id: studentId } } } },
+    },
+  });
+
+  return locations.map(({ _count, ...location }) => ({
+    ...location,
+    favorite: _count.favoritedBy > 0,
+  }));
+}
+
+export async function setFavoriteLocation(
+  userId: string,
+  { locationId, favorite }: FavoriteLocationInput,
+) {
+  try {
+    await db.location.update({
+      where: { id: locationId, status: Status.active },
+      data: {
+        favoritedBy: favorite
+          ? { connect: { id: userId } }
+          : { disconnect: { id: userId } },
+      },
+      select: { id: true },
+    });
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2025"
+    )
+      throw new NotFoundError("Location not found");
+    throw error;
+  }
+}
+
 export async function getLocationById(id: string) {
   const location = await db.location.findUnique({
     where: { id: id.toLowerCase() },

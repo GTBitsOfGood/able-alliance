@@ -1,8 +1,7 @@
 "use client";
 
 import { toast } from "react-toast";
-import { CheckIcon, FunnelIcon } from "@phosphor-icons/react";
-import { ICON_SIZES } from "@/styles/iconSizes";
+import { FilterToggle } from "@/components/ui/TableControls";
 import { apiRequest } from "@/lib/apiClient";
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
 import { RouteStatus } from "@db/generated/enums";
@@ -449,23 +448,13 @@ export default function AdminRidesPage() {
             emptyMessage="No rides found."
             filters={
               <>
-                <button
-                  type="button"
-                  aria-pressed={attentionOnly}
-                  disabled={!actionCount && !attentionOnly}
-                  onClick={() => setAttentionOnly((current) => !current)}
-                  className="inline-flex min-h-[3.8rem] cursor-pointer items-center gap-[0.8rem] rounded-[0.4rem] border border-status-red-text bg-solid-bg-base px-[1.2rem] py-[0.8rem] font-paragraph text-(length:--text-mobile-paragraph-2) leading-8 font-semibold text-status-red-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-stroke-strong enabled:hover:bg-status-red-fill disabled:cursor-default disabled:border-grey-stroke-weak disabled:text-grey-text-weak aria-pressed:bg-status-red-text aria-pressed:text-white aria-pressed:enabled:hover:bg-status-red-text"
-                >
-                  {attentionOnly ? (
-                    <CheckIcon size={ICON_SIZES.inline} aria-hidden />
-                  ) : (
-                    <FunnelIcon size={ICON_SIZES.inline} aria-hidden />
-                  )}
-                  Action required
-                  <span className="min-w-[1.8rem] rounded-full bg-white px-[0.4rem] text-[1.2rem] leading-[1.8rem] text-status-red-text">
-                    {actionCount}
-                  </span>
-                </button>
+                <FilterToggle
+                  alert
+                  label="Action required"
+                  count={actionCount}
+                  active={attentionOnly}
+                  onChange={setAttentionOnly}
+                />
                 <RideFilter
                   label="Status"
                   options={statusOptions}

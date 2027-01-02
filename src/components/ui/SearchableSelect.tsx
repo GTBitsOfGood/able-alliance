@@ -1,10 +1,14 @@
 "use client";
 
 import { ICON_SIZES } from "@/styles/iconSizes";
-import { XIcon } from "@phosphor-icons/react";
+import { StarIcon, XIcon } from "@phosphor-icons/react";
 import React, { useState, useRef, useEffect, useCallback } from "react";
 
-export type SearchableSelectOption = { value: string; label: string };
+export type SearchableSelectOption = {
+  value: string;
+  label: string;
+  favorite?: boolean;
+};
 
 function filterOptions(
   options: SearchableSelectOption[],
@@ -171,6 +175,14 @@ export function SearchableSelect({
               }}
               onMouseEnter={() => setHighlighted(i)}
             >
+              {option.favorite && (
+                <StarIcon
+                  aria-label="Favorite"
+                  className="mr-2 inline-block align-middle text-favorite"
+                  size={ICON_SIZES.inline}
+                  weight="fill"
+                />
+              )}
               {option.label}
             </li>
           ))}
