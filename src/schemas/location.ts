@@ -7,3 +7,10 @@ export const locationSchema = z.object({
 });
 
 export type LocationInput = z.infer<typeof locationSchema>;
+
+export const favoriteLocationSchema = z.object({
+  locationId: z.uuid(),
+  favorite: z.boolean(),
+});
+
+export type FavoriteLocationInput = z.infer<typeof favoriteLocationSchema>;

@@ -95,15 +95,17 @@ function isWeekday(date: string) {
 
 export default function BatchRidePage() {
   const router = useRouter();
-  const { locations, loading, error: locationsError } = useLocations();
+  const {
+    locations,
+    locationOptions,
+    loading,
+    error: locationsError,
+  } = useLocations();
   const [rides, setRides] = useState<RideDraft[]>(() => [newRide()]);
   const [openCalendar, setOpenCalendar] = useState<number | null>(null);
   const firstRideDate = parseCalendarDate(defaultRideDate());
   const [submitting, setSubmitting] = useState(false);
   const errorRef = useRef<HTMLDivElement>(null);
-  const locationOptions = locations
-    .map(({ name }) => ({ value: name, label: name }))
-    .toSorted((a, b) => a.label.localeCompare(b.label));
   const [error, setError] = useState<string | null>(null);
   function showError(message: string) {
     setError(message);

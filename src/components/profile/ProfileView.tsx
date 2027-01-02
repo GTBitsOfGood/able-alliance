@@ -1,9 +1,11 @@
 "use client";
 
+import { TableSearch, FilterToggle } from "@/components/ui/TableControls";
 import { toast } from "react-toast";
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
 import { ICON_SIZES } from "@/styles/iconSizes";
-import { SignOutIcon } from "@phosphor-icons/react";
+import { useLocations } from "@/hooks/useLocations";
+import { SignOutIcon, StarIcon } from "@phosphor-icons/react";
 import { hasUserType, isAdmin, userTypeLabel } from "@/utils/userTypes";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -17,6 +19,7 @@ import { type UserResponse } from "@/types/api";
 
 enum ProfileTab {
   Profile = "profile",
+  Locations = "locations",
   Settings = "settings",
 }
 type ProfileUserResponse = UserResponse | DriverProfileResponse;
@@ -214,6 +217,7 @@ export function ProfileView({
     }
   }
 
+  const showLocationsTab = isOwnProfile && viewerType === UserType.Student;
   const showSettingsTab =
     canEdit &&
     (hasUserType(displayUser, UserType.Student) ||
@@ -240,23 +244,26 @@ export function ProfileView({
 
         {/* Tabs */}
         <div className="mb-[2.4rem] flex max-w-6xl gap-0 border-b border-b-grey-stroke-weak">
-          <button
-            type="button"
-            className={`relative -mb-px cursor-pointer border-b-[3px] border-b-transparent bg-transparent px-[2.4rem] py-[1.2rem] font-paragraph text-[1.6rem] font-normal text-grey-text-weak [transition:color_0.15s] hover:text-grey-text-strong ${activeTab === ProfileTab.Profile ? "border-b-2! border-b-grey-text-strong! font-semibold text-grey-text-strong!" : ""}`}
-            onClick={() => setActiveTab(ProfileTab.Profile)}
-          >
-            Profile
-          </button>
-          {showSettingsTab && (
+          {[
+            ProfileTab.Profile,
+            ...(showLocationsTab ? [ProfileTab.Locations] : []),
+            ...(showSettingsTab ? [ProfileTab.Settings] : []),
+          ].map((tab) => (
             <button
+              key={tab}
+              aria-pressed={activeTab === tab}
               type="button"
-              className={`relative -mb-px cursor-pointer border-b-[3px] border-b-transparent bg-transparent px-[2.4rem] py-[1.2rem] font-paragraph text-[1.6rem] font-normal text-grey-text-weak [transition:color_0.15s] hover:text-grey-text-strong ${activeTab === ProfileTab.Settings ? "border-b-2! border-b-grey-text-strong! font-semibold text-grey-text-strong!" : ""}`}
-              onClick={() => setActiveTab(ProfileTab.Settings)}
+              className={`relative -mb-px cursor-pointer border-b-[3px] border-b-transparent bg-transparent px-4 py-[1.2rem] font-paragraph text-[1.6rem] font-normal text-grey-text-weak [transition:color_0.15s] hover:text-grey-text-strong sm:px-[2.4rem] ${activeTab === tab ? "border-b-2! border-b-grey-text-strong! font-semibold text-grey-text-strong!" : ""}`}
+              onClick={() => setActiveTab(tab)}
             >
-              Settings
+              {tab[0].toUpperCase() + tab.slice(1)}
             </button>
-          )}
+          ))}
         </div>
+
+        {showLocationsTab && activeTab === ProfileTab.Locations && (
+          <ProfileLocations />
+        )}
 
         {/* Card */}
         {activeTab === ProfileTab.Profile && (
@@ -694,5 +701,95 @@ export function ProfileView({
         )}
       </div>
     </div>
+  );
+}
+
+function ProfileLocations() {
+  const { locations, loading, error, setFavorite } = useLocations();
+  const [query, setQuery] = useState("");
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [saving, setSaving] = useState<string | null>(null);
+
+  const search = query.trim().toLowerCase();
+  const visible = locations
+    .filter(
+      (location) =>
+        (!favoritesOnly || location.favorite) &&
+        location.name.toLowerCase().includes(search),
+    )
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  async function toggle(id: string, favorite: boolean) {
+    setSaving(id);
+    try {
+      await setFavorite(id, favorite);
+    } catch {
+      toast.error("Couldn’t save your favorites. Please try again.");
+    } finally {
+      setSaving(null);
+    }
+  }
+
+  return (
+    <section className="max-w-6xl rounded-[0.8rem] border border-grey-off-state bg-solid-bg-base p-6 font-paragraph text-[1.6rem] text-grey-text-strong sm:p-[3.2rem]">
+      <h2 className="m-0 font-heading text-desktop-heading-4">
+        Favorite Locations
+      </h2>
+      <div className="my-[2.4rem] flex flex-col items-stretch gap-4 sm:flex-row sm:items-center">
+        <TableSearch
+          compact
+          label="Search locations"
+          placeholder="Search for a location..."
+          query={query}
+          onChange={setQuery}
+        />
+        <div className="flex">
+          <FilterToggle
+            label="Favorites only"
+            count={locations.filter((location) => location.favorite).length}
+            active={favoritesOnly}
+            onChange={setFavoritesOnly}
+          />
+        </div>
+      </div>
+      {error && <p role="alert">{error}</p>}
+      {loading ? (
+        <p role="status">Loading locations…</p>
+      ) : !error && visible.length === 0 ? (
+        <p role="status">
+          {search
+            ? "No matching locations."
+            : favoritesOnly
+              ? "Turn off “Favorites only” to find locations to star."
+              : "No locations available."}
+        </p>
+      ) : null}
+      <ul className="m-0 list-none p-0">
+        {visible.map(({ id, name, favorite = false }) => (
+          <li key={id} className="border-t border-grey-stroke-weak">
+            <button
+              type="button"
+              aria-pressed={favorite}
+              aria-label={`Favorite ${name}`}
+              disabled={saving !== null}
+              onClick={() => toggle(id, !favorite)}
+              className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-lg px-3 py-4 text-left transition-colors hover:bg-grey-fill-weak focus-visible:outline-brand-text disabled:cursor-wait"
+            >
+              {name}
+              <StarIcon
+                aria-hidden="true"
+                size={ICON_SIZES.control}
+                weight={favorite ? "fill" : "regular"}
+                className={
+                  favorite
+                    ? "shrink-0 text-favorite"
+                    : "shrink-0 text-grey-stroke-strong"
+                }
+              />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

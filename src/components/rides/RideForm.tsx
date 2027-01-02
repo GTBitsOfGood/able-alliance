@@ -100,6 +100,7 @@ export function RideForm({
   }
   const {
     locations,
+    locationOptions,
     loading: locationsLoading,
     error: locationsError,
   } = useLocations();
@@ -527,9 +528,6 @@ export function RideForm({
     };
   }, []);
 
-  const locationOptions = locations
-    .map(({ name }) => ({ value: name, label: name }))
-    .toSorted((a, b) => a.label.localeCompare(b.label));
   // Hide the location chosen in the other field so pickup and drop-off
   // can't be set to the same place.
   const pickupLocationOptions = locationOptions.filter(

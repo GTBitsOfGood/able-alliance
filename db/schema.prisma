@@ -59,6 +59,7 @@ model User {
   studentInfo   StudentProfile?
   studentRoutes Route[]         @relation("StudentRoutes")
   rideSeries    RideSeries[]
+  favoriteLocations Location[] @relation("FavoriteLocations")
 
   // Driver
   shifts Shift[]
@@ -144,6 +145,7 @@ model Location {
   seriesDropoffs         RideSeries[]         @relation("SeriesDropoffLocation")
   proposedChangePickups  ProposedRideChange[] @relation("ProposedChangePickup")
   proposedChangeDropoffs ProposedRideChange[] @relation("ProposedChangeDropoff")
+  favoritedBy            User[]               @relation("FavoriteLocations")
 
   @@index([status])
 }
