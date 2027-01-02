@@ -50,6 +50,7 @@ export function studentDriverChatDisabledReason(route: {
 export const driverRideActions = {
   Scheduled: {
     endpoint: "start",
+    successMessage: "Ride started.",
     label: "Start ride",
     busyLabel: "Starting…",
     title: "Start Ride",
@@ -59,6 +60,7 @@ export const driverRideActions = {
   },
   EnRoute: {
     endpoint: "arrive",
+    successMessage: "Arrival confirmed.",
     label: "Arrived at pickup",
     busyLabel: "Updating…",
     title: "Arrived at Pickup",
@@ -68,6 +70,7 @@ export const driverRideActions = {
   },
   Arrived: {
     endpoint: "pickup",
+    successMessage: "Pickup confirmed.",
     label: "Student picked up",
     busyLabel: "Updating…",
     title: "Student Picked Up",
@@ -77,6 +80,7 @@ export const driverRideActions = {
   },
   Pickedup: {
     endpoint: "complete",
+    successMessage: "Ride completed.",
     label: "Student dropped off",
     busyLabel: "Completing…",
     title: "Student Dropped Off",
@@ -88,6 +92,7 @@ export const driverRideActions = {
 
 export const driverNoShowAction = {
   endpoint: "missing",
+  successMessage: "Student marked as a no-show.",
   label: "Student no-show",
   busyLabel: "Marking…",
   title: "Student No-Show",

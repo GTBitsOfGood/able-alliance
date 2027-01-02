@@ -1,3 +1,4 @@
+import { RideReviewAction } from "@/types/api";
 import { ToastType, type ToastPayload } from "@/types/notifications";
 
 // Abort toast delivery after this long so a slow websocket service cannot leave requests hanging.
@@ -142,3 +143,9 @@ export const RIDE_NOTIFICATIONS = {
     message: `Your driver: ${text}`,
   }),
 } as const;
+
+export const RIDE_REVIEW_CONFIRMATIONS = {
+  [RideReviewAction.Accept]: "Ride changes accepted.",
+  [RideReviewAction.DeclineKeep]: "Changes declined. Original ride kept.",
+  [RideReviewAction.Decline]: "Changes declined and ride cancelled.",
+};

@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "react-toast";
 import { apiRequestJson } from "@/lib/apiClient";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
@@ -21,6 +22,7 @@ export default function AdminChatsPage() {
   const [closedSearch, setClosedSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
   const requestId = useRef(0);
   const isAuthorized =
     session?.user?.activeType === UserType.Admin ||
@@ -39,10 +41,11 @@ export default function AdminChatsPage() {
         setChats(data);
         setError(null);
       } catch (caught) {
-        if (current === requestId.current && !signal?.aborted)
-          setError(
-            caught instanceof Error ? caught.message : "Unable to load chats.",
-          );
+        if (current !== requestId.current || signal?.aborted) return;
+        const failureMessage =
+          caught instanceof Error ? caught.message : "Unable to load chats.";
+        toast.error(failureMessage);
+        setError(failureMessage);
       } finally {
         if (current === requestId.current && !signal?.aborted)
           setLoading(false);

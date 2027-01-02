@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "react-toast";
 import { apiRequest } from "@/lib/apiClient";
 import { ICON_SIZES } from "@/styles/iconSizes";
 import { ArrowLeftIcon, PlusIcon } from "@phosphor-icons/react";
@@ -34,7 +35,6 @@ export default function AdminTableContent({
   const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(
     null,
   );
-  const [submitError, setSubmitError] = useState<string | null>(null);
   const {
     columns,
     rows,
@@ -48,7 +48,6 @@ export default function AdminTableContent({
   const [newLocationPoint, setNewLocationPoint] = useState<LngLat | null>(null);
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
   const [deleting, setDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [selectionRows, setSelectionRows] = useState(rows);
   if (selectionRows !== rows) {
@@ -65,11 +64,19 @@ export default function AdminTableContent({
   const handleDelete = async () => {
     if (selectedRows.size === 0) return;
     setDeleting(true);
-    setDeleteError(null);
     try {
       const result = await deleteRows(selectedRows);
       setSelectedRows(result.failedIds);
-      if (result.error) setDeleteError(result.error);
+      if (result.error)
+        toast.error(
+          result.deleted
+            ? `Archived ${result.deleted}. ${result.error}`
+            : result.error,
+        );
+      else if (result.deleted)
+        toast.success(
+          `Archived ${result.deleted} ${result.deleted === 1 ? "record" : "records"}.`,
+        );
     } finally {
       setDeleting(false);
       setShowDeleteConfirm(false);
@@ -90,7 +97,6 @@ export default function AdminTableContent({
 
   const handleAddVehicle = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setSubmitError(null);
     const form = e.currentTarget;
     const name = (
       form.elements.namedItem("name") as HTMLInputElement
@@ -107,11 +113,11 @@ export default function AdminTableContent({
     );
 
     if (!name || !licensePlate) {
-      setSubmitError("Vehicle number and license plate are required.");
+      toast.error("Vehicle number and license plate are required.");
       return;
     }
     if (!Number.isInteger(seatCount) || seatCount < 1) {
-      setSubmitError("Seat count must be at least 1.");
+      toast.error("Seat count must be at least 1.");
       return;
     }
 
@@ -128,29 +134,29 @@ export default function AdminTableContent({
       }),
     })
       .then(() => {
+        toast.success("Vehicle created.");
         refetch();
         setShowForm(false);
         form.reset();
       })
       .catch((err: Error) =>
-        setSubmitError(err.message ?? "Failed to create vehicle."),
+        toast.error(err.message ?? "Failed to create vehicle."),
       );
   };
 
   const handleAddLocation = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setSubmitError(null);
     const form = e.currentTarget;
     const name = (
       form.elements.namedItem("name") as HTMLInputElement
     ).value.trim();
 
     if (!name) {
-      setSubmitError("Location name is required.");
+      toast.error("Location name is required.");
       return;
     }
     if (!newLocationPoint) {
-      setSubmitError("Click the map to place the location.");
+      toast.error("Click the map to place the location.");
       return;
     }
     const { latitude, longitude } = newLocationPoint;
@@ -161,13 +167,14 @@ export default function AdminTableContent({
       body: JSON.stringify({ name, latitude, longitude }),
     })
       .then(() => {
+        toast.success("Location created.");
         refetch();
         setShowForm(false);
         setNewLocationPoint(null);
         form.reset();
       })
       .catch((err: Error) =>
-        setSubmitError(err.message ?? "Failed to create location."),
+        toast.error(err.message ?? "Failed to create location."),
       );
   };
 
@@ -213,7 +220,6 @@ export default function AdminTableContent({
               : "No point selected"}
           </span>
         </div>
-        {submitError && <p className="text-sm text-red-600">{submitError}</p>}
       </Form>
     ) : (
       <Form
@@ -260,7 +266,6 @@ export default function AdminTableContent({
             }
           />
         </div>
-        {submitError && <p className="text-sm text-red-600">{submitError}</p>}
       </Form>
     );
 
@@ -285,7 +290,6 @@ export default function AdminTableContent({
                 className="flex items-center gap-2 hover:cursor-pointer"
                 onClick={() => {
                   setShowForm(false);
-                  setSubmitError(null);
                   setVehicleAccessibility(VehicleAccessibility.None);
                   setNewLocationPoint(null);
                 }}
@@ -307,11 +311,6 @@ export default function AdminTableContent({
               {table}
             </h1>
           </div>
-          {deleteError && (
-            <p className="mb-4 text-sm text-amber-700" role="alert">
-              {deleteError}
-            </p>
-          )}
           <>
             {error && (
               <p className="mb-4 text-sm text-amber-700" role="status">

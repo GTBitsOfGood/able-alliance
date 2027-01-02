@@ -1,5 +1,8 @@
 "use client";
 
+import { useRealtime } from "@/components/RealtimeProvider";
+import { RIDE_REVIEW_CONFIRMATIONS } from "@/constants/notifications";
+import { toast } from "react-toast";
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
 import { ICON_SIZES } from "@/styles/iconSizes";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
@@ -22,6 +25,7 @@ export default function RideReview({
   routeId: string;
   admin: boolean;
 }) {
+  const { socket: notifications } = useRealtime();
   const router = useRouter();
 
   const [route, setRoute] = useState<RouteResponse | null>(null);
@@ -51,10 +55,11 @@ export default function RideReview({
         setError(null);
       }
     } catch (error) {
-      if (isLatest())
-        setError(
-          error instanceof Error ? error.message : "Unable to load ride",
-        );
+      if (!isLatest()) return;
+      const failureMessage =
+        error instanceof Error ? error.message : "Unable to load ride";
+      toast.error(failureMessage);
+      setError(failureMessage);
     } finally {
       if (isLatest()) setLoading(false);
     }
@@ -74,16 +79,17 @@ export default function RideReview({
 
     setBusy(action);
 
-    setError(null);
     try {
       await apiRequest(`/api/routes/${routeId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action, changeId: change.id }),
       });
+      if (admin || !notifications?.connected)
+        toast.success(RIDE_REVIEW_CONFIRMATIONS[action]);
       router.push(back);
     } catch (error) {
-      setError(
+      toast.error(
         error instanceof Error ? error.message : "Unable to review changes",
       );
     } finally {

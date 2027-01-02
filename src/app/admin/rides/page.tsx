@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "react-toast";
 import { CheckIcon, FunnelIcon } from "@phosphor-icons/react";
 import { ICON_SIZES } from "@/styles/iconSizes";
 import { apiRequest } from "@/lib/apiClient";
@@ -203,7 +204,6 @@ export default function AdminRidesPage() {
   const [assignRoute, setAssignRoute] = useState<RouteEntry | null>(null);
   const [pendingCancel, setPendingCancel] = useState<RouteEntry | null>(null);
   const [canceling, setCanceling] = useState(false);
-  const [cancelError, setCancelError] = useState<string | null>(null);
   const [cancelScope, setCancelScope] = useState<CancelScope>(
     CancelScope.Single,
   );
@@ -266,18 +266,22 @@ export default function AdminRidesPage() {
     if (!pendingCancel) return;
     const routeId = pendingCancel.id;
     setCanceling(true);
-    setCancelError(null);
     try {
       await apiRequest("/api/routes/cancel", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ routeId, scope: cancelScope }),
       });
+      toast.success(
+        cancelScope === CancelScope.Series
+          ? "Ride series cancelled."
+          : "Ride cancelled.",
+      );
       if (cancelScope === CancelScope.Series) refreshRoutes();
       else refreshRoute(routeId);
       setPendingCancel(null);
     } catch (e) {
-      setCancelError(
+      toast.error(
         e instanceof Error ? e.message : "Cancellation failed. Try again.",
       );
     } finally {
@@ -335,7 +339,6 @@ export default function AdminRidesPage() {
               {
                 label: "Cancel ride",
                 onSelect: () => {
-                  setCancelError(null);
                   setCancelScope(CancelScope.Single);
                   setPendingCancel(route);
                 },
@@ -548,14 +551,6 @@ export default function AdminRidesPage() {
                   : "This cancels the ride. This action cannot be undone."}
                 {pendingCancel?.seriesId &&
                   " This is a recurring ride. Choose which rides to cancel."}
-                {cancelError && (
-                  <span
-                    className="mt-[1.2rem] block text-status-red-text"
-                    role="alert"
-                  >
-                    {cancelError}
-                  </span>
-                )}
               </>
             }
             confirmLabel={

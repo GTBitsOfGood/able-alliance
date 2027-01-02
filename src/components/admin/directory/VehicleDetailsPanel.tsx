@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "react-toast";
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
 import { ICON_SIZES } from "@/styles/iconSizes";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
@@ -39,7 +40,6 @@ export default function VehicleDetailsPanel({
   );
   const [isEditing, setIsEditing] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
@@ -55,7 +55,9 @@ export default function VehicleDetailsPanel({
         setLoadingVehicle(false);
       })
       .catch(() => {
-        setVehicleError("Failed to load vehicle.");
+        const failureMessage = "Failed to load vehicle.";
+        toast.error(failureMessage);
+        setVehicleError(failureMessage);
         setLoadingVehicle(false);
       });
   }, [vehicleId]);
@@ -67,22 +69,20 @@ export default function VehicleDetailsPanel({
     setDescription(vehicle.description ?? "");
     setSeatCount(String(vehicle.seatCount));
     setAccessibility(vehicle.accessibility);
-    setSaveError(null);
     setIsEditing(false);
   };
 
   const handleSave = async () => {
     const count = parseInt(seatCount, 10);
     if (!name.trim() || !licensePlate.trim()) {
-      setSaveError("Name and license plate are required.");
+      toast.error("Name and license plate are required.");
       return;
     }
     if (!Number.isInteger(count) || count < 1) {
-      setSaveError("Seat count must be at least 1.");
+      toast.error("Seat count must be at least 1.");
       return;
     }
     setSaving(true);
-    setSaveError(null);
     try {
       const updated = await apiRequestJson<Vehicle>(
         `/api/vehicles/${vehicleId}`,
@@ -100,9 +100,10 @@ export default function VehicleDetailsPanel({
       );
       setVehicle(updated);
       setIsEditing(false);
+      toast.success("Vehicle saved.");
       onSaved?.();
     } catch (e) {
-      setSaveError(e instanceof Error ? e.message : "Failed to save.");
+      toast.error(e instanceof Error ? e.message : "Failed to save.");
     } finally {
       setSaving(false);
     }
@@ -114,8 +115,12 @@ export default function VehicleDetailsPanel({
       await apiRequest(`/api/vehicles/${vehicleId}`, {
         method: "DELETE",
       });
+      toast.success("Vehicle archived.");
       onDeleted();
-    } catch {
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Unable to archive vehicle.",
+      );
       setDeleting(false);
       setShowDeleteConfirm(false);
     }
@@ -253,8 +258,6 @@ export default function VehicleDetailsPanel({
                 className="max-w-140 flex-1 basis-xs"
               />
             </div>
-
-            {saveError && <p className="text-sm text-red-600">{saveError}</p>}
           </>
         ) : (
           <>

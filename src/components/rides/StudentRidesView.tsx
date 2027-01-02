@@ -1,5 +1,7 @@
 "use client";
 
+import { useRealtime } from "@/components/RealtimeProvider";
+import { toast } from "react-toast";
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
 import { ICON_SIZES } from "@/styles/iconSizes";
 import { CaretDownIcon, PlusIcon } from "@phosphor-icons/react";
@@ -71,7 +73,9 @@ function groupRoutesByDate(routes: Route[]): Record<string, Route[]> {
 export default function StudentRidesView({ userId }: { userId: string }) {
   const [routes, setRoutes] = useState<Route[]>([]);
   const [loading, setLoading] = useState(true);
+  const { socket: notifications } = useRealtime();
   const [error, setError] = useState<string | null>(null);
+
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [cancelTargetId, setCancelTargetId] = useState<string | null>(null);
   const [cancelScope, setCancelScope] = useState<CancelScope>(
@@ -81,7 +85,6 @@ export default function StudentRidesView({ userId }: { userId: string }) {
   const [delayTargetId, setDelayTargetId] = useState<string | null>(null);
   const [delaying, setDelaying] = useState(false);
   const delayPending = useRef(false);
-  const [delayError, setDelayError] = useState<string | null>(null);
   const delayTarget = routes.find((route) => route.id === delayTargetId);
   const [weekOffset, setWeekOffset] = useState(0);
   const { mounted, now, weekRange } = useRideClock(weekOffset);
@@ -99,7 +102,10 @@ export default function StudentRidesView({ userId }: { userId: string }) {
       setError(null);
     } catch (e) {
       if (!isLatest()) return;
-      setError(e instanceof Error ? e.message : "Something went wrong");
+      const failureMessage =
+        e instanceof Error ? e.message : "Something went wrong";
+      toast.error(failureMessage);
+      setError(failureMessage);
     } finally {
       if (isLatest()) setLoading(false);
     }
@@ -125,15 +131,21 @@ export default function StudentRidesView({ userId }: { userId: string }) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ routeId, scope }),
         });
+        if (!notifications?.connected)
+          toast.success(
+            scope === CancelScope.Series
+              ? "Ride series cancelled."
+              : "Ride cancelled.",
+          );
         setCancelTargetId(null);
         void fetchRides();
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Cancellation failed.");
+        toast.error(e instanceof Error ? e.message : "Cancellation failed.");
       } finally {
         setCancellingId(null);
       }
     },
-    [fetchRides],
+    [fetchRides, notifications],
   );
 
   const openCancel = useCallback((routeId: string) => {
@@ -145,7 +157,6 @@ export default function StudentRidesView({ userId }: { userId: string }) {
     if (!delayTargetId || delayPending.current) return;
     delayPending.current = true;
     setDelaying(true);
-    setDelayError(null);
     try {
       const updated = await apiRequestJson<Route>("/api/routes/delay", {
         method: "POST",
@@ -156,9 +167,10 @@ export default function StudentRidesView({ userId }: { userId: string }) {
       setRoutes((prev) =>
         prev.map((route) => (route.id === updated.id ? updated : route)),
       );
+      if (!notifications?.connected) toast.success("Delay reported.");
       setDelayTargetId(null);
     } catch (e) {
-      setDelayError(e instanceof Error ? e.message : "Failed to delay ride.");
+      toast.error(e instanceof Error ? e.message : "Failed to delay ride.");
     } finally {
       delayPending.current = false;
       setDelaying(false);
@@ -186,10 +198,7 @@ export default function StudentRidesView({ userId }: { userId: string }) {
         href={`/rides/${route.id}`}
         onCancel={openCancel}
         cancelling={cancellingId === route.id}
-        onDelay={(id) => {
-          setDelayError(null);
-          setDelayTargetId(id);
-        }}
+        onDelay={setDelayTargetId}
         delaying={delaying && delayTargetId === route.id}
       />
     );
@@ -198,7 +207,7 @@ export default function StudentRidesView({ userId }: { userId: string }) {
   function renderRideList(grouped: Record<string, Route[]>, keys: string[]) {
     return (
       <div className="flex w-full max-w-none min-w-0 flex-col gap-[3.2rem]">
-        {keys.length === 0 && (
+        {!error && keys.length === 0 && (
           <p className="text-grey-text-weak">No rides yet.</p>
         )}
         {keys.map((dateKey) => (
@@ -280,7 +289,6 @@ export default function StudentRidesView({ userId }: { userId: string }) {
           onConfirm={handleDelay}
           currentDelayMinutes={getTotalDelayMinutes(delayTarget)}
           confirming={delaying}
-          delayActionError={delayError ?? undefined}
           onCancelRide={() => {
             openCancel(delayTarget.id);
             setDelayTargetId(null);
@@ -368,7 +376,7 @@ export default function StudentRidesView({ userId }: { userId: string }) {
             </p>
           ) : upNext ? (
             renderRideCard(upNext)
-          ) : (
+          ) : error ? null : (
             <p className="text-grey-text-weak">No upcoming rides.</p>
           )}
         </section>

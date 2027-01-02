@@ -1,5 +1,7 @@
 "use client";
 
+import { useRealtime } from "@/components/RealtimeProvider";
+import { toast } from "react-toast";
 import { apiRequestJson } from "@/lib/apiClient";
 import { getTotalDelayMinutes } from "@/utils/rideDelay";
 import { useRef, useState } from "react";
@@ -20,10 +22,10 @@ export default function DriverDelayButton({
   disabled,
   onUpdated,
 }: Props) {
+  const { socket: notifications } = useRealtime();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
-  const [error, setError] = useState<string>();
 
   if (
     route.status !== RouteStatus.Scheduled &&
@@ -35,7 +37,6 @@ export default function DriverDelayButton({
     if (pending.current) return;
     pending.current = true;
     setBusy(true);
-    setError(undefined);
     try {
       const data = await apiRequestJson<DriverRouteResponse>(
         "/api/routes/delay",
@@ -45,10 +46,11 @@ export default function DriverDelayButton({
           body: JSON.stringify({ routeId: route.id, delayMinutes: minutes }),
         },
       );
+      if (!notifications?.connected) toast.success("Delay reported.");
       onUpdated?.(data);
       setOpen(false);
     } catch (error) {
-      setError(
+      toast.error(
         error instanceof Error ? error.message : "Failed to update delay",
       );
     } finally {
@@ -64,7 +66,6 @@ export default function DriverDelayButton({
         className={className}
         disabled={disabled || busy}
         onClick={() => {
-          setError(undefined);
           setOpen(true);
         }}
       >
@@ -77,7 +78,6 @@ export default function DriverDelayButton({
         currentDelayMinutes={getTotalDelayMinutes(route)}
         onConfirm={submit}
         confirming={busy}
-        delayActionError={error}
       />
     </>
   );

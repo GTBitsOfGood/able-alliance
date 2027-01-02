@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "react-toast";
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
 import { type StudentDirectoryResponse, type UserResponse } from "@/types/api";
 import { type Location, type Vehicle } from "@db/generated/browser";
@@ -129,6 +130,7 @@ export function useAdminTableData(tableType: AdminTableType) {
   const [rows, setRows] = useState<DirectoryRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
   // Rows that cannot be archived (super admins).
   const [protectedIds, setProtectedIds] = useState<Set<string>>(new Set());
   const [locations, setLocations] = useState<Location[]>([]);
@@ -238,11 +240,12 @@ export function useAdminTableData(tableType: AdminTableType) {
         }
       } catch (err) {
         if (cancelled) return;
-        setError(
+        const failureMessage =
           err instanceof Error
             ? err.message
-            : `Failed to load ${tableType.toLowerCase()}.`,
-        );
+            : `Failed to load ${tableType.toLowerCase()}.`;
+        toast.error(failureMessage);
+        setError(failureMessage);
         setLoading(false);
         if (!silent) {
           setRows([]);

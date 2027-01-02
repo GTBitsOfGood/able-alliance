@@ -5,6 +5,7 @@ import { HttpError } from "@/utils/errors";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RouteStatus, UserType } from "@db/generated/enums";
 import { useSession } from "next-auth/react";
+import { RIDE_REVIEW_CONFIRMATIONS } from "@/constants/notifications";
 import { toast } from "react-toast";
 import { useAdminRides } from "@/hooks/admin/useAdminRides";
 import { useRouteUpdates } from "@/hooks/useRouteUpdates";
@@ -112,6 +113,8 @@ export function useAdminSchedule() {
               toast.warn(
                 `${reviewIds.size} ${reviewIds.size === 1 ? "ride needs" : "rides need"} review. Check the assignment details below.`,
               );
+            } else if (generate && !changedDuringRequest) {
+              toast.success("Schedule draft generated.");
             }
           }
           break;
@@ -226,6 +229,7 @@ export function useAdminSchedule() {
     }
 
     setPendingAction(null);
+    toast.success("Assignment edits discarded.");
 
     if (pendingAction.type === "changeDate") {
       selectDate(pendingAction.date);
@@ -302,13 +306,7 @@ export function useAdminSchedule() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action, changeId }),
       });
-      toast.success(
-        action === RideReviewAction.Accept
-          ? "Ride changes accepted."
-          : action === RideReviewAction.DeclineKeep
-            ? "Changes declined. Original ride kept."
-            : "Changes denied and ride cancelled.",
-      );
+      toast.success(RIDE_REVIEW_CONFIRMATIONS[action]);
       refreshRoutes();
       scheduleChanged();
     } catch (error) {
@@ -464,11 +462,13 @@ export function useAdminSchedule() {
     busy,
     edited,
     rideRows: displayRows,
-    editTime: (request: TimeRequest, force: boolean) =>
+    editTime: (request: TimeRequest, force: boolean) => {
       setTimeEdits((current) => ({
         ...current,
         [request.ride.id]: { request, force },
-      })),
+      }));
+      toast.info("Pickup time updated in the local preview only.");
+    },
     undoTime: (id: string) =>
       setTimeEdits((current) => {
         const next = { ...current };

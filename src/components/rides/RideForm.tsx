@@ -1,5 +1,7 @@
 "use client";
 
+import { useRealtime } from "@/components/RealtimeProvider";
+import { toast } from "react-toast";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
 import { ICON_SIZES } from "@/styles/iconSizes";
@@ -85,6 +87,7 @@ export function RideForm({
   editId?: string;
   admin?: boolean;
 }) {
+  const { socket: notifications } = useRealtime();
   const router = useRouter();
   const { width: windowWidth } = useWindowSize();
   const isMobileLayout = windowWidth <= 900;
@@ -109,6 +112,11 @@ export function RideForm({
   const [originalRide, setOriginalRide] = useState<RouteResponse | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  function showError(message: string) {
+    setError(message);
+    toast.error(message);
+  }
 
   const displayedError =
     error ??
@@ -189,7 +197,7 @@ export function RideForm({
           : canStudentEditRide(ride);
         setEditAllowed(allowed);
         if (!allowed)
-          setError(
+          showError(
             `This ride cannot be edited. Students must edit more than ${STUDENT_EDIT_MIN_NOTICE_HOURS} hours before pickup.`,
           );
         const day = new Date(
@@ -218,7 +226,7 @@ export function RideForm({
         setDropoffLocationName(proposal?.dropoff.name ?? ride.dropoff.name);
       } catch (reason) {
         if (cancelled) return;
-        setError(
+        showError(
           "Unable to load ride. " +
             (reason instanceof Error ? reason.message : "Unknown error"),
         );
@@ -502,7 +510,7 @@ export function RideForm({
     } catch (e) {
       // Surface failures from the external map API to the user.
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setError(
+      showError(
         "Unable to load map. " +
           (e instanceof Error ? e.message : "Unknown error"),
       );
@@ -624,49 +632,49 @@ export function RideForm({
     const dropoffId = nameToId[dropoffLocationName];
 
     if (!pickupId || !dropoffId) {
-      setError("Please select both pickup and drop-off locations.");
+      showError("Please select both pickup and drop-off locations.");
 
       return;
     }
 
     if (pickupId === dropoffId) {
-      setError("Pickup and drop-off locations must be different.");
+      showError("Pickup and drop-off locations must be different.");
 
       return;
     }
 
     if (!selectedDate) {
-      setError("Please select a ride date.");
+      showError("Please select a ride date.");
 
       return;
     }
 
     if (!isServiceDay(selectedDate)) {
-      setError("Ride dates must be Monday through Friday.");
+      showError("Ride dates must be Monday through Friday.");
 
       return;
     }
 
     if (isPastDay(selectedDate)) {
-      setError("Ride dates cannot be in the past.");
+      showError("Ride dates cannot be in the past.");
 
       return;
     }
 
     if (isRecurring && !repeatDays.includes(selectedDate.getDay())) {
-      setError("Repeat days must include the selected ride's day.");
+      showError("Repeat days must include the selected ride's day.");
 
       return;
     }
 
     if (isRecurring && recurrenceEndsOn && recurrenceEndsOn < selectedDateKey) {
-      setError("The recurrence end date must be on or after the ride date.");
+      showError("The recurrence end date must be on or after the ride date.");
 
       return;
     }
 
     if (!tripWindowFromTime || !tripWindowToTime) {
-      setError("Please provide both trip window start and end times.");
+      showError("Please provide both trip window start and end times.");
 
       return;
     }
@@ -678,7 +686,7 @@ export function RideForm({
         (time) => time < SERVICE_START_TIME || time > SERVICE_END_TIME,
       )
     ) {
-      setError("Pickup time and window must be within service hours.");
+      showError("Pickup time and window must be within service hours.");
 
       return;
     }
@@ -709,7 +717,7 @@ export function RideForm({
     );
 
     if (tripWindowEnd <= tripWindowStart) {
-      setError("Trip window end time must be after start time.");
+      showError("Trip window end time must be after start time.");
 
       return;
     }
@@ -717,7 +725,7 @@ export function RideForm({
     const scheduledPickupDate = toEstUtc(selectedDate, `${hours}:${minutes}`);
 
     if (scheduledPickupDate <= new Date()) {
-      setError("Pickup time cannot be in the past.");
+      showError("Pickup time cannot be in the past.");
 
       return;
     }
@@ -730,7 +738,7 @@ export function RideForm({
         scheduledPickupDate < tripWindowStart ? "from" : "to",
       );
 
-      setError(
+      showError(
         isMobileLayout
           ? "Choose a pickup time within the trip window."
           : "Pickup time must fall within the trip window.",
@@ -769,9 +777,15 @@ export function RideForm({
         }),
       });
 
+      if (!editId)
+        toast.success(
+          isRecurring ? "Recurring ride requested." : "Ride requested.",
+        );
+      else if (admin || !notifications?.connected)
+        toast.success("Ride changes submitted.");
       router.push(admin ? "/admin/rides" : "/rides");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "An error occurred");
+      toast.error(e instanceof Error ? e.message : "Unable to save ride.");
 
       setSubmitting(false);
     }

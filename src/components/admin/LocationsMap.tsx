@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "react-toast";
 import React, { useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
@@ -95,6 +96,7 @@ export default function LocationsMap({
   const onSelectRef = useRef(onSelect);
   const [mapLoaded, setMapLoaded] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
+
   const selectable = Boolean(onSelect);
 
   useEffect(() => {
@@ -116,8 +118,10 @@ export default function LocationsMap({
       });
     } catch (e) {
       // Surface failures from the external map API to the user.
+      const message = e instanceof Error ? e.message : "Unknown error";
+      toast.error(message);
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setMapError(e instanceof Error ? e.message : "Unknown error");
+      setMapError(message);
       return;
     }
     mapRef.current = map;
