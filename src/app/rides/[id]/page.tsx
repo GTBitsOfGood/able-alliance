@@ -897,7 +897,7 @@ export default function RideDetailPage({
                 </span>
               </div>
               <div className="h-px flex-1 self-center bg-grey-stroke-weak" />
-              <div className="relative relative mb-[2.4rem] mb-[2.4rem] flex flex-col gap-[0.2rem] text-right">
+              <div className="relative mb-[2.4rem] flex flex-col gap-[0.2rem] text-right">
                 <span className="font-paragraph text-[1.8rem] font-normal whitespace-nowrap text-grey-stroke-strong tablet-down:text-[1.6rem] tablet-down:leading-8">
                   Dropoff
                 </span>
@@ -917,7 +917,7 @@ export default function RideDetailPage({
             </div>
           </div>
 
-          <div className="grid min-h-auto w-full flex-1 grid-cols-2 gap-8 tablet-down:gap-[1.2rem] tablet-down:overflow-y-visible [@media(max-width:1024px)]:grid-cols-[1fr]">
+          <div className="grid min-h-auto w-full grid-cols-2 gap-8 tablet-down:gap-[1.2rem] tablet-down:overflow-y-visible [@media(max-width:1024px)]:grid-cols-[1fr]">
             {/* Left column — student info + actions */}
             <div className="flex min-h-auto flex-col gap-6 tablet-down:order-2 tablet-down:gap-[1.2rem] tablet-down:overflow-y-visible">
               <div className="box-border flex w-full flex-col gap-[1.2rem] rounded-[0.8rem] border border-grey-stroke-weak bg-solid-bg-base px-8 py-[1.4rem] tablet-down:gap-[2.2rem] tablet-down:border-grey-off-state">
@@ -993,10 +993,10 @@ export default function RideDetailPage({
 
             {/* Right column — map */}
             <div className="flex min-h-0 flex-col tablet-down:order-1">
-              <div className="aspect-[unset] min-h-128 w-full flex-1 overflow-hidden rounded-lg bg-grey-fill-weaker tablet-down:h-96 tablet-down:min-h-0 tablet-down:flex-none">
+              <div className="aspect-[unset] size-full min-h-128 overflow-hidden rounded-lg bg-grey-fill-weaker tablet-down:h-96 tablet-down:min-h-0">
                 <div
                   ref={mapContainerRef}
-                  className="size-full size-full rounded-lg object-cover"
+                  className="size-full rounded-lg object-cover"
                 />
               </div>
             </div>
@@ -1133,7 +1133,7 @@ export default function RideDetailPage({
                 </span>
               </div>
               <div className="h-px flex-1 self-center bg-grey-stroke-weak" />
-              <div className="relative relative mb-[2.4rem] mb-[2.4rem] flex flex-col gap-[0.2rem] text-right">
+              <div className="relative mb-[2.4rem] flex flex-col gap-[0.2rem] text-right">
                 <span className="font-paragraph text-[1.8rem] font-normal whitespace-nowrap text-grey-stroke-strong tablet-down:text-[1.6rem] tablet-down:leading-8">
                   Dropoff
                 </span>
@@ -1155,7 +1155,7 @@ export default function RideDetailPage({
         </div>
 
         {/* Two-column: driver info + map */}
-        <div className="grid min-h-auto w-full flex-1 grid-cols-2 gap-8 tablet-down:gap-[1.2rem] tablet-down:overflow-y-visible [@media(max-width:1024px)]:grid-cols-[1fr]">
+        <div className="grid min-h-auto w-full grid-cols-2 gap-8 tablet-down:gap-[1.2rem] tablet-down:overflow-y-visible [@media(max-width:1024px)]:grid-cols-[1fr]">
           {/* Left Column — Driver info */}
           <div className="flex min-h-auto flex-col gap-6 tablet-down:order-2 tablet-down:gap-[1.2rem] tablet-down:overflow-y-visible">
             <div className="box-border flex w-full flex-col gap-[1.2rem] rounded-[0.8rem] border border-grey-stroke-weak bg-solid-bg-base px-8 py-[1.4rem] tablet-down:gap-[2.2rem] tablet-down:border-grey-off-state">
@@ -1277,10 +1277,10 @@ export default function RideDetailPage({
 
           {/* Right Column - Map */}
           <div className="flex min-h-0 flex-col tablet-down:order-1">
-            <div className="aspect-[unset] min-h-128 w-full flex-1 overflow-hidden rounded-lg bg-grey-fill-weaker tablet-down:h-96 tablet-down:min-h-0 tablet-down:flex-none">
+            <div className="aspect-[unset] size-full min-h-128 overflow-hidden rounded-lg bg-grey-fill-weaker tablet-down:h-96 tablet-down:min-h-0">
               <div
                 ref={mapContainerRef}
-                className="size-full size-full rounded-lg object-cover"
+                className="size-full rounded-lg object-cover"
               />
             </div>
           </div>

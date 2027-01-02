@@ -63,7 +63,7 @@ export default function RoleSwitcher() {
             className="pointer-events-none invisible absolute bottom-[calc(100%+1.1rem)] left-1/2 transform-[translateX(-50%)] rounded-[0.4rem]
               bg-status-grey px-[0.6rem] py-[0.4rem] text-(length:--text-desktop-small) leading-[1.6rem]
               whitespace-nowrap text-grey-text-strong group-data-[state=closed]:group-hover:visible group-data-[state=closed]:group-focus-visible:visible after:absolute
-              after:top-[calc(100%-1px)] after:left-1/2 after:transform-[translateX(-50%)] after:border-[0.5rem]
+              after:top-[calc(100%-1px)] after:left-1/2 after:transform-[translateX(-50%)] after:border-8
               after:border-transparent after:border-t-status-grey after:[content:'']"
             aria-hidden="true"
           >
