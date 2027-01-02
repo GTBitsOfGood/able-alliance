@@ -1,6 +1,5 @@
 "use client";
 
-import { useRealtime } from "@/components/RealtimeProvider";
 import { toast } from "react-toast";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
@@ -87,7 +86,6 @@ export function RideForm({
   editId?: string;
   admin?: boolean;
 }) {
-  const { socket: notifications } = useRealtime();
   const router = useRouter();
   const { width: windowWidth } = useWindowSize();
   const isMobileLayout = windowWidth <= 900;
@@ -781,8 +779,7 @@ export function RideForm({
         toast.success(
           isRecurring ? "Recurring ride requested." : "Ride requested.",
         );
-      else if (admin || !notifications?.connected)
-        toast.success("Ride changes submitted.");
+      else toast.success("Ride changes submitted.");
       router.push(admin ? "/admin/rides" : "/rides");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Unable to save ride.");

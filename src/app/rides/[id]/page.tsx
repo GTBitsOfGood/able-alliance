@@ -1,6 +1,5 @@
 "use client";
 
-import { useRealtime } from "@/components/RealtimeProvider";
 import { toast } from "react-toast";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
@@ -95,7 +94,6 @@ export default function RideDetailPage({
   const { data: session, status: sessionStatus } = useSession();
   const { width: windowWidth } = useWindowSize();
   const isMobileLayout = windowWidth <= 768;
-  const { socket: notifications } = useRealtime();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [routeId, setRouteId] = useState<string>("");
@@ -107,6 +105,13 @@ export default function RideDetailPage({
 
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [cancellingRide, setCancellingRide] = useState(false);
+  const [cancelActionError, setCancelActionError] = useState<string | null>(
+    null,
+  );
+  const [delayActionError, setDelayActionError] = useState<string | null>(null);
+  const [driverActionError, setDriverActionError] = useState<string | null>(
+    null,
+  );
   const [cancelScope, setCancelScope] = useState<CancelScope>(
     CancelScope.Single,
   );
@@ -539,6 +544,7 @@ export default function RideDetailPage({
 
   const handleCancelRide = useCallback(async () => {
     if (!routeId) return;
+    setCancelActionError(null);
     setCancellingRide(true);
     try {
       await apiRequest("/api/routes/cancel", {
@@ -547,24 +553,26 @@ export default function RideDetailPage({
         body: JSON.stringify({ routeId, scope: cancelScope }),
       });
       socketRef.current?.emit("closeRouteRoom");
-      if (!notifications?.connected)
-        toast.success(
-          cancelScope === CancelScope.Series
-            ? "Ride series cancelled."
-            : "Ride cancelled.",
-        );
+      toast.success(
+        cancelScope === CancelScope.Series
+          ? "Ride series cancelled."
+          : "Ride cancelled.",
+      );
       setShowCancelModal(false);
       router.push("/rides");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Cancellation failed.");
+      const message = e instanceof Error ? e.message : "Cancellation failed.";
+      setCancelActionError(message);
+      toast.error(message);
     } finally {
       setCancellingRide(false);
     }
-  }, [routeId, router, cancelScope, socketRef, notifications]);
+  }, [routeId, router, cancelScope, socketRef]);
 
   const handleDriverAction = useCallback(
     async (action: DriverRideAction) => {
       if (!routeId) return false;
+      setDriverActionError(null);
       const setBusy =
         action.endpoint === "missing" ? setMarkingMissing : setDriverActionBusy;
       setBusy(true);
@@ -584,7 +592,10 @@ export default function RideDetailPage({
           socketRef.current?.emit("closeRouteRoom");
         return true;
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Failed to update ride.");
+        const message =
+          e instanceof Error ? e.message : "Failed to update ride.";
+        setDriverActionError(message);
+        toast.error(message);
         return false;
       } finally {
         setBusy(false);
@@ -597,6 +608,7 @@ export default function RideDetailPage({
     async (minutes: number) => {
       if (!routeId || delayRequestPending.current) return;
       delayRequestPending.current = true;
+      setDelayActionError(null);
       setDelayActionBusy(true);
       try {
         const updated = await apiRequestJson<RouteData>("/api/routes/delay", {
@@ -605,19 +617,20 @@ export default function RideDetailPage({
           body: JSON.stringify({ routeId, delayMinutes: minutes }),
         });
         beginRequest();
-        if (!notifications?.connected) toast.success("Delay reported.");
+        toast.success("Delay reported.");
         setRoute(updated);
         setShowDelayModal(false);
       } catch (e) {
-        toast.error(
-          e instanceof Error ? e.message : "Failed to mark as delayed.",
-        );
+        const message =
+          e instanceof Error ? e.message : "Failed to mark as delayed.";
+        setDelayActionError(message);
+        toast.error(message);
       } finally {
         delayRequestPending.current = false;
         setDelayActionBusy(false);
       }
     },
-    [routeId, beginRequest, notifications],
+    [routeId, beginRequest],
   );
 
   if (sessionStatus === "loading" || loading) {
@@ -758,6 +771,7 @@ export default function RideDetailPage({
         setShowCancelModal(true);
       }}
       confirming={delayActionBusy}
+      error={delayActionError}
     />
   );
 
@@ -789,6 +803,7 @@ export default function RideDetailPage({
           confirmingLabel="Confirming…"
           cancelLabel="Cancel"
           confirming={driverActionBusy}
+          error={driverActionError}
         />
         <ConfirmActionModal
           open={showDropoffModal}
@@ -804,6 +819,7 @@ export default function RideDetailPage({
           confirmingLabel="Completing…"
           cancelLabel="Cancel"
           confirming={driverActionBusy}
+          error={driverActionError}
         />
         <ConfirmActionModal
           open={showPickupModal}
@@ -819,6 +835,7 @@ export default function RideDetailPage({
           confirmingLabel="Confirming…"
           cancelLabel="Cancel"
           confirming={driverActionBusy}
+          error={driverActionError}
         />
         <ConfirmActionModal
           open={showNoShowModal}
@@ -834,6 +851,7 @@ export default function RideDetailPage({
           confirmingLabel="Marking…"
           cancelLabel="Cancel"
           confirming={markingMissing}
+          error={driverActionError}
         />
 
         <main className="mx-auto flex min-h-0 w-full max-w-(--layout-content-max) flex-1 flex-col gap-8 overflow-visible px-(--layout-content-pad-x) py-(--layout-content-pad-y) tablet-down:max-w-full tablet-down:gap-[1.2rem] tablet-down:overflow-visible tablet-down:p-6">
@@ -1013,6 +1031,7 @@ export default function RideDetailPage({
         confirmingLabel="Cancelling…"
         cancelLabel="Nevermind"
         confirming={cancellingRide}
+        error={cancelActionError}
       >
         {route?.seriesId && (
           <CancelScopeOptions

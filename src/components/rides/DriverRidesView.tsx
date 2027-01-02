@@ -105,6 +105,7 @@ export default function DriverRidesView({ userId }: { userId: string }) {
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const [busyRoutes, setBusyRoutes] = useState<
     Map<string, DriverRideAction["endpoint"]>
@@ -246,6 +247,7 @@ export default function DriverRidesView({ userId }: { userId: string }) {
       const routeId = route.id;
       if (pendingActions.current.has(routeId)) return;
       pendingActions.current.add(routeId);
+      setActionError(null);
       setBusyRoutes((prev) => new Map(prev).set(routeId, action.endpoint));
 
       try {
@@ -266,9 +268,10 @@ export default function DriverRidesView({ userId }: { userId: string }) {
         void refreshRoutes.current();
         void refreshUpNextRoutes.current();
       } catch (error) {
-        toast.error(
-          error instanceof Error ? error.message : "Failed to update ride",
-        );
+        const message =
+          error instanceof Error ? error.message : "Failed to update ride";
+        setActionError(message);
+        toast.error(message);
       } finally {
         pendingActions.current.delete(routeId);
         setBusyRoutes((prev) => {
@@ -473,6 +476,7 @@ export default function DriverRidesView({ userId }: { userId: string }) {
         confirming={
           confirmRoute ? busyRoutes.has(confirmRoute.route.id) : false
         }
+        error={actionError}
         onConfirm={() =>
           confirmRoute
             ? handleDriverAction(confirmRoute.route, confirmRoute.action)

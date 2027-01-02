@@ -26,6 +26,7 @@ export default function AssignRideModal({
 }) {
   const [shiftId, setShiftId] = useState(route.shiftId ?? "");
   const [submitting, setSubmitting] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [availability, setAvailability] = useState<{
     routeId: string;
     shifts: AvailableShiftsResponse["shifts"];
@@ -80,6 +81,7 @@ export default function AssignRideModal({
   const handleConfirm = async () => {
     if (!selectedShift) return;
 
+    setSaveError(null);
     setSubmitting(true);
 
     try {
@@ -94,7 +96,9 @@ export default function AssignRideModal({
       toast.success("Ride assigned.");
       onAssigned(route.id);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Assignment failed.");
+      const message = e instanceof Error ? e.message : "Assignment failed.";
+      setSaveError(message);
+      toast.error(message);
     } finally {
       setSubmitting(false);
     }
@@ -165,6 +169,11 @@ export default function AssignRideModal({
         {availabilityError && (
           <p className={styles.error} role="alert">
             {availabilityError}
+          </p>
+        )}
+        {saveError && (
+          <p className={styles.error} role="alert">
+            {saveError}
           </p>
         )}
 

@@ -17,6 +17,7 @@ type DelayRideModalProps = {
   onConfirm: (minutes: number) => void | Promise<void>;
   /** True while the delay request is running. */
   confirming?: boolean;
+  error?: string | null;
   /** Combined student and driver delay already applied to the ride. */
   currentDelayMinutes: number;
   onCancelRide?: () => void;
@@ -31,6 +32,7 @@ export default function DelayRideModal({
   onOpenChange,
   onConfirm,
   confirming = false,
+  error,
   currentDelayMinutes,
   onCancelRide,
   role = UserType.Student,
@@ -117,6 +119,7 @@ export default function DelayRideModal({
       cancelLabel="Nevermind"
       confirming={confirming}
       confirmDisabled={minutes === null}
+      error={error}
     >
       <div
         role="group"

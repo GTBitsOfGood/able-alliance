@@ -1,6 +1,5 @@
 "use client";
 
-import { useRealtime } from "@/components/RealtimeProvider";
 import { RIDE_REVIEW_CONFIRMATIONS } from "@/constants/notifications";
 import { toast } from "react-toast";
 import { apiRequest, apiRequestJson } from "@/lib/apiClient";
@@ -25,7 +24,6 @@ export default function RideReview({
   routeId: string;
   admin: boolean;
 }) {
-  const { socket: notifications } = useRealtime();
   const router = useRouter();
 
   const [route, setRoute] = useState<RouteResponse | null>(null);
@@ -85,8 +83,7 @@ export default function RideReview({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action, changeId: change.id }),
       });
-      if (admin || !notifications?.connected)
-        toast.success(RIDE_REVIEW_CONFIRMATIONS[action]);
+      toast.success(RIDE_REVIEW_CONFIRMATIONS[action]);
       router.push(back);
     } catch (error) {
       toast.error(
